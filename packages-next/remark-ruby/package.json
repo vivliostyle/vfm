@@ -2,7 +2,7 @@
   "name": "@vivliostyle/remark-ruby-next",
   "private": true,
   "version": "1.0.1",
-  "description": "remark plugin to support `{base|ruby}` ruby annotation syntax used by VFM (micromark extension).",
+  "description": "remark plugin to support `{base|ruby}` and `{base|ruby|ruby}` ruby annotation syntax used by VFM (micromark extension).",
   "license": "Apache-2.0",
   "engines": {
     "node": ">= 22"
@@ -25,6 +25,7 @@
     "lint": "eslint --fix ."
   },
   "dependencies": {
+    "@types/hast": "^3.0.5",
     "@types/mdast": "^4.0.4",
     "@types/unist": "^3.0.3",
     "mdast-util-from-markdown": "^2.1.0",

@@ -3,7 +3,8 @@ import type { Handler } from 'mdast-util-to-hast';
 import type { Extension as MicromarkExtension } from 'micromark-util-types';
 import type { Plugin } from 'unified';
 import { u } from 'unist-builder';
-import { rubyFromMarkdown, type Ruby } from './mdast-util.js';
+import type { ElementContent } from 'hast';
+import { rubyFromMarkdown, splitRubyBase, type Ruby } from './mdast-util.js';
 import { ruby as rubySyntax } from './micromark-extension.js';
 
 export type { Ruby, RubyData } from './mdast-util.js';
@@ -35,7 +36,35 @@ export const mdast: Plugin = function () {
 };
 
 /**
- * mdast-util-to-hast handler: `ruby` node to `<ruby>base<rt>ruby</rt></ruby>`.
+ * Create an `<rt>` element.
+ * @param text - Ruby text.
+ * @returns The `<rt>` element.
+ */
+const createRt = (text: string): ElementContent =>
+  u('element', { tagName: 'rt', properties: {} }, [u('text', text)]);
+
+/**
+ * Children of the `<ruby>` element of a mono ruby: each character of the base
+ * followed by its `<rt>`.
+ * @param node - `ruby` node.
+ * @returns The children, or `undefined` when the node is not a mono ruby
+ *   (no `rubyTexts`, or their number does not match the base).
+ */
+const createMonoRubyChildren = (node: Ruby): ElementContent[] | undefined => {
+  const texts = node.rubyTexts;
+  const chars = texts && splitRubyBase(node);
+  if (!texts || !chars || chars.length !== texts.length) {
+    return undefined;
+  }
+  return chars.flatMap((char, index) => [
+    u('text', char),
+    createRt(texts[index]!),
+  ]);
+};
+
+/**
+ * mdast-util-to-hast handler: `ruby` node to `<ruby>base<rt>ruby</rt></ruby>`,
+ * or to `<ruby>b<rt>r</rt>a<rt>u</rt>...</ruby>` for a mono ruby.
  * @param state - to-hast state.
  * @param node - Node to handle; anything but a `ruby` node is left to the
  *   default handling.
@@ -43,13 +72,11 @@ export const mdast: Plugin = function () {
  */
 export const handler: Handler = (state, node) => {
   if (!isRuby(node)) return undefined;
-  const rt = u('element', { tagName: 'rt', properties: {} }, [
-    u('text', node.rubyText),
-  ]);
-  const ruby = u('element', { tagName: 'ruby', properties: {} }, [
+  const children = createMonoRubyChildren(node) ?? [
     ...state.all(node),
-    rt,
-  ]);
+    createRt(node.rubyText),
+  ];
+  const ruby = u('element', { tagName: 'ruby', properties: {} }, children);
   state.patch(node, ruby);
   return state.applyData(node, ruby);
 };

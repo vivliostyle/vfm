@@ -112,8 +112,111 @@ test('Nested ruby: an outer brace pair without a separator stays text', () => {
   expect(stringify('{{a|b}c}')).toBe('<p>{<ruby>a<rt>b</rt></ruby>c}</p>');
 });
 
+// The `|` inside the ruby text is a separator of ruby texts since #322; one
+// base character and two parts do not match, so the parts are joined.
 test('Nested ruby: the ruby text is literal, so it cannot hold a ruby', () => {
-  expect(stringify('{a|{b|c}}')).toBe('<p><ruby>a<rt>{b|c</rt></ruby>}</p>');
+  expect(stringify('{a|{b|c}}')).toBe('<p><ruby>a<rt>{bc</rt></ruby>}</p>');
+});
+
+// DenDenMarkdown "モノルビ風の熟語ルビ" (#322): as many `|` separated ruby texts
+// as the base has characters annotate the characters one by one.
+test('Mono ruby', () => {
+  expect(stringify('{電子出版|でん|し|しゅっ|ぱん}')).toBe(
+    '<p><ruby>電<rt>でん</rt>子<rt>し</rt>出<rt>しゅっ</rt>版<rt>ぱん</rt></ruby></p>',
+  );
+  expect(stringify('x{ab|c|d}y')).toBe(
+    '<p>x<ruby>a<rt>c</rt>b<rt>d</rt></ruby>y</p>',
+  );
+});
+
+test('Mono ruby: MDAST node', () => {
+  expect(parse('{漢字|かん|じ}')).toBe(
+    [
+      'root[1]',
+      '└─0 paragraph[1]',
+      '    └─0 ruby[1]',
+      '        │ rubyText: "かんじ"',
+      '        │ rubyTexts: ["かん","じ"]',
+      '        └─0 text "漢字"',
+    ].join('\n'),
+  );
+  // A group ruby has no `rubyTexts`, joined or not.
+  expect(parse('{漢字|か|ん|じ}')).toBe(
+    [
+      'root[1]',
+      '└─0 paragraph[1]',
+      '    └─0 ruby[1]',
+      '        │ rubyText: "かんじ"',
+      '        └─0 text "漢字"',
+    ].join('\n'),
+  );
+});
+
+test('Mono ruby: a different number of ruby texts joins them as a group ruby', () => {
+  expect(stringify('{電子出版|でんし|しゅっぱん}')).toBe(
+    '<p><ruby>電子出版<rt>でんししゅっぱん</rt></ruby></p>',
+  );
+  expect(stringify('{a|b|c}')).toBe('<p><ruby>a<rt>bc</rt></ruby></p>');
+  expect(stringify('{電子|で|ん|し}')).toBe(
+    '<p><ruby>電子<rt>でんし</rt></ruby></p>',
+  );
+});
+
+test('Mono ruby: an empty ruby text leaves its character without a reading', () => {
+  expect(stringify('{紫陽花|あじ||さい}')).toBe(
+    '<p><ruby>紫<rt>あじ</rt>陽<rt></rt>花<rt>さい</rt></ruby></p>',
+  );
+});
+
+test('Mono ruby: characters are grapheme clusters', () => {
+  // Surrogate pair, kanji with an ideographic variation selector, combining mark.
+  expect(stringify('{𠮷野|よし|の}')).toBe(
+    '<p><ruby>𠮷<rt>よし</rt>野<rt>の</rt></ruby></p>',
+  );
+  expect(stringify('{葛\u{E0100}飾|かつ|しか}')).toBe(
+    '<p><ruby>葛\u{E0100}<rt>かつ</rt>飾<rt>しか</rt></ruby></p>',
+  );
+  expect(stringify('{e\u0301a|x|y}')).toBe(
+    '<p><ruby>e\u0301<rt>x</rt>a<rt>y</rt></ruby></p>',
+  );
+});
+
+test('Mono ruby: escaped pipes are characters, not separators', () => {
+  // In the base: three characters `a`, `|`, `b`.
+  expect(stringify('{a\\|b|x|y|z}')).toBe(
+    '<p><ruby>a<rt>x</rt>|<rt>y</rt>b<rt>z</rt></ruby></p>',
+  );
+  // In the ruby text.
+  expect(stringify('{a|b\\|c}')).toBe('<p><ruby>a<rt>b|c</rt></ruby></p>');
+  expect(stringify('{ab|c\\|d|e}')).toBe(
+    '<p><ruby>a<rt>c|d</rt>b<rt>e</rt></ruby></p>',
+  );
+  // Any other backslash in the ruby text stays as written.
+  expect(stringify('{a|b\\*c}')).toBe('<p><ruby>a<rt>b\\*c</rt></ruby></p>');
+});
+
+test('Mono ruby: a base with inline rules is a group ruby', () => {
+  expect(stringify('{*ab*|c|d}')).toBe(
+    '<p><ruby><em>ab</em><rt>cd</rt></ruby></p>',
+  );
+  expect(stringify('{a*b*|c|d}')).toBe(
+    '<p><ruby>a<em>b</em><rt>cd</rt></ruby></p>',
+  );
+  expect(stringify('{{a|b}c|d|e}')).toBe(
+    '<p><ruby><ruby>a<rt>b</rt></ruby>c<rt>de</rt></ruby></p>',
+  );
+});
+
+test('Mono ruby: the ruby texts are literal', () => {
+  expect(stringify('{ab|*c*|d}')).toBe(
+    '<p><ruby>a<rt>*c*</rt>b<rt>d</rt></ruby></p>',
+  );
+});
+
+test('Mono ruby as the base of a nested ruby', () => {
+  expect(stringify('{{東京|とう|きょう}|Tokyo}')).toBe(
+    '<p><ruby><ruby>東<rt>とう</rt>京<rt>きょう</rt></ruby><rt>Tokyo</rt></ruby></p>',
+  );
 });
 
 test('Ruby with newline', () => {

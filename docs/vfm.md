@@ -35,6 +35,7 @@ VFM syntax and features are listed in ascending alphabetical (`A`-`Z`) order.
   - [with Markdown](#with-markdown)
 - [Ruby](#ruby)
   - [Escape pipe in ruby body](#escape-pipe-in-ruby-body)
+  - [Mono ruby](#mono-ruby)
   - [Nested ruby](#nested-ruby)
 - [Sectionization](#sectionization)
 - [Strikethrough](#strikethrough)
@@ -929,6 +930,40 @@ If want to escape the delimiter pipe `|`, add `\` immediately before it.
 <p><ruby>a|b<rt>c</rt></ruby></p>
 ```
 
+### Mono ruby
+
+Separate the ruby text with `|` to annotate the characters of the base one by one. When the number of ruby texts equals the number of characters in the base, each character gets its own `<rt>`. This is the "モノルビ風の熟語ルビ" syntax of [DenDenMarkdown](https://conv.denshochan.com/markdown#ruby).
+
+**VFM**
+
+```
+{電子出版|でん|し|しゅっ|ぱん}
+```
+
+**HTML**
+
+```html
+<p><ruby>電<rt>でん</rt>子<rt>し</rt>出<rt>しゅっ</rt>版<rt>ぱん</rt></ruby></p>
+```
+
+- Number of ruby texts
+  - When it differs from the number of characters in the base, the ruby texts are joined and annotate the whole base as a group ruby. `{電子出版|でんし|しゅっぱん}` is `<ruby>電子出版<rt>でんししゅっぱん</rt></ruby>`.
+  - A ruby text can be empty. `{紫陽花|あじ||さい}` gives `陽` an empty `<rt>`.
+- Characters of the base
+  - A character is a grapheme cluster, what a reader perceives as one character. A kanji with a variation selector, a letter with combining marks and a character outside the BMP each count as one.
+  - The base must be plain text. A base with inline Markdown such as emphasis, a link or a nested ruby is always a group ruby.
+- Pipe as a character
+  - An escaped pipe `\|` in the ruby text is a pipe character, not a separator, as in the base. `{a|b\|c}` is `<ruby>a<rt>b|c</rt></ruby>`.
+
+Mono ruby is a feature of the next version of VFM (`packages-next/vfm`, remark 13 generation). The current version (`packages/vfm`, remark-parse 8) keeps every `|` after the first one in the ruby text. The table compares the current version with the next version.
+
+| VFM | Current | Next |
+| --- | --- | --- |
+| `{漢字\|かんじ}` | `<ruby>漢字<rt>かんじ</rt></ruby>` | Same |
+| `{漢字\|かん\|じ}` | `<ruby>漢字<rt>かん\|じ</rt></ruby>` | `<ruby>漢<rt>かん</rt>字<rt>じ</rt></ruby>` |
+| `{a\|b\|c}` | `<ruby>a<rt>b\|c</rt></ruby>` | `<ruby>a<rt>bc</rt></ruby>` |
+| `{a\|b\\|c}` | `<ruby>a<rt>b\\|c</rt></ruby>` | `<ruby>a<rt>b\|c</rt></ruby>` |
+
 ### Nested ruby
 
 A ruby can be the base of another ruby. Braces pair from the inside out, so the inner ruby is completed first and the outer ruby annotates it. Use it to put two annotations on the same base, such as a reading and a meaning.
@@ -945,7 +980,7 @@ A ruby can be the base of another ruby. Braces pair from the inside out, so the 
 <p><ruby><ruby>東京<rt>とうきょう</rt></ruby><rt>Tokyo</rt></ruby></p>
 ```
 
-Only the base is parsed as Markdown. The ruby text is literal and ends at the first `}`, so a ruby cannot be nested inside the ruby text.
+Only the base is parsed as Markdown. The ruby text is literal and ends at the first `}`, so a ruby cannot be nested inside the ruby text. The base of the outer ruby is not plain text, so the outer ruby is never a [mono ruby](#mono-ruby); the inner one can be, as in `{{東京|とう|きょう}|Tokyo}`.
 
 Nested ruby is a feature of the next version of VFM (`packages-next/vfm`, remark 13 generation). The current version (`packages/vfm`, remark-parse 8) pairs the outermost `{` first and leaves the outer braces as text. The table compares the current version with the next version.
 
@@ -954,7 +989,7 @@ Nested ruby is a feature of the next version of VFM (`packages-next/vfm`, remark
 | `{a\|b}` | `<ruby>a<rt>b</rt></ruby>` | Same |
 | `{{a\|b}\|c}` | `<ruby>{a<rt>b</rt></ruby>\|c}` | `<ruby><ruby>a<rt>b</rt></ruby><rt>c</rt></ruby>` |
 | `{{a\|b}{c\|d}\|e}` | `<ruby>{a<rt>b</rt></ruby><ruby>c<rt>d</rt></ruby>\|e}` | `<ruby><ruby>a<rt>b</rt></ruby><ruby>c<rt>d</rt></ruby><rt>e</rt></ruby>` |
-| `{a\|{b\|c}}` | `<ruby>a<rt>{b\|c</rt></ruby>}` | Same |
+| `{a\|{b\|c}}` | `<ruby>a<rt>{b\|c</rt></ruby>}` | `<ruby>a<rt>{bc</rt></ruby>}` |
 
 Where the two annotations are placed (above and below, or stacked) is up to the browser and CSS such as [`ruby-position`](https://developer.mozilla.org/docs/Web/CSS/ruby-position).
 
