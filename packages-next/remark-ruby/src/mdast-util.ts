@@ -8,11 +8,20 @@ import type {
 // eslint-disable-next-line @typescript-eslint/no-empty-object-type -- kept as an interface so consumers can augment it like the other mdast `*Data` types.
 export interface RubyData extends Data {}
 
-/** Ruby annotation (`{base|ruby}`). */
+/** Ruby annotation (`{base|ruby}` or `{base|ruby|ruby|...}`). */
 export interface Ruby extends Parent {
   type: 'ruby';
-  /** Text of the `<rt>` element. */
+  /**
+   * Text of the `<rt>` element. When the source separates the ruby text with
+   * `|`, the parts are joined without the separators.
+   */
   rubyText: string;
+  /**
+   * Ruby texts of a mono ruby, one for each character of the base, in order.
+   * Only set when the base is plain text and the number of `|` separated
+   * parts equals the number of its characters ({@link splitRubyBase}).
+   */
+  rubyTexts?: string[] | undefined;
   children: PhrasingContent[];
   data?: RubyData | undefined;
 }
@@ -26,6 +35,54 @@ declare module 'mdast' {
   }
 }
 
+const graphemeSegmenter = new Intl.Segmenter(undefined, {
+  granularity: 'grapheme',
+});
+
+/**
+ * Split the literal ruby text at unescaped `|`. An escaped pipe (`\|`) is a
+ * pipe character; any other backslash stays as written.
+ * @param source - Ruby text as written between the first `|` and `}`.
+ * @returns The parts, at least one. A part can be empty (`a||b`).
+ */
+export const splitRubyText = (source: string): string[] => {
+  const parts: string[] = [];
+  let part = '';
+  for (let index = 0; index < source.length; index++) {
+    const char = source[index]!;
+    if (char === '\\' && source[index + 1] === '|') {
+      part += '|';
+      index++;
+    } else if (char === '|') {
+      parts.push(part);
+      part = '';
+    } else {
+      part += char;
+    }
+  }
+  parts.push(part);
+  return parts;
+};
+
+/**
+ * Split the base of a ruby into the characters a mono ruby annotates. A
+ * character is a grapheme cluster, so a kanji with a variation selector or a
+ * letter with combining marks is one character.
+ * @param node - `ruby` node.
+ * @returns The characters, or `undefined` when the base is not plain text
+ *   (emphasis, link, nested ruby and so on).
+ */
+export const splitRubyBase = (node: Ruby): string[] | undefined => {
+  let text = '';
+  for (const child of node.children) {
+    if (child.type !== 'text') {
+      return undefined;
+    }
+    text += child.value;
+  }
+  return Array.from(graphemeSegmenter.segment(text), (item) => item.segment);
+};
+
 /**
  * Enter a `ruby` node. `rubyText` is filled in by {@link exitRubyText}.
  * @param token - The `ruby` token.
@@ -35,21 +92,35 @@ function enterRuby(this: CompileContext, token: Token): undefined {
 }
 
 /**
- * Store the literal ruby text on the `ruby` node being built.
+ * Store the literal ruby text on the `ruby` node being built: the `|`
+ * separated parts joined as `rubyText`, and the parts themselves as a
+ * `rubyTexts` candidate that {@link exitRuby} confirms or drops.
  * @param token - The `rubyText` token.
  */
 function exitRubyText(this: CompileContext, token: Token): undefined {
   const node = this.stack[this.stack.length - 1];
   if (node && node.type === 'ruby') {
-    node.rubyText = this.sliceSerialize(token);
+    const parts = splitRubyText(this.sliceSerialize(token));
+    node.rubyText = parts.join('');
+    if (parts.length > 1) {
+      node.rubyTexts = parts;
+    }
   }
 }
 
 /**
- * Exit the `ruby` node.
+ * Exit the `ruby` node. The `rubyTexts` candidate stays only when it makes a
+ * mono ruby: a plain text base with as many characters as there are parts.
+ * Otherwise the node is a group ruby with the joined `rubyText`.
  * @param token - The `ruby` token.
  */
 function exitRuby(this: CompileContext, token: Token): undefined {
+  const node = this.stack[this.stack.length - 1];
+  if (node && node.type === 'ruby' && node.rubyTexts) {
+    if (splitRubyBase(node)?.length !== node.rubyTexts.length) {
+      delete node.rubyTexts;
+    }
+  }
   this.exit(token);
 }
 
