@@ -44,7 +44,7 @@ const shorthandTagBrand = Symbol();
 type ShorthandTagName = 'div' & { [shorthandTagBrand]: unknown };
 
 /**
- * Tag-aware `h` function passed to {@link ElementFactory}.
+ * Tag-aware `h` function supplied to {@link ElementFactory}.
  * Accepts any selector freely (enabling child element creation with
  * arbitrary tags), but preserves the tag name extracted from the selector
  * in the return type.
@@ -64,9 +64,25 @@ export type TagAwareH = {
 };
 
 /**
+ * What the plugin layer supplies to an {@link ElementFactory}, as opposed to
+ * the per-element `properties` and `children` that the inner function
+ * receives.
+ */
+export type ElementFactorySupplies = {
+  /** Tag-aware hastscript `h`. */
+  h: TagAwareH;
+};
+
+/**
  * Factory that customizes a generated hast element.
  *
- * The `h` parameter is a {@link TagAwareH} that accepts any selector
+ * Curried: the outer function receives what the plugin layer supplies
+ * (`{ h }`, see {@link ElementFactorySupplies}) and returns the function that
+ * builds one element from its `properties` and `children`. This is the same
+ * shape as `TableCellHook` of `@vivliostyle/mdast-to-hast-table-cell` and the
+ * `replace` rule of VFM.
+ *
+ * `h` is a {@link TagAwareH} that accepts any selector
  * (including child-element creation like `h('span.wrap', ...)`), but
  * the return type must have `tagName` matching `TTag` or
  * {@link ShorthandTagName} (tag-less shorthand like `".foo"`).
@@ -83,11 +99,36 @@ export type ElementFactory<
   TTag extends string,
   TProps,
   TChildren extends hast.ElementContent[] = hast.ElementContent[],
-> = (
-  h: TagAwareH,
+> = ({
+  h,
+}: ElementFactorySupplies) => (
   properties: TProps,
   children: TChildren,
 ) => hast.Element & { tagName: TTag | ShorthandTagName };
+
+/**
+ * Call the outer function of an {@link ElementFactory} with the tag-aware `h`
+ * and return the per-element builder.
+ * @param factory - Curried factory.
+ * @returns Function that builds one element from its properties and children.
+ * @throws TypeError when `factory` does not return a function, which is what
+ *   a factory written in the former `(h, properties, children)` form does.
+ */
+export const applyElementFactory = <
+  TTag extends string,
+  TProps,
+  TChildren extends hast.ElementContent[] = hast.ElementContent[],
+>(
+  factory: ElementFactory<TTag, TProps, TChildren>,
+): ReturnType<ElementFactory<TTag, TProps, TChildren>> => {
+  const build: unknown = factory({ h: h as TagAwareH });
+  if (typeof build !== 'function') {
+    throw new TypeError(
+      'An element factory must be curried: ({ h }) => (properties, children) => element',
+    );
+  }
+  return build as ReturnType<ElementFactory<TTag, TProps, TChildren>>;
+};
 
 /**
  * Build a hast element by applying a Properties-or-Factory customizer.
@@ -112,7 +153,7 @@ export const buildElement = <
     | undefined,
 ): hast.Element => {
   if (typeof customizer === 'function') {
-    const result = customizer(h as TagAwareH, structuralProps, children);
+    const result = applyElementFactory(customizer)(structuralProps, children);
     // hastscript renders a tag-less shorthand selector (e.g. `h('.foo')`) as a
     // bare `div`; substitute the caller's intended tag in that case. An
     // explicitly named tag is preserved. For a union `TTag` like `'th' | 'td'`

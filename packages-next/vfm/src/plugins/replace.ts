@@ -24,10 +24,15 @@ type H = typeof h;
  *   so consumers can resolve the canonical path TypeScript records for
  *   those names. As of `hastscript@9.0.1`, only the package root is
  *   exposed.
+ *
+ * `match` is curried: the outer function receives what VFM supplies
+ * (`{ h }`, the hastscript `h`) and returns the function that builds the
+ * replacement from one match of `test`. This is the same shape as the element
+ * factories of the footnote and table options.
  */
 export interface ReplaceRule {
   test: RegExp;
-  match: (result: RegExpMatchArray, h: H) => Node | string;
+  match: ({ h }: { h: H }) => (result: RegExpMatchArray) => Node | string;
 }
 
 export const ReplaceRuleSchema: v.GenericSchema<ReplaceRule> = v.object({
@@ -36,7 +41,7 @@ export const ReplaceRuleSchema: v.GenericSchema<ReplaceRule> = v.object({
     v.function() as v.GenericSchema<ReplaceRule['match']>,
     v.metadata({
       typeString:
-        '(result: RegExpMatchArray, h: typeof import("hastscript").h) => import("unist").Node | string',
+        '({ h }: { h: typeof import("hastscript").h }) => (result: RegExpMatchArray) => import("unist").Node | string',
     }),
   ),
 });
@@ -54,14 +59,25 @@ export const ReplaceOptionsSchema: v.GenericSchema<ReplaceOptions> = v.object({
  * `hast-util-find-and-replace`.
  * @param options - Replace options.
  * @returns Transformer, or `undefined` when there are no rules.
+ * @throws TypeError when `match` of a rule does not return a function, which
+ *   is what a rule written in the former `(result, h)` form does.
  */
 export function replace({ replace: rules = [] }: ReplaceOptions = {}) {
   if (rules.length === 0) return;
-  const search: FindAndReplaceTuple[] = rules.map((rule) => [
-    rule.test,
-    (...result: RegExpMatchArray) =>
-      rule.match(result, h) as hast.ElementContent | string,
-  ]);
+  const search: FindAndReplaceTuple[] = rules.map((rule) => {
+    const match: unknown = rule.match({ h });
+    if (typeof match !== 'function') {
+      throw new TypeError(
+        'match of a replace rule must be curried: ({ h }) => (result) => node',
+      );
+    }
+    const build = match as ReturnType<ReplaceRule['match']>;
+    return [
+      rule.test,
+      (...result: RegExpMatchArray) =>
+        build(result) as hast.ElementContent | string,
+    ];
+  });
   return (tree: Node) => {
     findAndReplace(tree as hast.Root, search);
   };

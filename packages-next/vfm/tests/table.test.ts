@@ -82,7 +82,8 @@ test('adapts a table cell factory through VFM', () => {
     table: {
       cell:
         ({ tagName }) =>
-        (h, properties, children) =>
+        ({ h }) =>
+        (properties, children) =>
           h(tagName, properties, h('span.cell', children)),
     },
   });

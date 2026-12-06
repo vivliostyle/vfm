@@ -34,6 +34,26 @@ stringify(markdown, {
 <p><div class="balloon"><img src="./img/person.png"><span>Nod nod</span></div></p>
 ```
 
+VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) では `match` がカリー化形になります。外側の関数は VFM が供給するもの (`{ h }`、hastscript の `h`) を受け取り、`test` の 1 件のマッチを受け取る関数を返します。脚注の factory (`footnote.call`、`footnote.body`、`footnote.duplicatedCall`) と、`table.cell` の関数が返す factory も同じ形式の `({ h }) => (properties, children) => element` です。現行の形式の関数は `TypeError` になります。
+
+```js
+const rules = [
+  {
+    test: /\[(.+?)\]\[(.+?)\]/,
+    match:
+      ({h}) =>
+      ([, a, b]) => {
+        return h(
+          'div',
+          {class: 'balloon'},
+          h('img', {src: `./img/${a}.png`}),
+          h('span', b),
+        );
+      },
+  },
+];
+```
+
 ## Edit plugins
 
 VFM がプロセッサを構築する直前に、内部で組み立てる unified プラグイン配列を `editPlugins` オプションで挿入・削除・置換します。以下は hast (Hypertext AST) 段階の末尾へ [rehype-autolink-headings](https://github.com/rehypejs/rehype-autolink-headings) を追加する例です。
