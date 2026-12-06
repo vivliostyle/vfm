@@ -35,6 +35,35 @@ test('replace', () => {
 <p><div class="balloon"><img src="./img/person.png"><span>Nod nod</span></div></p>`);
 });
 
+test('replace calls the outer function once per rule and the inner function once per match', () => {
+  let outerCalls = 0;
+  let innerCalls = 0;
+  const rules: ReplaceRule[] = [
+    {
+      test: /foo/g,
+      match: () => {
+        outerCalls++;
+        // State kept in the closure survives across matches only when the
+        // outer function is not called again for each match.
+        let count = 0;
+        return () => {
+          innerCalls++;
+          return `BAR${++count}`;
+        };
+      },
+    },
+  ];
+  expect(
+    stringify('foo foo\n\nfoo', {
+      partial: true,
+      replace: rules,
+      disableFormatHtml: true,
+    }),
+  ).toBe('<p>BAR1 BAR2</p>\n<p>BAR3</p>');
+  expect(outerCalls).toBe(1);
+  expect(innerCalls).toBe(3);
+});
+
 test('replace rejects a rule that is not curried', () => {
   const rules = [
     { test: /foo/, match: () => 'BAR' },
