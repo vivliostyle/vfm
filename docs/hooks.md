@@ -34,6 +34,26 @@ stringify(markdown, {
 <p><div class="balloon"><img src="./img/person.png"><span>Nod nod</span></div></p>
 ```
 
+In the next version of VFM (`packages-next/vfm`, remark 13 generation), `match` is curried. The outer function receives what VFM supplies (`{ h }`, the `h` of hastscript) and returns the function that receives one match of `test`. The footnote factories (`footnote.call`, `footnote.body`, `footnote.duplicatedCall`) and the factory returned by a `table.cell` function take the same form, `({ h }) => (properties, children) => element`. A function in the current form throws a `TypeError`.
+
+```js
+const rules = [
+  {
+    test: /\[(.+?)\]\[(.+?)\]/,
+    match:
+      ({h}) =>
+      ([, a, b]) => {
+        return h(
+          'div',
+          {class: 'balloon'},
+          h('img', {src: `./img/${a}.png`}),
+          h('span', b),
+        );
+      },
+  },
+];
+```
+
 ## Edit plugins
 
 Splice, drop, or extend the built-in unified plugin lists just before VFM builds the processor, with the `editPlugins` option. The following example appends [rehype-autolink-headings](https://github.com/rehypejs/rehype-autolink-headings) to the end of the hast (Hypertext AST) stage.

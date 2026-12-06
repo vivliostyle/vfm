@@ -75,7 +75,7 @@ describe('editPlugins', () => {
       replace: [
         {
           test: /foo/,
-          match: () => 'BAR',
+          match: () => () => 'BAR',
         },
       ],
     };
@@ -157,7 +157,7 @@ describe('editPlugins', () => {
         replace: [
           {
             test: /foo/,
-            match: () => 'BAR',
+            match: () => () => 'BAR',
           },
         ],
         editPlugins: ({ mdastPlugins, mdastToHastHandlers, hastPlugins }) => {

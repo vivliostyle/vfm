@@ -8,13 +8,12 @@
  */
 
 import {
+  applyElementFactory,
   buildElement,
   type ElementFactory as FootnoteFactory,
   HastPropertiesSchema,
-  type TagAwareH,
 } from '@vivliostyle/vfm-internal-utils-next';
 import type * as hast from 'hast';
-import { h } from 'hastscript';
 import type { FootnoteDefinition } from 'mdast';
 import type { Handler as ToHastHandler } from 'mdast-util-to-hast';
 import type { Plugin } from 'unified';
@@ -95,17 +94,14 @@ type BuildFootnote = (
  * @param factory - Body factory.
  * @returns Builder taking the body id and children.
  */
-const createBuildFootnote =
-  (factory: GcpmBodyFactory): BuildFootnote =>
-  (id, children) => {
-    const result = factory(
-      h as TagAwareH,
-      { id, role: 'doc-footnote' as const },
-      children,
-    );
+const createBuildFootnote = (factory: GcpmBodyFactory): BuildFootnote => {
+  const build = applyElementFactory(factory);
+  return (id, children) => {
+    const result = build({ id, role: 'doc-footnote' as const }, children);
     result.tagName = 'span';
     return result;
   };
+};
 
 type BuildDuplicatedCall = (targetId: `fn-${string}`) => hast.Element;
 
@@ -226,14 +222,16 @@ export const createGcpmFootnotePlugin = (
     typeof body === 'function'
       ? body
       : typeof body === 'object'
-        ? (((hFn, props, children) =>
-            hFn('span', { ...props, ...body }, ...children)) as GcpmBodyFactory)
-        : (((hFn, props, children) =>
-            hFn(
-              'span',
-              { class: 'footnote', ...props },
-              ...children,
-            )) as GcpmBodyFactory),
+        ? ((({ h }) =>
+            (props, children) =>
+              h('span', { ...props, ...body }, ...children)) as GcpmBodyFactory)
+        : ((({ h }) =>
+            (props, children) =>
+              h(
+                'span',
+                { class: 'footnote', ...props },
+                ...children,
+              )) as GcpmBodyFactory),
   );
   const buildDuplicatedCall = createBuildDuplicatedCall(options.duplicatedCall);
 

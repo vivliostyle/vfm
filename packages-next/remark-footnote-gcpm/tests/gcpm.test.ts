@@ -128,7 +128,10 @@ test('factory selector class via shorthand', () => {
 [^1]: Footnote content`;
   const received = stringify(md, {
     mode: 'gcpm',
-    body: (hFn, props, children) => hFn('.foobar', props, ...children),
+    body:
+      ({ h }) =>
+      (props, children) =>
+        h('.foobar', props, ...children),
   });
   const expected = `
 <p>Reference<span class="foobar" id="fn-1" role="doc-footnote">Footnote content</span>.</p>
@@ -190,8 +193,10 @@ Bbb[^a].
 [^a]: Aaaaaa`;
   const received = stringify(md, {
     mode: 'gcpm',
-    duplicatedCall: (hFn, props) =>
-      hFn('a', { ...props, 'data-factory': 'yes' }),
+    duplicatedCall:
+      ({ h }) =>
+      (props) =>
+        h('a', { ...props, 'data-factory': 'yes' }),
   });
   const expected = `
 <p>Aaa<span class="footnote" id="fn-a" role="doc-footnote">Aaaaaa</span>.</p>

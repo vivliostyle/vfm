@@ -180,8 +180,10 @@ test('body factory can customize backlink', () => {
     mode: 'dpub',
     // backlink is typed as DpubBacklink, so it can be customized
     // in a type-safe manner
-    body: (hFn, props, [backlink, ...content]) =>
-      hFn('aside', props, backlink, ') ', ...content),
+    body:
+      ({ h }) =>
+      (props, [backlink, ...content]) =>
+        h('aside', props, backlink, ') ', ...content),
   });
   const expected = `
 <p>Reference<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
@@ -196,7 +198,10 @@ test('call factory selector class via shorthand', () => {
 [^1]: Footnote content`;
   const received = stringify(md, {
     mode: 'dpub',
-    call: (hFn, props, children) => hFn('.foobar', props, ...children),
+    call:
+      ({ h }) =>
+      (props, children) =>
+        h('.foobar', props, ...children),
   });
   const expected = `
 <p>Reference<a class="foobar footnote-ref" id="fnref1" href="#fn1" role="doc-noteref"><sup>1</sup></a>.</p>
@@ -211,7 +216,10 @@ test('body factory selector class via shorthand', () => {
 [^1]: Footnote content`;
   const received = stringify(md, {
     mode: 'dpub',
-    body: (hFn, props, children) => hFn('.foobar', props, ...children),
+    body:
+      ({ h }) =>
+      (props, children) =>
+        h('.foobar', props, ...children),
   });
   const expected = `
 <p>Reference<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
