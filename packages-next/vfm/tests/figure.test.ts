@@ -653,24 +653,25 @@ test(
   ),
 );
 
-// TODO: remark-ruby currently emits no `<rp>`. It is debatable whether the
-// resulting `Rubyるび` is a sound accessible name; see also the next test.
+// The `<rp>` of a ruby put the reading in parentheses (#330): the accessible
+// name of the figcaption is `Ruby (るび)`, where it was `Rubyるび`.
 test(
-  'parseFigcaptionAsInline renders ruby in figcaption and includes the reading in alt (no <rp> yet)',
+  'parseFigcaptionAsInline renders ruby in figcaption and includes the reading in alt in parentheses',
   buildProcessorTestingCode(
     `![{Ruby|るび}](./img.png)`,
-    // micromark decodes the label to plain text for `alt`, so the mdast `alt`
-    // is the ruby base only (remark-parse 8 kept the source `{Ruby|るび}`).
-    // The HTML `alt` below is derived from the rendered figcaption instead.
+    // micromark decodes the label to plain text for `alt`, and remark-ruby
+    // appends the reading in parentheses (remark-parse 8 kept the source
+    // `{Ruby|るび}`). The HTML `alt` below is derived from the rendered
+    // figcaption instead; both give the same text.
     stripIndent`
     root[1]
     └─0 paragraph[1]
         └─0 image
               title: null
               url: "./img.png"
-              alt: "Ruby"
+              alt: "Ruby (るび)"
     `,
-    `<figure><img src="./img.png" alt="Rubyるび"><figcaption aria-hidden="true"><ruby>Ruby<rt>るび</rt></ruby></figcaption></figure>`,
+    `<figure><img src="./img.png" alt="Ruby (るび)"><figcaption aria-hidden="true"><ruby>Ruby<rp> (</rp><rt>るび</rt><rp>)</rp></ruby></figcaption></figure>`,
     { parseFigcaptionAsInline: true },
   ),
 );
@@ -775,10 +776,26 @@ test(
 );
 
 test(
-  'parseFigcaptionAsInline disabled keeps only the ruby base (the reading is dropped)',
+  'parseFigcaptionAsInline disabled keeps the ruby reading in parentheses',
   buildHtmlTestingCode(
     `![{Ruby|るび}](./img.png)`,
-    `<figure><img src="./img.png" alt="Ruby"><figcaption aria-hidden="true">Ruby</figcaption></figure>`,
+    `<figure><img src="./img.png" alt="Ruby (るび)"><figcaption aria-hidden="true">Ruby (るび)</figcaption></figure>`,
+  ),
+);
+
+test(
+  'parseFigcaptionAsInline disabled keeps the readings of a nested ruby and of a ruby in emphasis',
+  buildHtmlTestingCode(
+    `![{{a|b}|c} and **{d|e}**](./img.png)`,
+    `<figure><img src="./img.png" alt="a (b) (c) and d (e)"><figcaption aria-hidden="true">a (b) (c) and d (e)</figcaption></figure>`,
+  ),
+);
+
+test(
+  'an image in a paragraph keeps the ruby reading in alt',
+  buildHtmlTestingCode(
+    `text ![{Ruby|るび}](./img.png) text`,
+    `<p>text <img src="./img.png" alt="Ruby (るび)"> text</p>`,
   ),
 );
 
@@ -810,7 +827,7 @@ test(
   'parseFigcaptionAsInline disabled mixes plain text of the syntaxes with literal math',
   buildHtmlTestingCode(
     '![**Figure** {V|ビ} $x$](./fig1.png)',
-    `<figure><img src="./fig1.png" alt="Figure V $x$"><figcaption aria-hidden="true">Figure V $x$</figcaption></figure>`,
+    `<figure><img src="./fig1.png" alt="Figure V (ビ) $x$"><figcaption aria-hidden="true">Figure V (ビ) $x$</figcaption></figure>`,
     { math: true },
   ),
 );

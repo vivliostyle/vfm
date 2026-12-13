@@ -33,6 +33,7 @@ VFM の記法と機能を見出しカッコ内のアルファベット昇順（`
   - [ルビにおけるパイプのエスケープ (Escape pipe in ruby body)](#%E3%83%AB%E3%83%93%E3%81%AB%E3%81%8A%E3%81%91%E3%82%8B%E3%83%91%E3%82%A4%E3%83%97%E3%81%AE%E3%82%A8%E3%82%B9%E3%82%B1%E3%83%BC%E3%83%97-escape-pipe-in-ruby-body)
   - [モノルビ (Mono ruby)](#%E3%83%A2%E3%83%8E%E3%83%AB%E3%83%93-mono-ruby)
   - [入れ子のルビ (Nested ruby)](#%E5%85%A5%E3%82%8C%E5%AD%90%E3%81%AE%E3%83%AB%E3%83%93-nested-ruby)
+  - [ルビの括弧 (Ruby parentheses)](#%E3%83%AB%E3%83%93%E3%81%AE%E6%8B%AC%E5%BC%A7-ruby-parentheses)
 - [セクション分け (Sectionization)](#%E3%82%BB%E3%82%AF%E3%82%B7%E3%83%A7%E3%83%B3%E5%88%86%E3%81%91-sectionization)
 - [ショートコード (Shortcode)](#%E3%82%B7%E3%83%A7%E3%83%BC%E3%83%88%E3%82%B3%E3%83%BC%E3%83%89-shortcode)
 - [打ち消し線 (Strikethrough)](#%E6%89%93%E3%81%A1%E6%B6%88%E3%81%97%E7%B7%9A-strikethrough)
@@ -653,6 +654,8 @@ figure figcaption {
 </figure>
 ```
 
+次期バージョンではルビに [`<rp>`](#%E3%83%AB%E3%83%93%E3%81%AE%E6%8B%AC%E5%BC%A7-ruby-parentheses) が付くため、`alt` の読みは括弧付きになります (`alt="Figure V (ビ) \(x\)"`)。
+
 **HTML** (`parseFigcaptionAsInline: false`、既定、現行バージョン)
 
 ```html
@@ -666,8 +669,8 @@ figure figcaption {
 
 ```html
 <figure>
-  <img src="./fig1.png" alt="Figure V $x$">
-  <figcaption aria-hidden="true">Figure V $x$</figcaption>
+  <img src="./fig1.png" alt="Figure V (ビ) $x$">
+  <figcaption aria-hidden="true">Figure V (ビ) $x$</figcaption>
 </figure>
 ```
 
@@ -678,7 +681,8 @@ figure figcaption {
 - 現行バージョン
   - キャプションの Markdown ソースをそのまま出力します。
 - 次期バージョン
-  - キャプションのプレーン テキストを出力します。`alt` に対する [CommonMark の推奨](https://spec.commonmark.org/0.31.2/#images)どおりです。強調、リンク、コードは文字列だけが残り、ルビは親文字だけが残り、脚注 (`[^1]` と `^[...]`) は取り除かれます。
+  - キャプションのプレーン テキストを出力します。`alt` に対する [CommonMark の推奨](https://spec.commonmark.org/0.31.2/#images)どおりです。強調、リンク、コードは文字列だけが残り、脚注 (`[^1]` と `^[...]`) は取り除かれます。
+  - ルビは親文字の後ろに括弧付きのルビ文字が残ります。[`<rp>`](#%E3%83%AB%E3%83%93%E3%81%AE%E6%8B%AC%E5%BC%A7-ruby-parentheses) を含む `<ruby>` 要素の文字列と同じです。[モノルビ](#%E3%83%A2%E3%83%8E%E3%83%AB%E3%83%93-mono-ruby)のルビ文字は連結されます。`![{漢字|かん|じ}](i.png)` は `漢字 (かんじ)` になります。
   - 数式 (`math: true`) は例外で、`$...$` を含め書いたとおりに残ります。
 
 現行バージョンと次期バージョンの比較を表に示します。`alt` と `<figcaption>` は常に同じ文字列になります。
@@ -687,13 +691,13 @@ figure figcaption {
 | --- | --- | --- |
 | `![Figure 1](i.png)` | `Figure 1` | 同じ |
 | `![**bold**](i.png)` | `**bold**` | `bold` |
-| `![{Ruby\|るび}](i.png)` | `{Ruby\|るび}` | `Ruby` |
+| `![{Ruby\|るび}](i.png)` | `{Ruby\|るび}` | `Ruby (るび)` |
 | `![graph[^1]](i.png)` | `graph[^1]` | `graph` |
 | `![graph^[note]](i.png)` | `graph^[note]` | `graph` |
 | `![Fig: [text](url)](i.png)` | `Fig: [text](url)` | `Fig: text` |
 | `![$x$ text](i.png)` (`math: true`) | `$x$ text` | 同じ |
 
-`parseFigcaptionAsInline: true` を指定すると両バージョンの出力は一致します。`<figcaption>` はインライン Markdown として描画され、`alt` はそこから導出されます。キャプションにルビの読み、脚注、リンクが必要な場合は指定してください。
+`parseFigcaptionAsInline: true` を指定すると、どちらのバージョンでも `<figcaption>` はインライン Markdown として描画され、`alt` はそこから導出されます。キャプションにルビの描画、脚注、リンクが必要な場合は指定してください。両バージョンの出力の違いはルビの `<rp>` だけです。`alt` は次期バージョンで `Ruby (るび)`、現行バージョンで `Rubyるび` になります。このときモノルビは 1 文字ごとに読みが続き、`漢 (かん)字 (じ)` になります。
 
 ## リンク (Link)
 
@@ -941,6 +945,8 @@ ruby rt {
 <p><ruby>電<rt>でん</rt>子<rt>し</rt>出<rt>しゅっ</rt>版<rt>ぱん</rt></ruby></p>
 ```
 
+次期バージョンはそれぞれの `<rt>` の前後に `<rp>` も出力します。[ルビの括弧](#%E3%83%AB%E3%83%93%E3%81%AE%E6%8B%AC%E5%BC%A7-ruby-parentheses)を参照してください。この節の HTML では省略しています。
+
 - ルビ文字の数
   - 親文字の文字数と異なる場合、ルビ文字は連結され、グループ ルビとして親文字の全体に付きます。`{電子出版|でんし|しゅっぱん}` は `<ruby>電子出版<rt>でんししゅっぱん</rt></ruby>` になります。
   - ルビ文字は空にできます。`{紫陽花|あじ||さい}` では `陽` の `<rt>` が空になります。
@@ -975,6 +981,8 @@ ruby rt {
 <p><ruby><ruby>東京<rt>とうきょう</rt></ruby><rt>Tokyo</rt></ruby></p>
 ```
 
+次期バージョンはそれぞれの `<rt>` の前後に `<rp>` も出力します。[ルビの括弧](#%E3%83%AB%E3%83%93%E3%81%AE%E6%8B%AC%E5%BC%A7-ruby-parentheses)を参照してください。この節の HTML では省略しています。
+
 Markdown として解析されるのは親文字だけです。ルビ文字はそのままの文字列で、最初の `}` で終わるため、ルビ文字の中にルビを入れ子にすることはできません。外側のルビの親文字はプレーン テキストではないため、外側のルビが[モノルビ](#%E3%83%A2%E3%83%8E%E3%83%AB%E3%83%93-mono-ruby)になることはありません。内側のルビは `{{東京|とう|きょう}|Tokyo}` のようにモノルビにできます。
 
 入れ子のルビは VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) の機能です。現行バージョン (`packages/vfm`、remark-parse 8) は最も外側の `{` から対応させるため、外側の波括弧が文字として残ります。現行バージョンと次期バージョンの比較を表に示します。
@@ -987,6 +995,46 @@ Markdown として解析されるのは親文字だけです。ルビ文字は�
 | `{a\|{b\|c}}` | `<ruby>a<rt>{b\|c</rt></ruby>}` | `<ruby>a<rt>{bc</rt></ruby>}` |
 
 2 つのルビの配置 (上下に分けるか、重ねるか) はブラウザーと [`ruby-position`](https://developer.mozilla.org/docs/Web/CSS/ruby-position) などの CSS に依存します。
+
+### ルビの括弧 (Ruby parentheses)
+
+VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) は、それぞれの `<rt>` の前後に [`<rp>`](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/rp) 要素を出力します。ルビに対応していない環境のための括弧で、そこでは `Ruby (ルビ)` と読めます。ルビに対応したブラウザーは `<rp>` を表示しません。
+
+**VFM**
+
+```
+This is {Ruby|ルビ}
+```
+
+**HTML**
+
+```html
+This is <ruby>Ruby<rp> (</rp><rt>ルビ</rt><rp>)</rp></ruby>
+```
+
+**CSS**
+
+```css
+ruby rp {
+}
+```
+
+- 括弧
+  - 開きの `<rp>` は空白と `(`、閉じの `<rp>` は `)` です。親文字は日本語とは限らないため ASCII 文字とし、英文と同じく親文字と括弧の間を空白で区切ります。
+  - 括弧は固定です。変更や削除のオプションはありません。
+- モノルビ
+  - それぞれの `<rt>` に `<rp>` の対が付きます。空のルビ文字には付きません。
+- 画像の `alt`
+  - 括弧を含むルビの文字列が `alt` 属性に残ります (`alt="Ruby (ルビ)"`)。[alt と figcaption の文字列](#alt-%E3%81%A8-figcaption-%E3%81%AE%E6%96%87%E5%AD%97%E5%88%97-text-of-alt-and-figcaption)を参照してください。
+
+現行バージョン (`packages/vfm`、remark-parse 8) は `<rp>` を出力しません。現行バージョンと次期バージョンの比較を表に示します。
+
+| VFM | 現行 | 次期 |
+| --- | --- | --- |
+| `{漢字\|かんじ}` | `<ruby>漢字<rt>かんじ</rt></ruby>` | `<ruby>漢字<rp> (</rp><rt>かんじ</rt><rp>)</rp></ruby>` |
+| `{漢字\|かん\|じ}` | `<ruby>漢字<rt>かん\|じ</rt></ruby>` | `<ruby>漢<rp> (</rp><rt>かん</rt><rp>)</rp>字<rp> (</rp><rt>じ</rt><rp>)</rp></ruby>` |
+| `{漢字\|\|じ}` | `<ruby>漢字<rt>\|じ</rt></ruby>` | `<ruby>漢<rt></rt>字<rp> (</rp><rt>じ</rt><rp>)</rp></ruby>` |
+| `{{a\|b}\|c}` | `<ruby>{a<rt>b</rt></ruby>\|c}` | `<ruby><ruby>a<rp> (</rp><rt>b</rt><rp>)</rp></ruby><rp> (</rp><rt>c</rt><rp>)</rp></ruby>` |
 
 ## セクション分け (Sectionization)
 

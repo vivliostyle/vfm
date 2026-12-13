@@ -35,6 +35,16 @@ declare module 'mdast' {
   }
 }
 
+/**
+ * Text of the `<rp>` before an `<rt>`: the opening parenthesis shown where
+ * ruby is not supported, so that `{Ruby|るび}` reads `Ruby (るび)`. ASCII
+ * with a leading space, since the base is not necessarily CJK text (#330).
+ */
+export const RP_OPEN = ' (';
+
+/** Text of the `<rp>` after an `<rt>`: the closing parenthesis. */
+export const RP_CLOSE = ')';
+
 const graphemeSegmenter = new Intl.Segmenter(undefined, {
   granularity: 'grapheme',
 });
@@ -112,13 +122,33 @@ function exitRubyText(this: CompileContext, token: Token): undefined {
  * Exit the `ruby` node. The `rubyTexts` candidate stays only when it makes a
  * mono ruby: a plain text base with as many characters as there are parts.
  * Otherwise the node is a group ruby with the joined `rubyText`.
+ *
+ * Inside an image label the ruby text is appended to the base in parentheses.
+ * The label only serves as the image's `alt`, which `mdast-util-to-string`
+ * builds from the text of the label's nodes: without this the reading would
+ * be lost (`![{Ruby|るび}](i.png)` as `alt="Ruby"`). The result is
+ * `alt="Ruby (るび)"`, the text of the `<ruby>` element with its `<rp>`. A
+ * mono ruby is not split here: `![{漢字|かん|じ}](i.png)` is
+ * `alt="漢字 (かんじ)"` (#330).
  * @param token - The `ruby` token.
  */
 function exitRuby(this: CompileContext, token: Token): undefined {
   const node = this.stack[this.stack.length - 1];
-  if (node && node.type === 'ruby' && node.rubyTexts) {
-    if (splitRubyBase(node)?.length !== node.rubyTexts.length) {
+  if (node && node.type === 'ruby') {
+    if (
+      node.rubyTexts &&
+      splitRubyBase(node)?.length !== node.rubyTexts.length
+    ) {
       delete node.rubyTexts;
+    }
+    if (
+      node.rubyText !== '' &&
+      this.stack.some((ancestor) => ancestor.type === 'image')
+    ) {
+      node.children.push({
+        type: 'text',
+        value: `${RP_OPEN}${node.rubyText}${RP_CLOSE}`,
+      });
     }
   }
   this.exit(token);

@@ -18,7 +18,7 @@ root[1]
         │ rubyTexts: ["でん","し","しゅっ","ぱん"]
         └─0 text "電子出版"
 `,
-    `<p><ruby>電<rt>でん</rt>子<rt>し</rt>出<rt>しゅっ</rt>版<rt>ぱん</rt></ruby></p>`,
+    `<p><ruby>電<rp> (</rp><rt>でん</rt><rp>)</rp>子<rp> (</rp><rt>し</rt><rp>)</rp>出<rp> (</rp><rt>しゅっ</rt><rp>)</rp>版<rp> (</rp><rt>ぱん</rt><rp>)</rp></ruby></p>`,
   ),
 );
 
@@ -33,7 +33,7 @@ root[1]
         │ rubyText: "でんししゅっぱん"
         └─0 text "電子出版"
 `,
-    `<p><ruby>電子出版<rt>でんししゅっぱん</rt></ruby></p>`,
+    `<p><ruby>電子出版<rp> (</rp><rt>でんししゅっぱん</rt><rp>)</rp></ruby></p>`,
   ),
 );
 
@@ -41,7 +41,7 @@ test(
   'mono ruby next to a group ruby and text',
   buildHtmlTestingCode(
     `これは{漢字|かん|じ}と{漢字|かんじ}です`,
-    `<p>これは<ruby>漢<rt>かん</rt>字<rt>じ</rt></ruby>と<ruby>漢字<rt>かんじ</rt></ruby>です</p>`,
+    `<p>これは<ruby>漢<rp> (</rp><rt>かん</rt><rp>)</rp>字<rp> (</rp><rt>じ</rt><rp>)</rp></ruby>と<ruby>漢字<rp> (</rp><rt>かんじ</rt><rp>)</rp></ruby>です</p>`,
   ),
 );
 
@@ -56,7 +56,7 @@ test('mono ruby in a heading: the title and the id keep the base only', () => {
   </head>
   <body>
     <section class="level1">
-      <h1 id="電子出版入門"><ruby>電<rt>でん</rt>子<rt>し</rt>出<rt>しゅっ</rt>版<rt>ぱん</rt></ruby>入門</h1>
+      <h1 id="電子出版入門"><ruby>電<rp> (</rp><rt>でん</rt><rp>)</rp>子<rp> (</rp><rt>し</rt><rp>)</rp>出<rp> (</rp><rt>しゅっ</rt><rp>)</rp>版<rp> (</rp><rt>ぱん</rt><rp>)</rp></ruby>入門</h1>
     </section>
   </body>
 </html>
@@ -65,20 +65,20 @@ test('mono ruby in a heading: the title and the id keep the base only', () => {
 });
 
 test(
-  'mono ruby in an image label: alt and figcaption keep the base only',
+  'mono ruby in an image label: alt and figcaption keep the readings joined in parentheses',
   buildHtmlTestingCode(
     `![{電子|でん|し}書籍](a.png)`,
-    `<figure><img src="a.png" alt="電子書籍"><figcaption aria-hidden="true">電子書籍</figcaption></figure>`,
+    `<figure><img src="a.png" alt="電子 (でんし)書籍"><figcaption aria-hidden="true">電子 (でんし)書籍</figcaption></figure>`,
   ),
 );
 
-// `alt` is the text of the rendered figcaption, readings included, as with a
-// group ruby (`{V|ビ}` gives `Vビ`).
+// `alt` is the text of the rendered figcaption with its `<rp>`, so each
+// character is followed by its reading in parentheses.
 test(
   'mono ruby in a figcaption parsed as inline',
   buildHtmlTestingCode(
     `![{電子|でん|し}書籍](a.png)`,
-    `<figure><img src="a.png" alt="電でん子し書籍"><figcaption aria-hidden="true"><ruby>電<rt>でん</rt>子<rt>し</rt></ruby>書籍</figcaption></figure>`,
+    `<figure><img src="a.png" alt="電 (でん)子 (し)書籍"><figcaption aria-hidden="true"><ruby>電<rp> (</rp><rt>でん</rt><rp>)</rp>子<rp> (</rp><rt>し</rt><rp>)</rp></ruby>書籍</figcaption></figure>`,
     { parseFigcaptionAsInline: true },
   ),
 );
