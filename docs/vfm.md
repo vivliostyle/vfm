@@ -38,6 +38,7 @@ VFM syntax and features are listed in ascending alphabetical (`A`-`Z`) order.
   - [Mono ruby](#mono-ruby)
   - [Nested ruby](#nested-ruby)
 - [Sectionization](#sectionization)
+- [Shortcode](#shortcode)
 - [Strikethrough](#strikethrough)
 - [Table](#table)
   - [Cell alignment output](#cell-alignment-output)
@@ -1077,6 +1078,24 @@ section:has(> h1.title) {
 blockquote > h1 {
 }
 ```
+
+## Shortcode
+
+The current version of VFM (`packages/vfm`, remark-parse 8) reads a line that holds only `[[name]]` as a shortcode. `[[toc]]` becomes an empty `<div>`, and a shortcode with any other name is removed from the output. Neither output has a use: no table of contents is generated.
+
+The next version of VFM (`packages-next/vfm`, remark 13 generation) has no shortcode syntax. `[[toc]]` and the other `[[name]]` lines are plain text, as in CommonMark.
+
+The table compares the current version with the next version.
+
+| VFM | Current | Next |
+| --- | --- | --- |
+| `[[toc]]` | `<div></div>` | `<p>[[toc]]</p>` |
+| `[[toc id="toc"]]` | `<div></div>` | `<p>[[toc id="toc"]]</p>` |
+| `[[foo]]` | (no output) | `<p>[[foo]]</p>` |
+| `text [[toc]]` | `<p>text [[toc]]</p>` | Same |
+
+- In the next version, the inner `[toc]` is a reference link as in CommonMark when the document defines the label, for example with `[toc]: #toc`.
+- To generate a table of contents, use the feature of the tool that builds the publication, such as [Vivliostyle CLI](https://github.com/vivliostyle/vivliostyle-cli).
 
 ## Strikethrough
 

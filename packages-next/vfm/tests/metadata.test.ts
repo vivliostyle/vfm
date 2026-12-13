@@ -633,7 +633,7 @@ vfm:
 test('vfm.toc: [[toc]] in the body does not change the metadata', () => {
   // Parity with the remark 8 version, where the `[[toc]]` detection in the
   // metadata processor never ran (see the `mdast` plugin in metadata.ts).
-  // `vfm.toc` is set only by the frontmatter; `[[toc]]` is decided in #207.
+  // `vfm.toc` is set only by the frontmatter; `[[toc]]` is plain text (#331).
   expect(readMetadata('# Title\n\n[[toc]]\n\nText.')).toStrictEqual({
     title: 'Title',
   });

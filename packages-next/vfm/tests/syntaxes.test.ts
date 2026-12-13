@@ -20,8 +20,6 @@ title: T
 
 {漢字|かんじ} $x = y$ $$a$$ note^[inline] ref[^1] ~~del~~ **b**{.x}
 
-[[toc]]
-
 [^1]: definition
 `;
 
@@ -63,7 +61,6 @@ test('the default processor parses every VFM syntax into its node', () => {
       'inlineMath',
       'displayMath',
       'footnote',
-      'shortcode',
     ]),
   );
 });

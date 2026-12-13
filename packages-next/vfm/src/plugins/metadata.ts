@@ -135,13 +135,12 @@ const readTitleFromHeading = (tree: Node): string | undefined => {
 /**
  * Parse Markdown's Frontmatter to metadate (`VFile.data`).
  *
- * `[[toc]]` in the body is deliberately not read here. The remark 8 version
- * carried a `visit(tree, 'shortcode')` that was meant to set `vfm.toc`, but
- * it never ran: remark-parse 8 gives every processor its own `Parser`
- * subclass (`unherit`), so the remark-shortcodes patch applied by `VFM()`
- * never reached the metadata processor. Reviving it would also have let
- * `[[toc]]` force `math: true` over the caller's options. Whether `[[toc]]`
- * should set `vfm.toc` is part of #207.
+ * `vfm.toc` is set only by the frontmatter. `[[toc]]` in the body is plain
+ * text since #331 and is not read here. The remark 8 version carried a
+ * `visit(tree, 'shortcode')` that was meant to set `vfm.toc`, but it never
+ * ran: remark-parse 8 gives every processor its own `Parser` subclass
+ * (`unherit`), so the remark-shortcodes patch applied by `VFM()` never
+ * reached the metadata processor.
  * @returns Handler.
  * @see https://github.com/Symbitic/remark-plugins/blob/master/packages/remark-meta/src/index.js
  */
