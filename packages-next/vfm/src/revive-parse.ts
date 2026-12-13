@@ -18,7 +18,6 @@ import { mdast as math, type MathOptions } from './plugins/math.js';
 import { mdast as ruby } from '@vivliostyle/remark-ruby-next';
 import { mdast as section } from '@vivliostyle/remark-sectionize-next';
 import { mdast as slug } from './plugins/slug.js';
-import { mdast as toc } from './plugins/toc.js';
 import { brand, partial } from './utils.js';
 
 export type ReviveParseOptions = FigcaptionInlineOptions &
@@ -85,11 +84,6 @@ export type RemarkCodePlugin = Pluggable & {
   [remarkCodePluginBrand]: unknown;
 };
 
-declare const remarkTocPluginBrand: unique symbol;
-export type RemarkTocPlugin = Pluggable & {
-  [remarkTocPluginBrand]: unknown;
-};
-
 declare const remarkFrontmatterPluginBrand: unique symbol;
 export type RemarkFrontmatterPlugin = Pluggable & {
   [remarkFrontmatterPluginBrand]: unknown;
@@ -131,7 +125,6 @@ export const reviveParse = (options: ReviveParseOptions) => ({
     brand<RemarkSlugPlugin>(slug),
     brand<RemarkSectionPlugin>(section),
     brand<RemarkCodePlugin>(code),
-    brand<RemarkTocPlugin>(toc),
     brand<RemarkFrontmatterPlugin>(frontmatter),
   ] as const,
 });

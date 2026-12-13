@@ -549,9 +549,6 @@ importers:
       meow:
         specifier: ^13.2.0
         version: 13.2.0
-      micromark-factory-space:
-        specifier: ^2.1.0
-        version: 2.1.0
       micromark-util-character:
         specifier: ^2.1.1
         version: 2.1.1
@@ -615,9 +612,6 @@ importers:
       unist-util-inspect:
         specifier: ^8.1.0
         version: 8.1.0
-      unist-util-remove:
-        specifier: ^4.0.0
-        version: 4.0.0
       unist-util-select:
         specifier: ^5.1.0
         version: 5.1.0
@@ -3043,9 +3037,6 @@ packages:
 
   unist-util-remove@3.1.1:
     resolution: {integrity: sha512-kfCqZK5YVY5yEa89tvpl7KnBBHu2c6CzMkqHUrlOqaRgGOMp0sMvwWOVrbAtj03KhovQB7i96Gda72v/EFE0vw==}
-
-  unist-util-remove@4.0.0:
-    resolution: {integrity: sha512-b4gokeGId57UVRX/eVKej5gXqGlc9+trkORhFJpu9raqZkZhU0zm8Doi05+HaiBsMEIJowL+2WtQ5ItjsngPXg==}
 
   unist-util-select@4.0.3:
     resolution: {integrity: sha512-1074+K9VyR3NyUz3lgNtHKm7ln+jSZXtLJM4E22uVuoFn88a/Go2pX8dusrt/W+KWH1ncn8jcd8uCQuvXb/fXA==}
@@ -5658,12 +5649,6 @@ snapshots:
       '@types/unist': 2.0.3
       unist-util-is: 5.2.1
       unist-util-visit-parents: 5.1.3
-
-  unist-util-remove@4.0.0:
-    dependencies:
-      '@types/unist': 3.0.3
-      unist-util-is: 6.0.1
-      unist-util-visit-parents: 6.0.2
 
   unist-util-select@4.0.3:
     dependencies:

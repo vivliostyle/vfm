@@ -62,25 +62,3 @@ export function partial<
  * plugin functions and the branded slot types used by `editPlugins`.
  */
 export const brand = <B>(p: unknown): Pluggable & B => p as Pluggable & B;
-
-/**
- * Merge multiple unified plugins into a single plugin whose transformer runs
- * each of the underlying transformers in order. Zero plugins yields a no-op.
- */
-export const mergePlugins = (...plugins: AnyPlugin[]): AnyPlugin =>
-  function mergedAttacher(this: unknown, ...opts: unknown[]) {
-    const transformers = plugins
-      .map((plugin) =>
-        (plugin as (this: unknown, ...args: unknown[]) => unknown).apply(
-          this,
-          opts,
-        ),
-      )
-      .filter(
-        (t): t is (tree: unknown, file: unknown) => void =>
-          typeof t === 'function',
-      );
-    return (tree: unknown, file: unknown) => {
-      for (const t of transformers) t(tree, file);
-    };
-  };

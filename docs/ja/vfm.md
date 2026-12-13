@@ -34,6 +34,7 @@ VFM の記法と機能を見出しカッコ内のアルファベット昇順（`
   - [モノルビ (Mono ruby)](#%E3%83%A2%E3%83%8E%E3%83%AB%E3%83%93-mono-ruby)
   - [入れ子のルビ (Nested ruby)](#%E5%85%A5%E3%82%8C%E5%AD%90%E3%81%AE%E3%83%AB%E3%83%93-nested-ruby)
 - [セクション分け (Sectionization)](#%E3%82%BB%E3%82%AF%E3%82%B7%E3%83%A7%E3%83%B3%E5%88%86%E3%81%91-sectionization)
+- [ショートコード (Shortcode)](#%E3%82%B7%E3%83%A7%E3%83%BC%E3%83%88%E3%82%B3%E3%83%BC%E3%83%89-shortcode)
 - [打ち消し線 (Strikethrough)](#%E6%89%93%E3%81%A1%E6%B6%88%E3%81%97%E7%B7%9A-strikethrough)
 - [表 (Table)](#%E8%A1%A8-table)
   - [セル揃えの出力 (Cell alignment output)](#%E3%82%BB%E3%83%AB%E6%8F%83%E3%81%88%E3%81%AE%E5%87%BA%E5%8A%9B-cell-alignment-output)
@@ -1071,6 +1072,24 @@ section:has(> h1.title) {
 blockquote > h1 {
 }
 ```
+
+## ショートコード (Shortcode)
+
+VFM の現行バージョン (`packages/vfm`、remark-parse 8) は、`[[name]]` だけの行をショートコードとして読みます。`[[toc]]` は空の `<div>` になり、それ以外の名前のショートコードは出力から取り除かれます。どちらの出力にも用途はありません。目次は生成されません。
+
+VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) にショートコードの記法はありません。`[[toc]]` などの `[[name]]` の行は、CommonMark と同じくただの文字列です。
+
+現行バージョンと次期バージョンの比較を表に示します。
+
+| VFM | 現行 | 次期 |
+| --- | --- | --- |
+| `[[toc]]` | `<div></div>` | `<p>[[toc]]</p>` |
+| `[[toc id="toc"]]` | `<div></div>` | `<p>[[toc id="toc"]]</p>` |
+| `[[foo]]` | (出力なし) | `<p>[[foo]]</p>` |
+| `text [[toc]]` | `<p>text [[toc]]</p>` | 同じ |
+
+- 次期バージョンでは CommonMark と同じく、文書が `[toc]: #toc` のようにラベルを定義していると、内側の `[toc]` は参照リンクになります。
+- 目次を生成するには、[Vivliostyle CLI](https://github.com/vivliostyle/vivliostyle-cli) など出版物を組み立てるツールの機能を使ってください。
 
 ## 打ち消し線 (Strikethrough)
 

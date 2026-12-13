@@ -98,7 +98,6 @@ export type {
   RemarkSlugPlugin,
   RemarkSectionPlugin,
   RemarkCodePlugin,
-  RemarkTocPlugin,
   RemarkFrontmatterPlugin,
 } from './revive-parse.js';
 export type {
