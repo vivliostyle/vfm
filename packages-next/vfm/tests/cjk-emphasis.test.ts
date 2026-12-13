@@ -82,7 +82,7 @@ test(
   'next to VFM syntaxes: ruby, attributes and math',
   buildHtmlTestingCode(
     `{漢字|かんじ}**「強調」**{.x}と$x$**（式）**です`,
-    `<p><ruby>漢字<rt>かんじ</rt></ruby><strong class="x">「強調」</strong>と<span class="math inline" data-math-typeset="true">\\(x\\)</span><strong>（式）</strong>です</p>`,
+    `<p><ruby>漢字<rp> (</rp><rt>かんじ</rt><rp>)</rp></ruby><strong class="x">「強調」</strong>と<span class="math inline" data-math-typeset="true">\\(x\\)</span><strong>（式）</strong>です</p>`,
     { math: true },
   ),
 );

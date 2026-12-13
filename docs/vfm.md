@@ -37,6 +37,7 @@ VFM syntax and features are listed in ascending alphabetical (`A`-`Z`) order.
   - [Escape pipe in ruby body](#escape-pipe-in-ruby-body)
   - [Mono ruby](#mono-ruby)
   - [Nested ruby](#nested-ruby)
+  - [Ruby parentheses](#ruby-parentheses)
 - [Sectionization](#sectionization)
 - [Shortcode](#shortcode)
 - [Strikethrough](#strikethrough)
@@ -660,6 +661,8 @@ If `parseFigcaptionAsInline: true` is specified, the caption text is re-parsed a
 </figure>
 ```
 
+In the next version the ruby has [`<rp>`](#ruby-parentheses), so the reading is in parentheses in `alt`: `alt="Figure V (ビ) \(x\)"`.
+
 **HTML** (`parseFigcaptionAsInline: false`, default, current version)
 
 ```html
@@ -673,8 +676,8 @@ If `parseFigcaptionAsInline: true` is specified, the caption text is re-parsed a
 
 ```html
 <figure>
-  <img src="./fig1.png" alt="Figure V $x$">
-  <figcaption aria-hidden="true">Figure V $x$</figcaption>
+  <img src="./fig1.png" alt="Figure V (ビ) $x$">
+  <figcaption aria-hidden="true">Figure V (ビ) $x$</figcaption>
 </figure>
 ```
 
@@ -685,7 +688,8 @@ When `parseFigcaptionAsInline` is not specified, the caption is not rendered as 
 - Current version
   - The Markdown source of the caption, as written.
 - Next version
-  - The plain text of the caption, as [CommonMark recommends](https://spec.commonmark.org/0.31.2/#images) for `alt`. Emphasis, links and code keep their text only, a ruby keeps its base, and a footnote (`[^1]` or `^[...]`) is dropped.
+  - The plain text of the caption, as [CommonMark recommends](https://spec.commonmark.org/0.31.2/#images) for `alt`. Emphasis, links and code keep their text only, and a footnote (`[^1]` or `^[...]`) is dropped.
+  - A ruby keeps its base followed by the ruby text in parentheses, which is the text of the `<ruby>` element with its [`<rp>`](#ruby-parentheses). The ruby texts of a [mono ruby](#mono-ruby) are joined: `![{漢字|かん|じ}](i.png)` is `漢字 (かんじ)`.
   - Math (`math: true`) is the exception and stays as written, `$...$` included.
 
 The table compares the current version with the next version. `alt` and `<figcaption>` always have the same text.
@@ -694,13 +698,13 @@ The table compares the current version with the next version. `alt` and `<figcap
 | --- | --- | --- |
 | `![Figure 1](i.png)` | `Figure 1` | Same |
 | `![**bold**](i.png)` | `**bold**` | `bold` |
-| `![{Ruby\|るび}](i.png)` | `{Ruby\|るび}` | `Ruby` |
+| `![{Ruby\|るび}](i.png)` | `{Ruby\|るび}` | `Ruby (るび)` |
 | `![graph[^1]](i.png)` | `graph[^1]` | `graph` |
 | `![graph^[note]](i.png)` | `graph^[note]` | `graph` |
 | `![Fig: [text](url)](i.png)` | `Fig: [text](url)` | `Fig: text` |
 | `![$x$ text](i.png)` (`math: true`) | `$x$ text` | Same |
 
-With `parseFigcaptionAsInline: true` both versions give the same output: the `<figcaption>` is rendered as inline Markdown and `alt` is derived from it. Specify it when the caption needs a ruby reading, a footnote or a link.
+With `parseFigcaptionAsInline: true` the `<figcaption>` is rendered as inline Markdown and `alt` is derived from it in both versions. Specify it when the caption needs a rendered ruby, a footnote or a link. The outputs of the two versions differ only in the `<rp>` of a ruby: `alt` is `Ruby (るび)` in the next version and `Rubyるび` in the current version. A mono ruby then has each character followed by its reading, `漢 (かん)字 (じ)`.
 
 ## Link
 
@@ -947,6 +951,8 @@ Separate the ruby text with `|` to annotate the characters of the base one by on
 <p><ruby>電<rt>でん</rt>子<rt>し</rt>出<rt>しゅっ</rt>版<rt>ぱん</rt></ruby></p>
 ```
 
+The next version also puts `<rp>` around each `<rt>`, see [Ruby parentheses](#ruby-parentheses). The HTML in this section leaves them out.
+
 - Number of ruby texts
   - When it differs from the number of characters in the base, the ruby texts are joined and annotate the whole base as a group ruby. `{電子出版|でんし|しゅっぱん}` is `<ruby>電子出版<rt>でんししゅっぱん</rt></ruby>`.
   - A ruby text can be empty. `{紫陽花|あじ||さい}` gives `陽` an empty `<rt>`.
@@ -981,6 +987,8 @@ A ruby can be the base of another ruby. Braces pair from the inside out, so the 
 <p><ruby><ruby>東京<rt>とうきょう</rt></ruby><rt>Tokyo</rt></ruby></p>
 ```
 
+The next version also puts `<rp>` around each `<rt>`, see [Ruby parentheses](#ruby-parentheses). The HTML in this section leaves them out.
+
 Only the base is parsed as Markdown. The ruby text is literal and ends at the first `}`, so a ruby cannot be nested inside the ruby text. The base of the outer ruby is not plain text, so the outer ruby is never a [mono ruby](#mono-ruby); the inner one can be, as in `{{東京|とう|きょう}|Tokyo}`.
 
 Nested ruby is a feature of the next version of VFM (`packages-next/vfm`, remark 13 generation). The current version (`packages/vfm`, remark-parse 8) pairs the outermost `{` first and leaves the outer braces as text. The table compares the current version with the next version.
@@ -993,6 +1001,46 @@ Nested ruby is a feature of the next version of VFM (`packages-next/vfm`, remark
 | `{a\|{b\|c}}` | `<ruby>a<rt>{b\|c</rt></ruby>}` | `<ruby>a<rt>{bc</rt></ruby>}` |
 
 Where the two annotations are placed (above and below, or stacked) is up to the browser and CSS such as [`ruby-position`](https://developer.mozilla.org/docs/Web/CSS/ruby-position).
+
+### Ruby parentheses
+
+The next version of VFM (`packages-next/vfm`, remark 13 generation) puts an [`<rp>`](https://developer.mozilla.org/docs/Web/HTML/Reference/Elements/rp) element before and after each `<rt>`. They hold the parentheses for an environment that does not support ruby, where the text reads `Ruby (ルビ)`. A browser that supports ruby does not display them.
+
+**VFM**
+
+```
+This is {Ruby|ルビ}
+```
+
+**HTML**
+
+```html
+This is <ruby>Ruby<rp> (</rp><rt>ルビ</rt><rp>)</rp></ruby>
+```
+
+**CSS**
+
+```css
+ruby rp {
+}
+```
+
+- Parentheses
+  - The opening `<rp>` is a space and `(`, and the closing `<rp>` is `)`. They are ASCII characters because the base is not necessarily Japanese text, and the space separates the base from the parenthesis as in English text.
+  - They are fixed. There is no option to change or to remove them.
+- Mono ruby
+  - Each `<rt>` has its own pair of `<rp>`. An empty ruby text has none.
+- `alt` of an image
+  - The text of a ruby with its parentheses is what the `alt` attribute keeps, `alt="Ruby (ルビ)"`. See [Text of alt and figcaption](#text-of-alt-and-figcaption).
+
+The current version (`packages/vfm`, remark-parse 8) does not output `<rp>`. The table compares the current version with the next version.
+
+| VFM | Current | Next |
+| --- | --- | --- |
+| `{漢字\|かんじ}` | `<ruby>漢字<rt>かんじ</rt></ruby>` | `<ruby>漢字<rp> (</rp><rt>かんじ</rt><rp>)</rp></ruby>` |
+| `{漢字\|かん\|じ}` | `<ruby>漢字<rt>かん\|じ</rt></ruby>` | `<ruby>漢<rp> (</rp><rt>かん</rt><rp>)</rp>字<rp> (</rp><rt>じ</rt><rp>)</rp></ruby>` |
+| `{漢字\|\|じ}` | `<ruby>漢字<rt>\|じ</rt></ruby>` | `<ruby>漢<rt></rt>字<rp> (</rp><rt>じ</rt><rp>)</rp></ruby>` |
+| `{{a\|b}\|c}` | `<ruby>{a<rt>b</rt></ruby>\|c}` | `<ruby><ruby>a<rp> (</rp><rt>b</rt><rp>)</rp></ruby><rp> (</rp><rt>c</rt><rp>)</rp></ruby>` |
 
 ## Sectionization
 
