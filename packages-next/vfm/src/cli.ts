@@ -52,6 +52,13 @@ const cli = meow(
       hardLineBreaks: {
         type: 'boolean',
       },
+      // Removed with the HTML formatting and not forwarded to `stringify`.
+      // It stays declared as a boolean so that the parser does not take the
+      // next argument as its value: `vfm --disable-format-html input.md`
+      // would otherwise lose the file name and read stdin.
+      disableFormatHtml: {
+        type: 'boolean',
+      },
       disableMath: {
         type: 'boolean',
       },
