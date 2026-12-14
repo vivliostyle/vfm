@@ -353,7 +353,11 @@ export const buildFigure = (
   // `ImageWithParsedCaption`); `state.all` only needs `children` at runtime.
   const figcaptionChildren = reparsed
     ? state.all(mdastImage as unknown as mdast.Paragraph)
-    : [u('text', altText)];
+    : // No empty text node for an image without a caption, so that the
+      // figcaption is empty in the tree as well as in the HTML.
+      altText
+      ? [u('text', altText)]
+      : [];
   const figcaption: hast.Element = {
     type: 'element',
     tagName: 'figcaption',
@@ -418,6 +422,8 @@ const accessibleName = (node: hast.RootContent | hast.Root): string => {
  * caption via accname departs from how typical CommonMark implementations
  * behave, but stays within that recommendation and is the more capable choice
  * for a conversion that targets HTML.
+ *
+ * A figure whose `<figcaption>` is empty is left alone.
  */
 const deriveImgAltFromFigcaption: Plugin<
   [FigcaptionInlineOptions?],
@@ -442,7 +448,10 @@ const deriveImgAltFromFigcaption: Plugin<
             );
           const img = child('img');
           const figcaption = child('figcaption');
-          if (img && figcaption) {
+          // An empty figcaption (an image without a caption) has no text to
+          // derive from: keep the `alt` the image has, which may be an
+          // explicit `{alt="..."}`.
+          if (img && figcaption && figcaption.children.length > 0) {
             (img.properties ??= {}).alt = accessibleName(figcaption);
           }
         });

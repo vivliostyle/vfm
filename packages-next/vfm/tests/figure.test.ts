@@ -802,6 +802,24 @@ test(
 );
 
 test(
+  'parseFigcaptionAsInline keeps an explicit alt of an image without a caption',
+  buildHtmlTestingCode(
+    '![](img.png){alt="alt text"}',
+    `<figure><img src="img.png" alt="alt text"><figcaption aria-hidden="true"></figcaption></figure>`,
+    { parseFigcaptionAsInline: true },
+  ),
+);
+
+test(
+  'parseFigcaptionAsInline keeps the alt of a raw HTML figure with an empty figcaption',
+  buildHtmlTestingCode(
+    '<figure><img src="img.png" alt="alt text"><figcaption></figcaption></figure>',
+    `<figure><img src="img.png" alt="alt text"><figcaption></figcaption></figure>`,
+    { parseFigcaptionAsInline: true },
+  ),
+);
+
+test(
   'parseFigcaptionAsInline disabled gives a footnote-only label an empty figcaption',
   buildHtmlTestingCode(
     '![^[a note]](img.png)',
