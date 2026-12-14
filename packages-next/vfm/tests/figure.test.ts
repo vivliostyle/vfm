@@ -946,11 +946,7 @@ test('parseFigcaptionAsInline can be enabled via YAML frontmatter (vfm:)', () =>
     ---
     ![**bold**](img.png)
   `;
-  expect(
-    String(
-      VFM({ disableFormatHtml: true }, readMetadata(input)).processSync(input),
-    ),
-  ).toBe(
+  expect(String(VFM({}, readMetadata(input)).processSync(input))).toBe(
     `<figure><img src="img.png" alt="bold"><figcaption aria-hidden="true"><strong>bold</strong></figcaption></figure>`,
   );
 });
@@ -994,7 +990,6 @@ test('parseFigcaptionAsInline reaches alt parity between a raw-HTML and a Markdo
     String(
       VFM({
         partial: true,
-        disableFormatHtml: true,
         parseFigcaptionAsInline: true,
       }).processSync(md),
     );

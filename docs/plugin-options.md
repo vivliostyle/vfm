@@ -21,7 +21,7 @@ The schema is composed with `v.intersect`, and per-plugin sub-schemas are export
 | `LineBreaksOptionsSchema` | `hardLineBreaks`. |
 | `MathOptionsSchema` / `MathRendererSchema` | `math` and `mathRenderer`. |
 | `DocumentSerializableOptionsSchema` | `partial`. |
-| `FormatOptionsSchema` | `disableFormatHtml`. |
+| `FormatOptionsSchema` | `disableFormatHtml`. Removed in the next version (`packages-next/vfm`). Refer to "HTML format" in [vfm.md](./vfm.md#html-format). |
 | `CodeOptionsSchema` | `assignIdToFigcaption` for code block captions. |
 | `FigureOptionsSchema` / `ImgFigcaptionOrderSchema` / `CaptionlessImagePolicySchema` | `imgFigcaptionOrder`, `assignIdToFigcaption` and `captionlessImagePolicy`. |
 | `FigcaptionInlineOptionsSchema` | `parseFigcaptionAsInline`. |

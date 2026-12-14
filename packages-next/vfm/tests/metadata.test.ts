@@ -43,7 +43,6 @@ vfm:
   math: false
   partial: true
   hardLineBreaks: true
-  disableFormatHtml: true
   theme: 'theme.css'
 author: 'Author'
 other-meta1: 'other1'
@@ -121,7 +120,6 @@ other-meta2: 'other2'
       math: false,
       partial: true,
       hardLineBreaks: true,
-      disableFormatHtml: true,
       toc: false,
       theme: 'theme.css',
       assignIdToFigcaption: false,
@@ -247,22 +245,24 @@ Text
   const received = stringify(md);
   const expected = `<!doctype html>
 <html data-color-mode="dark" data-light-theme="light" data-dark-theme="dark" id="my-page" lang="ja" dir="ltr" class="my-class">
-  <head>
-    <meta charset="utf-8">
-    <title>Title</title>
-    <base target="_top" href="https://www.example.com/">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="red">
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="darkred">
-    <meta name="author" content="Author">
-    <link rel="stylesheet" type="text/css" href="sample1.css">
-    <link rel="stylesheet" type="text/css" href="sample2.css">
-    <script type="text/javascript" src="sample1.js"></script>
-    <script type="text/javascript" src="sample2.js"></script>
-  </head>
-  <body id="body" class="my-class foo bar">
-    <p>Text</p>
-  </body>
+<head>
+<meta charset="utf-8">
+<title>Title</title>
+<base target="_top" href="https://www.example.com/">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="red">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="darkred">
+<meta name="author" content="Author">
+
+<link rel="stylesheet" type="text/css" href="sample1.css">
+<link rel="stylesheet" type="text/css" href="sample2.css">
+
+<script type="text/javascript" src="sample1.js"></script>
+<script type="text/javascript" src="sample2.js"></script>
+</head>
+<body id="body" class="my-class foo bar">
+<p>Text</p>
+</body>
 </html>
 `;
   expect(received).toBe(expected);
@@ -313,22 +313,24 @@ Text
   const received = stringify(md);
   const expected = `<!doctype html>
 <html data-color-mode="" data-light-theme="" data-dark-theme="" id="" lang="" dir="" class="">
-  <head>
-    <meta charset="utf-8">
-    <title></title>
-    <base target="" href="">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="" media="" content="">
-    <meta name="" media="" content="">
-    <meta name="author" content="">
-    <link rel="" type="" href="">
-    <link rel="" type="" href="">
-    <script type="" src=""></script>
-    <script type="" src=""></script>
-  </head>
-  <body id="" class="">
-    <p>Text</p>
-  </body>
+<head>
+<meta charset="utf-8">
+<title></title>
+<base target="" href="">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="" media="" content="">
+<meta name="" media="" content="">
+<meta name="author" content="">
+
+<link rel="" type="" href="">
+<link rel="" type="" href="">
+
+<script type="" src=""></script>
+<script type="" src=""></script>
+</head>
+<body id="" class="">
+<p>Text</p>
+</body>
 </html>
 `;
   expect(received).toBe(expected);
@@ -345,11 +347,12 @@ vfm:
   const received = stringify(md);
   const expected = `<!doctype html>
 <html>
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-  </head>
-  <body></body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+</body>
 </html>
 `;
   expect(received).toBe(expected);
@@ -366,13 +369,15 @@ link:
   const received = stringify(md, { style: 'sample2.css' });
   const expected = `<!doctype html>
 <html>
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="stylesheet" type="text/css" href="sample1.css">
-    <link rel="stylesheet" type="text/css" href="sample2.css">
-  </head>
-  <body></body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<link rel="stylesheet" type="text/css" href="sample1.css">
+<link rel="stylesheet" type="text/css" href="sample2.css">
+</head>
+<body>
+</body>
 </html>
 `;
   expect(received).toBe(expected);
@@ -383,12 +388,14 @@ test('Styles from options (String)', () => {
   const received = stringify(md, { style: 'sample.css' });
   const expected = `<!doctype html>
 <html>
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="stylesheet" type="text/css" href="sample.css">
-  </head>
-  <body></body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<link rel="stylesheet" type="text/css" href="sample.css">
+</head>
+<body>
+</body>
 </html>
 `;
   expect(received).toBe(expected);
@@ -399,13 +406,15 @@ test('Styles from options (String[])', () => {
   const received = stringify(md, { style: ['sample1.css', 'sample2.css'] });
   const expected = `<!doctype html>
 <html>
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="stylesheet" type="text/css" href="sample1.css">
-    <link rel="stylesheet" type="text/css" href="sample2.css">
-  </head>
-  <body></body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<link rel="stylesheet" type="text/css" href="sample1.css">
+<link rel="stylesheet" type="text/css" href="sample2.css">
+</head>
+<body>
+</body>
 </html>
 `;
   expect(received).toBe(expected);
@@ -422,14 +431,16 @@ link:
   const received = stringify(md, { style: ['sample2.css', 'sample3.css'] });
   const expected = `<!doctype html>
 <html>
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="stylesheet" type="text/css" href="sample1.css">
-    <link rel="stylesheet" type="text/css" href="sample2.css">
-    <link rel="stylesheet" type="text/css" href="sample3.css">
-  </head>
-  <body></body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<link rel="stylesheet" type="text/css" href="sample1.css">
+<link rel="stylesheet" type="text/css" href="sample2.css">
+<link rel="stylesheet" type="text/css" href="sample3.css">
+</head>
+<body>
+</body>
 </html>
 `;
   expect(received).toBe(expected);
@@ -443,13 +454,14 @@ date2: "2021-06-27"
   const received = stringify(md);
   const expected = `<!doctype html>
 <html>
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="date" content="2021-06-27">
-    <meta name="date2" content="2021-06-27">
-  </head>
-  <body></body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="date" content="2021-06-27">
+<meta name="date2" content="2021-06-27">
+</head>
+<body>
+</body>
 </html>
 `;
   expect(received).toBe(expected);
@@ -470,11 +482,12 @@ head: |
   const received = stringify(md);
   const expected = `<!doctype html>
 <html>
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-  </head>
-  <body></body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+</body>
 </html>
 `;
   expect(received).toBe(expected);
@@ -489,9 +502,7 @@ vfm:
 Text
 `;
   const received = stringify(md, { partial: false });
-  const expected = `
-<p>Text</p>
-`;
+  const expected = `<p>Text</p>`;
   expect(received).toBe(expected);
 });
 
@@ -507,27 +518,30 @@ Text
   const received = stringify(md, { hardLineBreaks: false });
   const expected = `<!doctype html>
 <html>
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-  </head>
-  <body>
-    <p>Text<br>Text</p>
-  </body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<p>Text<br>
+Text</p>
+</body>
 </html>
 `;
   expect(received).toBe(expected);
 });
 
-test('vfm.disableFormatHtml: true', () => {
+test('vfm.disableFormatHtml is removed and ignored', () => {
   const md = `---
 vfm:
-  disableFormatHtml: true
+  disableFormatHtml: false
 ---
 
 Text
 `;
-  const received = stringify(md, { disableFormatHtml: false });
+  expect(readMetadata(md).vfm).not.toHaveProperty('disableFormatHtml');
+
+  const received = stringify(md);
   const expected = `<!doctype html>
 <html>
 <head>
@@ -551,14 +565,15 @@ body:
   class: "foo bar"
 ---
 `;
-  const received = stringify(md, { disableFormatHtml: false });
+  const received = stringify(md);
   const expected = `<!doctype html>
 <html class="root html">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-  </head>
-  <body class="root foo bar"></body>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body class="root foo bar">
+</body>
 </html>
 `;
   expect(received).toBe(expected);

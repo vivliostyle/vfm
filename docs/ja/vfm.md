@@ -16,6 +16,7 @@ VFM の記法と機能を見出しカッコ内のアルファベット昇順（`
   - [プロパティのオプション (Priority with options)](#%E3%83%97%E3%83%AD%E3%83%91%E3%83%86%E3%82%A3%E3%81%AE%E3%82%AA%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3-priority-with-options)
   - [class プロパティの結合 (Merge class properties)](#class-%E3%83%97%E3%83%AD%E3%83%91%E3%83%86%E3%82%A3%E3%81%AE%E7%B5%90%E5%90%88-merge-class-properties)
 - [強制改行（オプション） (Hard new line (optional))](#%E5%BC%B7%E5%88%B6%E6%94%B9%E8%A1%8C%E3%82%AA%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3-hard-new-line-optional)
+- [HTML の整形 (HTML format)](#html-%E3%81%AE%E6%95%B4%E5%BD%A2-html-format)
 - [画像 (Image)](#%E7%94%BB%E5%83%8F-image)
   - [単一行キャプション (with caption and single line)](#%E5%8D%98%E4%B8%80%E8%A1%8C%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3-with-caption-and-single-line)
   - [キャプションなし画像のポリシー (Captionless image policy)](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AA%E3%81%97%E7%94%BB%E5%83%8F%E3%81%AE%E3%83%9D%E3%83%AA%E3%82%B7%E3%83%BC-captionless-image-policy)
@@ -358,7 +359,7 @@ author: 'Author'
 | `mathRenderer`      | `String`  | `'mathjax'` | 数式レンダラー。指定可能な値は `'mathjax'` または `'mathml'`。[数式レンダラー (Math renderer)](#%E6%95%B0%E5%BC%8F%E3%83%AC%E3%83%B3%E3%83%80%E3%83%A9%E3%83%BC-math-renderer) を参照。 |
 | `partial`           | `Boolean` | `false` | Markdown 部分だけを HTML 化する。`<body>` 以上は出力されない。 |
 | `hardLineBreaks`    | `Boolean` | `false` | 空白を必要とせず強制改行の位置へ `<br>` を追加。 |
-| `disableFormatHtml` | `Boolean` | `false` | HTML の自動整形を無効にする。 |
+| `disableFormatHtml` | `Boolean` | `false` | HTML の自動整形を無効にする。次期バージョンでは廃止。[HTML の整形 (HTML format)](#html-%E3%81%AE%E6%95%B4%E5%BD%A2-html-format) を参照。 |
 | `theme`             | `String`  | -       | Vivliostyle の theme パッケージか、CSS ファイルをそのまま指定する。 |
 | `imgFigcaptionOrder` | `String` | `'img-figcaption'` | `figure` 内の `img` と `figcaption` の順序。指定可能な値は `'img-figcaption'` または `'figcaption-img'`。[img と figcaption の順序 (Order of img and figcaption)](#img-%E3%81%A8-figcaption-%E3%81%AE%E9%A0%86%E5%BA%8F-order-of-img-and-figcaption) を参照。 |
 | `assignIdToFigcaption` | `Boolean` | `false` | ID を `img` / `code` ではなく `figcaption` へ付与する。[figcaption への ID 付与 (Assign ID to figcaption)](#figcaption-%E3%81%B8%E3%81%AE-id-%E4%BB%98%E4%B8%8E-assign-id-to-figcaption) を参照。 |
@@ -456,6 +457,92 @@ VFM は出版物の執筆に適した Markdown 方言であり、Vivliostyle プ
 ```css
 p {
 }
+```
+
+## HTML の整形 (HTML format)
+
+VFM の現行バージョン (`packages/vfm`、remark-parse 8) は、出力する HTML を整形します。ブロック要素ごとに改行し、インデントを付けます。`disableFormatHtml: true` (CLI は `--disable-format-html`、フロントマターは `vfm.disableFormatHtml`) を指定すると整形しません。
+
+VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) は HTML を整形しません。出力は、現行バージョンで `disableFormatHtml: true` を指定したときと同じです。
+
+- HTML は整形しなくても機能します。Vivliostyle Viewer は出力をそのまま読み込みます。
+- 整形は空白を追加するので、描画結果が変わることがあります。現行バージョンでは、`mathRenderer: 'mathml'` のインライン数式で `<math>` の内側と前後に改行とインデントが入ります。
+- 出力の構造を読みたいときは、[Prettier](https://prettier.io/) など好みのツールで整形してください。
+
+**VFM**
+
+```md
+# Title
+
+Text *em*
+
+- item
+```
+
+**HTML**
+
+現行バージョン:
+
+```html
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Title</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+  </head>
+  <body>
+    <section class="level1">
+      <h1 id="title">Title</h1>
+      <p>Text <em>em</em></p>
+      <ul>
+        <li>item</li>
+      </ul>
+    </section>
+  </body>
+</html>
+```
+
+次期バージョン:
+
+```html
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Title</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<section class="level1"><h1 id="title">Title</h1><p>Text <em>em</em></p><ul>
+<li>item</li>
+</ul></section>
+</body>
+</html>
+```
+
+次期バージョンで廃止するものを表に示します。
+
+| 廃止するもの | 種別 | 次期バージョンでの扱い |
+| --- | --- | --- |
+| `disableFormatHtml` | `stringify` / `VFM` のオプション | 無視されます。`StringifyMarkdownOptions` 型に含まれないので、TypeScript ではエラーになります。 |
+| `vfm.disableFormatHtml` | フロントマター | 無視されます。`readMetadata` の結果にも含まれません。 |
+| `--disable-format-html` | CLI | ヘルプに表示されません。指定しても無視されます。 |
+| `FormatOptionsSchema` / `FormatOptions` | エクスポート | 削除しました。 |
+| `RehypeFormatPlugin` | `editPlugins` のスロット型 | `hastPlugins` 末尾のスロットとともに削除しました。 |
+
+次期バージョンでプロセッサーの中で HTML を整形するには、`editPlugins` で [rehype-format](https://github.com/rehypejs/rehype-format) などの整形プラグインを末尾に追加します。
+
+```js
+import rehypeFormat from 'rehype-format';
+import { stringify } from '@vivliostyle/vfm';
+
+const html = stringify(markdown, {
+  editPlugins: (plugins) => ({
+    ...plugins,
+    hastPlugins: [...plugins.hastPlugins, rehypeFormat],
+  }),
+});
 ```
 
 ## 画像 (Image)

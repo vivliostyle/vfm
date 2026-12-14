@@ -27,7 +27,6 @@ test('replace', () => {
       {
         partial: true,
         replace: rules,
-        disableFormatHtml: true,
       },
     ),
   )
@@ -57,7 +56,6 @@ test('replace calls the outer function once per rule and the inner function once
     stringify('foo foo\n\nfoo', {
       partial: true,
       replace: rules,
-      disableFormatHtml: true,
     }),
   ).toBe('<p>BAR1 BAR2</p>\n<p>BAR3</p>');
   expect(outerCalls).toBe(1);
@@ -84,7 +82,6 @@ test('empty replace', () => {
       {
         partial: true,
         replace: rules,
-        disableFormatHtml: true,
       },
     ),
   ).toBe(`<p>[icon1][Notice]</p>
@@ -94,7 +91,6 @@ test('empty replace', () => {
 test('<pre>', () => {
   const actual = stringify(`<pre>\n*    *    *\n   *    *    *\n</pre>`, {
     partial: true,
-    disableFormatHtml: true,
   });
   // In CommonMark parsing, a line break is inserted immediately after `<pre>`
   // In this test, line breaks are intentionally removed according to the behavior of VFM.
@@ -113,11 +109,9 @@ test('Raw HTML', () => {
       partial: true,
     },
   );
-  const expected = `
-<div class="custom">
+  const expected = `<div class="custom">
   <p>Hey</p>
-</div>
-`;
+</div>`;
   expect(actual).toBe(expected);
 });
 
@@ -132,13 +126,8 @@ test('Raw HTML with Markdown', () => {
       partial: true,
     },
   );
-  const expected = `
-<div class="custom">
-  <section class="level1">
-    <h1 id="heading">Heading</h1>
-  </section>
-</div>
-`;
+  const expected = `<div class="custom">
+<section class="level1"><h1 id="heading">Heading</h1></section></div>`;
   expect(actual).toBe(expected);
 });
 
@@ -150,16 +139,14 @@ test('User-specified metadata (without Frontmatter)', () => {
   );
   const expected = `<!doctype html>
 <html>
-  <head>
-    <meta charset="utf-8">
-    <title>My Page</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-  </head>
-  <body id="page">
-    <section class="level1">
-      <h1 id="title">Title</h1>
-    </section>
-  </body>
+<head>
+<meta charset="utf-8">
+<title>My Page</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body id="page">
+<section class="level1"><h1 id="title">Title</h1></section>
+</body>
 </html>
 `;
   expect(actual).toBe(expected);

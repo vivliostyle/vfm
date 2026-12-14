@@ -13,7 +13,6 @@ import {
   createFootnotePlugin,
   type FootnoteOptions,
 } from './plugins/footnotes.js';
-import { hast as format, type FormatOptions } from './plugins/format.js';
 import {
   hast as math,
   buildDisplayMath,
@@ -42,7 +41,6 @@ export type ReviveRehypeOptions = FigureOptions &
   ReplaceOptions &
   DocumentOptions &
   MathOptions &
-  FormatOptions &
   RewriteRelativeHrefExtensionsOptions &
   TableOptions;
 
@@ -74,11 +72,6 @@ export type RehypeDocumentPlugin = Pluggable & {
 declare const rehypeMathPluginBrand: unique symbol;
 export type RehypeMathPlugin = Pluggable & {
   [rehypeMathPluginBrand]: unknown;
-};
-
-declare const rehypeFormatPluginBrand: unique symbol;
-export type RehypeFormatPlugin = Pluggable & {
-  [rehypeFormatPluginBrand]: unknown;
 };
 
 declare const rehypeRewriteRelativeHrefExtensionsPluginBrand: unique symbol;
@@ -150,8 +143,6 @@ export const reviveRehype = (options: ReviveRehypeOptions) => {
       brand<RehypeDocumentPlugin>(partial(doc, options)),
       // Must be run after `rehype-document` to write to `<head>`
       brand<RehypeMathPlugin>(partial(math, options)),
-      // Explicitly specify true if want unformatted HTML during development or debug
-      brand<RehypeFormatPlugin>(format(options)),
     ] as const,
   };
 };

@@ -27,6 +27,8 @@ Single tilde strikethrough ([#324](https://github.com/vivliostyle/vfm/issues/324
 
 `[[toc]]` shortcode ([#331](https://github.com/vivliostyle/vfm/issues/331), [#207](https://github.com/vivliostyle/vfm/issues/207), decided: remove): the next tree has no shortcode syntax. `[[toc]]` is `<p>[[toc]]</p>` where the current tree gives an empty `<div></div>`, and `[[foo]]` is `<p>[[foo]]</p>` where the current tree drops the line. The `toc` plugin, the `shortcode` node, the `RemarkTocPlugin` slot of `editPlugins` and the type of that name are gone. `vfm.toc` of the frontmatter is not affected. The comparison with the current tree is under "Shortcode" in [docs/vfm.md](../docs/vfm.md).
 
+HTML format ([#333](https://github.com/vivliostyle/vfm/issues/333), decided: remove): the next tree does not format the HTML. The output is what the current tree gives with `disableFormatHtml: true`, so the white space that rehype-format put inside and around an inline `<math>` ([#270](https://github.com/vivliostyle/vfm/issues/270)) is gone. The `format` plugin, the `disableFormatHtml` option (`vfm.disableFormatHtml` in the frontmatter, `--disable-format-html` in the CLI), the `FormatOptionsSchema` / `FormatOptions` exports, the `RehypeFormatPlugin` slot of `editPlugins` and the `rehype-format` dependency of `vfm` are gone; a caller that still passes the option gets the same unformatted output. To format inside the processor, append rehype-format to `hastPlugins` with `editPlugins`. The comparison with the current tree is under "HTML format" in [docs/vfm.md](../docs/vfm.md).
+
 Intended fixes that come with the new dependencies: with `hardLineBreaks`, remark-breaks 4 keeps the full-width space ([#186](https://github.com/vivliostyle/vfm/issues/186)) and the no-break space ([#110](https://github.com/vivliostyle/vfm/issues/110)) that follow a line break.
 
 ## Tests
@@ -38,7 +40,7 @@ Intended fixes that come with the new dependencies: with `hardLineBreaks`, remar
 ```bash
 pnpm --filter ./packages-next/vfm build
 pnpm --filter ./packages-next/vfm mdast -- --options '{"math":true}' '$x = y$'
-# MDAST and HTML of a file, with the test helper defaults (partial, disableFormatHtml)
+# MDAST and HTML of a file, with the test helper defaults (partial, math off)
 cat input.md | pnpm --filter ./packages-next/vfm mdast -- --html
 ```
 

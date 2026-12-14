@@ -20,6 +20,7 @@ VFM syntax and features are listed in ascending alphabetical (`A`-`Z`) order.
   - [Priority with options](#priority-with-options)
   - [Merge class properties](#merge-class-properties)
 - [Hard new line](#hard-new-line)
+- [HTML format](#html-format)
 - [Image](#image)
   - [with caption and single line](#with-caption-and-single-line)
   - [Captionless image policy](#captionless-image-policy)
@@ -364,7 +365,7 @@ Text
 | `mathRenderer`      | `String`  | `'mathjax'` | Math renderer, value is `'mathjax'` or `'mathml'`. Refer to [Math renderer](#math-renderer). |
 | `partial`           | `Boolean` | `false` | Output markdown fragments. |
 | `hardLineBreaks`    | `Boolean` | `false` | Add `<br>` at the position of hard line breaks, without needing spaces. |
-| `disableFormatHtml` | `Boolean` | `false` | Disable automatic HTML format. |
+| `disableFormatHtml` | `Boolean` | `false` | Disable automatic HTML format. Removed in the next version. Refer to [HTML format](#html-format). |
 | `theme`             | `String`  | -       | Vivliostyle theme package or bare CSS file. |
 | `imgFigcaptionOrder` | `String` | `'img-figcaption'` | Order of `img` and `figcaption` elements in `figure`, value is `'img-figcaption'` or `'figcaption-img'`. Refer to [Order of img and figcaption](#order-of-img-and-figcaption). |
 | `assignIdToFigcaption` | `Boolean` | `false` | Assign ID to `figcaption` instead of `img` / `code`. Refer to [Assign ID to figcaption](#assign-id-to-figcaption). |
@@ -463,6 +464,92 @@ VFM は出版物の執筆に適した Markdown 方言であり、Vivliostyle プ
 ```css
 p {
 }
+```
+
+## HTML format
+
+The current version of VFM (`packages/vfm`, remark-parse 8) formats the HTML it outputs: it puts each block element on its own line and indents it. `disableFormatHtml: true` (`--disable-format-html` in the CLI, `vfm.disableFormatHtml` in the frontmatter) turns this off.
+
+The next version of VFM (`packages-next/vfm`, remark 13 generation) does not format the HTML. The output is what the current version gives with `disableFormatHtml: true`.
+
+- HTML works without formatting, and Vivliostyle Viewer reads the output as it is.
+- Formatting adds white space that can change the rendering. In the current version, an inline formula of `mathRenderer: 'mathml'` gets line breaks and indentation inside and around `<math>`.
+- To read the structure of the output, format it with a tool of your choice, such as [Prettier](https://prettier.io/).
+
+**VFM**
+
+```md
+# Title
+
+Text *em*
+
+- item
+```
+
+**HTML**
+
+Current version:
+
+```html
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8">
+    <title>Title</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+  </head>
+  <body>
+    <section class="level1">
+      <h1 id="title">Title</h1>
+      <p>Text <em>em</em></p>
+      <ul>
+        <li>item</li>
+      </ul>
+    </section>
+  </body>
+</html>
+```
+
+Next version:
+
+```html
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Title</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<section class="level1"><h1 id="title">Title</h1><p>Text <em>em</em></p><ul>
+<li>item</li>
+</ul></section>
+</body>
+</html>
+```
+
+The table lists what the next version removes.
+
+| Removed | Kind | In the next version |
+| --- | --- | --- |
+| `disableFormatHtml` | Option of `stringify` / `VFM` | Ignored. It is not in the `StringifyMarkdownOptions` type, so TypeScript reports it. |
+| `vfm.disableFormatHtml` | Frontmatter | Ignored. `readMetadata` does not return it. |
+| `--disable-format-html` | CLI | Not in the help. The flag is ignored. |
+| `FormatOptionsSchema` / `FormatOptions` | Export | Removed. |
+| `RehypeFormatPlugin` | Slot type of `editPlugins` | Removed, with the slot at the end of `hastPlugins`. |
+
+To format the HTML inside the processor in the next version, append a formatter such as [rehype-format](https://github.com/rehypejs/rehype-format) with `editPlugins`.
+
+```js
+import rehypeFormat from 'rehype-format';
+import { stringify } from '@vivliostyle/vfm';
+
+const html = stringify(markdown, {
+  editPlugins: (plugins) => ({
+    ...plugins,
+    hastPlugins: [...plugins.hastPlugins, rehypeFormat],
+  }),
+});
 ```
 
 ## Image

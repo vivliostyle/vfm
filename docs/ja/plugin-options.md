@@ -21,7 +21,7 @@ const options = v.parse(StringifyMarkdownOptionsSchema, userInput);
 | `LineBreaksOptionsSchema` | `hardLineBreaks`。 |
 | `MathOptionsSchema` / `MathRendererSchema` | `math` と `mathRenderer`。 |
 | `DocumentSerializableOptionsSchema` | `partial`。 |
-| `FormatOptionsSchema` | `disableFormatHtml`。 |
+| `FormatOptionsSchema` | `disableFormatHtml`。次期バージョン (`packages-next/vfm`) では廃止。[vfm.md](./vfm.md#html-%E3%81%AE%E6%95%B4%E5%BD%A2-html-format) の「HTML の整形 (HTML format)」を参照。 |
 | `CodeOptionsSchema` | コードブロックのキャプション向け `assignIdToFigcaption`。 |
 | `FigureOptionsSchema` / `ImgFigcaptionOrderSchema` / `CaptionlessImagePolicySchema` | `imgFigcaptionOrder`、`assignIdToFigcaption`、`captionlessImagePolicy`。 |
 | `FigcaptionInlineOptionsSchema` | `parseFigcaptionAsInline`。 |

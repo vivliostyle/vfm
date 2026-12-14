@@ -26,7 +26,6 @@ export {
   type MathRenderer,
   type MathOptions,
 } from './plugins/math.js';
-export { FormatOptionsSchema, type FormatOptions } from './plugins/format.js';
 export { CodeOptionsSchema, type CodeOptions } from './plugins/code.js';
 export {
   ImgFigcaptionOrderSchema,
@@ -106,7 +105,6 @@ export type {
   RehypeReplacePlugin,
   RehypeDocumentPlugin,
   RehypeMathPlugin,
-  RehypeFormatPlugin,
   RehypeRewriteRelativeHrefExtensionsPlugin,
 } from './revive-rehype.js';
 
@@ -260,7 +258,6 @@ export function VFM(
     language = undefined,
     replace,
     hardLineBreaks,
-    disableFormatHtml,
     math,
     mathRenderer,
     imgFigcaptionOrder,
@@ -289,9 +286,6 @@ export function VFM(
     }
     if (metadata.vfm.hardLineBreaks !== undefined) {
       hardLineBreaks = metadata.vfm.hardLineBreaks;
-    }
-    if (metadata.vfm.disableFormatHtml !== undefined) {
-      disableFormatHtml = metadata.vfm.disableFormatHtml;
     }
     if (metadata.vfm.imgFigcaptionOrder !== undefined) {
       imgFigcaptionOrder = metadata.vfm.imgFigcaptionOrder;
@@ -335,7 +329,6 @@ export function VFM(
       metadata,
       math,
       mathRenderer,
-      disableFormatHtml,
       rewriteRelativeHrefExtensions,
       table,
     }),

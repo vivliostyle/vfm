@@ -118,7 +118,6 @@ test('editPlugins can drop the CJK friendly slots to get plain CommonMark', () =
   const html = String(
     VFM({
       partial: true,
-      disableFormatHtml: true,
       editPlugins: (plugins) => {
         // remark-gfm, remark-cjk-friendly, remark-cjk-friendly-gfm-strikethrough
         const [gfm, cjkFriendly, , ...rest] = plugins.mdastPlugins;
