@@ -9,7 +9,7 @@ import {
   type RehypeReplacePlugin,
 } from '../src/index.js';
 
-const baseOptions = { partial: true, disableFormatHtml: true } as const;
+const baseOptions = { partial: true } as const;
 
 describe('editPlugins', () => {
   test('default (no editPlugins) and identity transform produce identical output', () => {

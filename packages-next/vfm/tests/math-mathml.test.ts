@@ -3,7 +3,6 @@ import { stringify } from '../src/index.js';
 
 const options = {
   partial: true,
-  disableFormatHtml: true,
   mathRenderer: 'mathml' as const,
 };
 
@@ -58,7 +57,6 @@ test('parse error falls back to a temml error span', () => {
 test('does not inject the MathJax <script>', () => {
   const received = stringify('$x=y$', {
     mathRenderer: 'mathml',
-    disableFormatHtml: true,
   });
   const expected = `<!doctype html>
 <html>
@@ -78,7 +76,6 @@ test('hand-written <math> passes through without a <script>', () => {
   const md = '- MathML: <math><mi>x</mi><mo>=</mo><mi>y</mi></math>.';
   const received = stringify(md, {
     mathRenderer: 'mathml',
-    disableFormatHtml: true,
   });
   const expected = `<!doctype html>
 <html>
@@ -103,7 +100,7 @@ vfm:
 ---
 $x=y$
 `;
-  const received = stringify(md, { disableFormatHtml: true, partial: true });
+  const received = stringify(md, { partial: true });
   const expected =
     '<p><math><mrow><mi>x</mi><mo>=</mo><mi>y</mi></mrow></math></p>';
   expect(received).toBe(expected);
@@ -113,7 +110,6 @@ test("`mathRenderer: 'mathjax'` keeps the legacy MathJax output", () => {
   const received = stringify('$x = y$', {
     mathRenderer: 'mathjax',
     partial: true,
-    disableFormatHtml: true,
   });
   const expected =
     '<p><span class="math inline" data-math-typeset="true">\\(x = y\\)</span></p>';
@@ -125,7 +121,6 @@ test('`math: false` disables math regardless of renderer', () => {
     math: false,
     mathRenderer: 'mathml',
     partial: true,
-    disableFormatHtml: true,
   });
   expect(received).toBe('<p>$x = y$</p>');
 });

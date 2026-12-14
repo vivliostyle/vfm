@@ -18,7 +18,6 @@ const cli = meow(
       --title                      Document title (ignored in partial mode)
       --language                   Document language (ignored in partial mode)
       --hard-line-breaks           Add <br> at the position of hard line breaks, without needing spaces
-      --disable-format-html        Disable automatic HTML format
       --disable-math               Disable math syntax
       --math-renderer              Math renderer (mathjax or mathml)
       --img-figcaption-order       Order of img and figcaption elements in figure (img-figcaption or figcaption-img)
@@ -51,9 +50,6 @@ const cli = meow(
         type: 'string',
       },
       hardLineBreaks: {
-        type: 'boolean',
-      },
-      disableFormatHtml: {
         type: 'boolean',
       },
       disableMath: {
@@ -107,7 +103,6 @@ function compile(input: string) {
     title: cli.flags.title,
     language: cli.flags.language,
     hardLineBreaks: cli.flags.hardLineBreaks,
-    disableFormatHtml: cli.flags.disableFormatHtml,
     math: cli.flags.disableMath === undefined ? true : !cli.flags.disableMath,
     mathRenderer: cli.flags.mathRenderer,
     imgFigcaptionOrder: cli.flags.imgFigcaptionOrder,

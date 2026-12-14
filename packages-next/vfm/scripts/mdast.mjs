@@ -10,9 +10,8 @@
 //   node scripts/mdast.mjs [--options '{"math":true}'] [--html] <markdown | ->
 //   echo '# h' | node scripts/mdast.mjs --html
 //
-// Options are the `StringifyMarkdownOptions` of `VFM()`; `partial: true`,
-// `disableFormatHtml: true` and `math: false` are the defaults, as in the
-// test helpers.
+// Options are the `StringifyMarkdownOptions` of `VFM()`; `partial: true` and
+// `math: false` are the defaults, as in the test helpers.
 
 import { readFileSync } from 'node:fs';
 import { inspectNoColor } from 'unist-util-inspect';
@@ -36,7 +35,6 @@ const input =
 
 const vfm = VFM({
   partial: true,
-  disableFormatHtml: true,
   math: false,
   ...options,
 }).freeze();

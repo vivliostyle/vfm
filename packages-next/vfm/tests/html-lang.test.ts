@@ -2,7 +2,7 @@ import { test, expect } from 'vitest';
 import { stringify } from '../src/index.js';
 
 test('undefined', () => {
-  const received = stringify('text', { disableFormatHtml: true });
+  const received = stringify('text');
   const expected = `<!doctype html>
 <html>
 <head>
@@ -20,7 +20,6 @@ test('undefined', () => {
 test('en', () => {
   const received = stringify('text', {
     language: 'en',
-    disableFormatHtml: true,
   });
   const expected = `<!doctype html>
 <html lang="en">

@@ -49,16 +49,14 @@ test('mono ruby in a heading: the title and the id keep the base only', () => {
   expect(stringify(`# {電子出版|でん|し|しゅっ|ぱん}入門`)).toBe(
     `<!doctype html>
 <html>
-  <head>
-    <meta charset="utf-8">
-    <title>電子出版入門</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-  </head>
-  <body>
-    <section class="level1">
-      <h1 id="電子出版入門"><ruby>電<rp> (</rp><rt>でん</rt><rp>)</rp>子<rp> (</rp><rt>し</rt><rp>)</rp>出<rp> (</rp><rt>しゅっ</rt><rp>)</rp>版<rp> (</rp><rt>ぱん</rt><rp>)</rp></ruby>入門</h1>
-    </section>
-  </body>
+<head>
+<meta charset="utf-8">
+<title>電子出版入門</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body>
+<section class="level1"><h1 id="電子出版入門"><ruby>電<rp> (</rp><rt>でん</rt><rp>)</rp>子<rp> (</rp><rt>し</rt><rp>)</rp>出<rp> (</rp><rt>しゅっ</rt><rp>)</rp>版<rp> (</rp><rt>ぱん</rt><rp>)</rp></ruby>入門</h1></section>
+</body>
 </html>
 `,
   );

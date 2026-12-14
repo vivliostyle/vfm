@@ -3,7 +3,6 @@ import { stringify } from '../src/index.js';
 
 const options = {
   partial: true,
-  disableFormatHtml: true,
 };
 
 test('inline', () => {
@@ -150,7 +149,7 @@ $$</p>`;
 });
 
 test('Output <script> tag', () => {
-  const received = stringify('$x=y$', { math: true, disableFormatHtml: true });
+  const received = stringify('$x=y$', { math: true });
   const expected = `<!doctype html>
 <html>
 <head>
@@ -168,7 +167,7 @@ test('Output <script> tag', () => {
 
 test('Output <script> if <math> tag exists', () => {
   const md = '- MathML: <math><mi>x</mi><mo>=</mo><mi>y</mi></math>.';
-  const received = stringify(md, { disableFormatHtml: true });
+  const received = stringify(md);
   const expected = `<!doctype html>
 <html>
 <head>
@@ -188,7 +187,7 @@ test('Output <script> if <math> tag exists', () => {
 
 test('Not output <script> if <math> tag exists with disable math syntax', () => {
   const md = '- MathML: <math><mi>x</mi><mo>=</mo><mi>y</mi></math>.';
-  const received = stringify(md, { math: false, disableFormatHtml: true });
+  const received = stringify(md, { math: false });
   const expected = `<!doctype html>
 <html>
 <head>
@@ -209,7 +208,6 @@ test('math syntax does not exist, without <script> tag', () => {
   const md = 'Sample';
   const received = stringify(md, {
     math: false,
-    disableFormatHtml: true,
   });
   const expected = `<!doctype html>
 <html>
@@ -230,7 +228,6 @@ test('disable with options', () => {
   const received = stringify(md, {
     math: false,
     partial: true,
-    disableFormatHtml: true,
   });
   const expected = '<p>$x = y$</p>';
   expect(received).toBe(expected);
@@ -243,7 +240,7 @@ vfm:
 ---
 $x=y$
 `;
-  const received = stringify(markdown, { math: true, disableFormatHtml: true });
+  const received = stringify(markdown, { math: true });
   const expected = `<!doctype html>
 <html>
 <head>

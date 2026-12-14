@@ -24,11 +24,9 @@ test('rewrites relative links configured through YAML frontmatter', () => {
     ---
     [sibling](./sibling.md)
   `;
-  expect(
-    String(
-      VFM({ disableFormatHtml: true }, readMetadata(input)).processSync(input),
-    ),
-  ).toBe(`<p><a href="./sibling.html">sibling</a></p>`);
+  expect(String(VFM({}, readMetadata(input)).processSync(input))).toBe(
+    `<p><a href="./sibling.html">sibling</a></p>`,
+  );
 });
 
 test('maps true to an md-to-html converter for the programmatic API', () => {
@@ -36,7 +34,6 @@ test('maps true to an md-to-html converter for the programmatic API', () => {
     String(
       VFM({
         partial: true,
-        disableFormatHtml: true,
         rewriteRelativeHrefExtensions: true,
       }).processSync(`[markdown](./sibling.md) [asciidoc](./sibling.adoc)`),
     ),
@@ -50,7 +47,6 @@ test('applies relative href filtering in the VFM converter', () => {
     String(
       VFM({
         partial: true,
-        disableFormatHtml: true,
         rewriteRelativeHrefExtensions: true,
       }).processSync(
         `[relative](./relative.md) [rooted](/rooted.md) [scheme](https://example.com/scheme.md) [authority](//example.com/authority.md)`,
@@ -67,7 +63,6 @@ test('maps an extension list to an html converter', () => {
     String(
       VFM({
         partial: true,
-        disableFormatHtml: true,
         rewriteRelativeHrefExtensions: extensions,
       }).processSync(`[markdown](./a.md) [asciidoc](./b.adoc)`),
     ),
@@ -81,7 +76,6 @@ test('maps an empty source extension to html for extensionless files', () => {
     String(
       VFM({
         partial: true,
-        disableFormatHtml: true,
         rewriteRelativeHrefExtensions: [''],
       }).processSync(
         `[plain](./chapter) [dotfile](./.chapter) [fragment](#part)`,
