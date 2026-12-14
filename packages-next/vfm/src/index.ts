@@ -29,11 +29,9 @@ export {
 export { CodeOptionsSchema, type CodeOptions } from './plugins/code.js';
 export {
   ImgFigcaptionOrderSchema,
-  CaptionlessImagePolicySchema,
   FigureOptionsSchema,
   FigcaptionInlineOptionsSchema,
   type ImgFigcaptionOrder,
-  type CaptionlessImagePolicy,
   type FigureOptions,
   type FigcaptionInlineOptions,
 } from './plugins/figure.js';
@@ -262,7 +260,6 @@ export function VFM(
     mathRenderer,
     imgFigcaptionOrder,
     assignIdToFigcaption,
-    captionlessImagePolicy,
     parseFigcaptionAsInline,
     footnote,
     rewriteRelativeHrefExtensions,
@@ -293,9 +290,6 @@ export function VFM(
     if (metadata.vfm.assignIdToFigcaption !== undefined) {
       assignIdToFigcaption = metadata.vfm.assignIdToFigcaption;
     }
-    if (metadata.vfm.captionlessImagePolicy !== undefined) {
-      captionlessImagePolicy = metadata.vfm.captionlessImagePolicy;
-    }
     if (metadata.vfm.parseFigcaptionAsInline !== undefined) {
       parseFigcaptionAsInline = metadata.vfm.parseFigcaptionAsInline;
     }
@@ -321,7 +315,6 @@ export function VFM(
     ...html({
       imgFigcaptionOrder,
       assignIdToFigcaption,
-      captionlessImagePolicy,
       parseFigcaptionAsInline,
       footnote,
       replace,

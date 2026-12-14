@@ -123,7 +123,6 @@ other-meta2: 'other2'
       toc: false,
       theme: 'theme.css',
       assignIdToFigcaption: false,
-      captionlessImagePolicy: undefined,
       footnote: undefined,
     },
   };
@@ -131,27 +130,16 @@ other-meta2: 'other2'
   expect(received).toStrictEqual(expected);
 });
 
-test.each(['paragraph', 'figure', 'figure-with-figcaption'] as const)(
-  'captionlessImagePolicy: accepts %s',
+test.each(['paragraph', 'figure', 'figure-with-figcaption'])(
+  'captionlessImagePolicy is removed and ignored: %s',
   (value) => {
-    const received = readMetadata(
-      `---\nvfm:\n  captionlessImagePolicy: ${value}\n---\n`,
+    const md = `---\nvfm:\n  captionlessImagePolicy: ${value}\n---\n\n![](a.png)\n`;
+    expect(readMetadata(md).vfm).not.toHaveProperty('captionlessImagePolicy');
+    expect(stringify(md, { partial: true })).toBe(
+      '<figure><img src="a.png" alt=""><figcaption aria-hidden="true"></figcaption></figure>',
     );
-    expect(received.vfm?.captionlessImagePolicy).toBe(value);
   },
 );
-
-test.each([
-  ['unknown string', 'inline'],
-  ['boolean', true],
-  ['number', 1],
-  ['null', null],
-])('captionlessImagePolicy: %s falls back to undefined', (_label, value) => {
-  const received = readMetadata(
-    `---\nvfm:\n  captionlessImagePolicy: ${JSON.stringify(value)}\n---\n`,
-  );
-  expect(received.vfm?.captionlessImagePolicy).toBeUndefined();
-});
 
 test.each(['align-attribute', 'align-class', 'align-style'] as const)(
   'table.cell: accepts %s',
@@ -636,7 +624,6 @@ vfm:
   const expected: Metadata['vfm'] = {
     toc: false,
     assignIdToFigcaption: false,
-    captionlessImagePolicy: undefined,
     footnote: undefined,
     partial: true,
     hardLineBreaks: true,

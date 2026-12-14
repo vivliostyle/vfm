@@ -17,26 +17,6 @@ export const ImgFigcaptionOrderSchema = v.union([
 ]);
 export type ImgFigcaptionOrder = v.InferInput<typeof ImgFigcaptionOrderSchema>;
 
-/**
- * Rendering policy for an image-only paragraph whose `alt` is empty
- * (e.g. `![](url)`). Controls the output structure independently of the
- * captioned case, which always renders as `<figure><img><figcaption>...`.
- *
- * - `'paragraph'`: keep `<p><img></p>` (default; backward compatible).
- * - `'figure'`: emit `<figure><img></figure>` with no figcaption slot.
- * - `'figure-with-figcaption'`: emit `<figure><img><figcaption></figcaption></figure>`
- *   so CSS counters and `imgFigcaptionOrder`/`assignIdToFigcaption` apply
- *   uniformly across captioned and captionless cases.
- */
-export const CaptionlessImagePolicySchema = v.union([
-  v.literal('paragraph'),
-  v.literal('figure'),
-  v.literal('figure-with-figcaption'),
-]);
-export type CaptionlessImagePolicy = v.InferInput<
-  typeof CaptionlessImagePolicySchema
->;
-
 export const FigureOptionsSchema = v.object({
   imgFigcaptionOrder: v.optional(
     v.pipe(
@@ -48,14 +28,6 @@ export const FigureOptionsSchema = v.object({
     v.pipe(
       v.boolean(),
       v.description('Assign ID to figcaption instead of img/code.'),
-    ),
-  ),
-  captionlessImagePolicy: v.optional(
-    v.pipe(
-      CaptionlessImagePolicySchema,
-      v.description(
-        'How to render an image-only paragraph whose `alt` is empty.',
-      ),
     ),
   ),
 });
@@ -293,9 +265,8 @@ export { parseImageAltAsInline as mdast };
 
 /**
  * Build a `<figure>` from a lone-image paragraph. Returns `undefined` when the
- * node is not a lone-image paragraph, or when its image has no caption (an
- * empty `alt` and no re-parsed caption) and `captionlessImagePolicy` is `'paragraph'` (the default). Callers compose this
- * with their own `<p>` fallback:
+ * node is not a lone-image paragraph. Callers compose this with their own
+ * `<p>` fallback:
  *
  * ```ts
  * paragraph: (state, node, parent) =>
@@ -309,7 +280,6 @@ export const buildFigure = (
   {
     imgFigcaptionOrder = 'img-figcaption',
     assignIdToFigcaption = false,
-    captionlessImagePolicy = 'paragraph',
   }: FigureOptions = {},
 ): hast.Element | undefined => {
   const lone = loneImageParagraph(maybeMdastNode);
@@ -317,10 +287,12 @@ export const buildFigure = (
   const { mdastParagraph } = lone;
   const mdastImage: ImageWithParsedCaption = lone.mdastImage;
 
-  // The re-parsed caption counts too: its plain-text alt can be empty while
-  // the caption itself is not (a label made of footnotes only).
+  // An image without a caption (`![](url)`) is a figure too, with an empty
+  // `<figcaption>`, so that CSS counters, `imgFigcaptionOrder` and
+  // `assignIdToFigcaption` apply to every lone image alike (#334). The
+  // re-parsed caption counts as a caption: its plain-text alt can be empty
+  // while the caption itself is not (a label made of footnotes only).
   const hasCaption = !!mdastImage.alt || !!mdastImage.children?.length;
-  if (!hasCaption && captionlessImagePolicy === 'paragraph') return undefined;
 
   const hastImg = state.one(mdastImage, mdastParagraph);
   if (!hastImg || Array.isArray(hastImg) || hastImg.type !== 'element') {
@@ -358,19 +330,14 @@ export const buildFigure = (
     return state.applyData(mdastParagraph, figure) as hast.Element;
   };
 
-  if (!hasCaption && captionlessImagePolicy === 'figure') {
-    return figureOf(imgWithComments);
-  }
-
   const altText = mdastImage.alt ?? '';
 
   // By default the <figcaption> is aria-hidden so assistive technology does
   // not expose it and alt as duplicates (#75). But when an explicit {alt=...}
   // differs from it, exposing both is preferable for accessibility. See also
   // jgm/pandoc#6782.
-  // An empty figcaption emitted by captionlessImagePolicy
-  // 'figure-with-figcaption' stays hidden even with an explicit alt, to avoid
-  // accessibility-tree noise.
+  // The empty figcaption of an image without a caption stays hidden even
+  // with an explicit alt, to avoid accessibility-tree noise.
   const explicitAlt = mdastImage.data?.hProperties?.alt;
   const figcaptionProps: hast.Properties =
     hasCaption && explicitAlt !== undefined && explicitAlt !== altText

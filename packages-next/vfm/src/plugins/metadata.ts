@@ -282,7 +282,6 @@ const readSettings = (data: unknown): VFMSettings => {
   const defaults: VFMSettings = {
     toc: false,
     assignIdToFigcaption: false,
-    captionlessImagePolicy: undefined,
     footnote: undefined,
   };
   if (data === null || typeof data !== 'object') {

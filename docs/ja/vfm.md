@@ -363,7 +363,7 @@ author: 'Author'
 | `theme`             | `String`  | -       | Vivliostyle の theme パッケージか、CSS ファイルをそのまま指定する。 |
 | `imgFigcaptionOrder` | `String` | `'img-figcaption'` | `figure` 内の `img` と `figcaption` の順序。指定可能な値は `'img-figcaption'` または `'figcaption-img'`。[img と figcaption の順序 (Order of img and figcaption)](#img-%E3%81%A8-figcaption-%E3%81%AE%E9%A0%86%E5%BA%8F-order-of-img-and-figcaption) を参照。 |
 | `assignIdToFigcaption` | `Boolean` | `false` | ID を `img` / `code` ではなく `figcaption` へ付与する。[figcaption への ID 付与 (Assign ID to figcaption)](#figcaption-%E3%81%B8%E3%81%AE-id-%E4%BB%98%E4%B8%8E-assign-id-to-figcaption) を参照。 |
-| `captionlessImagePolicy` | `String` | `'paragraph'` | `alt` が空の画像だけからなる段落の出力方法。指定可能な値は `'paragraph'`、`'figure'` または `'figure-with-figcaption'`。[キャプションなし画像のポリシー (Captionless image policy)](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AA%E3%81%97%E7%94%BB%E5%83%8F%E3%81%AE%E3%83%9D%E3%83%AA%E3%82%B7%E3%83%BC-captionless-image-policy) を参照。 |
+| `captionlessImagePolicy` | `String` | `'paragraph'` | `alt` が空の画像だけからなる段落の出力方法。指定可能な値は `'paragraph'`、`'figure'` または `'figure-with-figcaption'`。[キャプションなし画像のポリシー (Captionless image policy)](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AA%E3%81%97%E7%94%BB%E5%83%8F%E3%81%AE%E3%83%9D%E3%83%AA%E3%82%B7%E3%83%BC-captionless-image-policy) を参照。次期バージョンでは廃止。 |
 | `parseFigcaptionAsInline` | `Boolean` | `false` | キャプションのテキストをインライン Markdown として再解析する。[キャプションのインライン Markdown 解析 (Parse figcaption as inline markdown)](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AE%E3%82%A4%E3%83%B3%E3%83%A9%E3%82%A4%E3%83%B3-markdown-%E8%A7%A3%E6%9E%90-parse-figcaption-as-inline-markdown) を参照。 |
 | `footnote`          | `String`  | `'pandoc'` | 脚注の出力モード。指定可能な値は `'pandoc'`、`'dpub'` または `'gcpm'`。[脚注モード (Footnote mode)](#%E8%84%9A%E6%B3%A8%E3%83%A2%E3%83%BC%E3%83%89-footnote-mode) を参照。 |
 | `rewriteRelativeHrefExtensions` | `Boolean` または `String[]` | `false` | 相対リンクの拡張子を `.html` へ書き換える。[相対リンク拡張子の書き換え (Rewrite relative href extensions)](#%E7%9B%B8%E5%AF%BE%E3%83%AA%E3%83%B3%E3%82%AF%E6%8B%A1%E5%BC%B5%E5%AD%90%E3%81%AE%E6%9B%B8%E3%81%8D%E6%8F%9B%E3%81%88-rewrite-relative-href-extensions) を参照。 |
@@ -671,6 +671,32 @@ figure img {
 figure figcaption {
 }
 ```
+
+VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `captionlessImagePolicy` オプションはありません。画像だけの段落は、キャプションの有無にかかわらず、常に `<figcaption>` を持つ `<figure>` になります。出力は、現行バージョン (`packages/vfm`、remark-parse 8) で `captionlessImagePolicy: 'figure-with-figcaption'` を指定したときと同じです。ただし次期バージョンは空の `alt` にも `alt=""` を出力します。
+
+- 空のキャプションは CSS で扱えます。`figcaption:empty` で空のキャプションを、`figure:has(> figcaption:empty)` でその `figure` を選択できます。
+- `p > img` を前提にした CSS はこれらの画像に適用されなくなり、`figure` 向けの CSS (余白、ページ分割の制御) が適用されます。
+- ほかのテキストと同じ段落にある画像は、`<p>` の中のインライン画像のままです。
+- 画像を段落のまま出力するには、HTML で `<p><img src="./divider.svg" alt=""></p>` と書きます。
+
+現行バージョンの既定の出力と次期バージョンの比較を表に示します。
+
+| VFM | 現行 (既定) | 次期 |
+| --- | --- | --- |
+| `![](./divider.svg)` | `<p><img src="./divider.svg"></p>` | `<figure><img src="./divider.svg" alt=""><figcaption aria-hidden="true"></figcaption></figure>` |
+| `![](./divider.svg){#d}` | `<p><img src="./divider.svg" id="d"></p>` | `<figure><img src="./divider.svg" alt="" id="d"><figcaption aria-hidden="true"></figcaption></figure>` |
+| `![](./divider.svg)<!-- c -->` | `<p><img src="./divider.svg"><!-- c --></p>` | `<figure><img src="./divider.svg" alt=""><!-- c --><figcaption aria-hidden="true"></figcaption></figure>` |
+| `text ![](./a.png) text` | `<p>text <img src="./a.png"> text</p>` | `<p>text <img src="./a.png" alt=""> text</p>` |
+| `![cap](./a.png)` | `<figure><img src="./a.png" alt="cap"><figcaption aria-hidden="true">cap</figcaption></figure>` | 同じ |
+
+次期バージョンで廃止するものを表に示します。
+
+| 廃止するもの | 種別 | 次期バージョンでの扱い |
+| --- | --- | --- |
+| `captionlessImagePolicy` | `stringify` / `VFM` のオプション | 無視されます。`StringifyMarkdownOptions` 型に含まれないので、TypeScript ではエラーになります。 |
+| `vfm.captionlessImagePolicy` | フロントマター | 無視されます。`readMetadata` の結果にも含まれません。 |
+| `--captionless-image-policy` | CLI | ヘルプに表示されません。フラグとその値は無視されます。 |
+| `CaptionlessImagePolicySchema` / `CaptionlessImagePolicy` | エクスポート | 削除しました。 |
 
 ### img と figcaption の順序 (Order of img and figcaption)
 

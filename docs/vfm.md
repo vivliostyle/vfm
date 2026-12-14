@@ -369,7 +369,7 @@ Text
 | `theme`             | `String`  | -       | Vivliostyle theme package or bare CSS file. |
 | `imgFigcaptionOrder` | `String` | `'img-figcaption'` | Order of `img` and `figcaption` elements in `figure`, value is `'img-figcaption'` or `'figcaption-img'`. Refer to [Order of img and figcaption](#order-of-img-and-figcaption). |
 | `assignIdToFigcaption` | `Boolean` | `false` | Assign ID to `figcaption` instead of `img` / `code`. Refer to [Assign ID to figcaption](#assign-id-to-figcaption). |
-| `captionlessImagePolicy` | `String` | `'paragraph'` | How to render an image-only paragraph whose `alt` is empty, value is `'paragraph'`, `'figure'` or `'figure-with-figcaption'`. Refer to [Captionless image policy](#captionless-image-policy). |
+| `captionlessImagePolicy` | `String` | `'paragraph'` | How to render an image-only paragraph whose `alt` is empty, value is `'paragraph'`, `'figure'` or `'figure-with-figcaption'`. Removed in the next version. Refer to [Captionless image policy](#captionless-image-policy). |
 | `parseFigcaptionAsInline` | `Boolean` | `false` | Re-parse figcaption text as inline markdown. Refer to [Parse figcaption as inline markdown](#parse-figcaption-as-inline-markdown). |
 | `footnote`          | `String`  | `'pandoc'` | Footnote output mode, value is `'pandoc'`, `'dpub'` or `'gcpm'`. Refer to [Footnote mode](#footnote-mode). |
 | `rewriteRelativeHrefExtensions` | `Boolean` or `String[]` | `false` | Rewrite the extension of relative document links to `.html`. Refer to [Rewrite relative href extensions](#rewrite-relative-href-extensions). |
@@ -678,6 +678,32 @@ figure img {
 figure figcaption {
 }
 ```
+
+The next version of VFM (`packages-next/vfm`, remark 13 generation) has no `captionlessImagePolicy` option. An image-only paragraph is always a `<figure>` with a `<figcaption>`, whether the image has a caption or not. The output is what the current version (`packages/vfm`, remark-parse 8) gives with `captionlessImagePolicy: 'figure-with-figcaption'`, except that the next version outputs `alt=""` for an empty `alt`.
+
+- An empty caption is styled with CSS: `figcaption:empty` selects it, and `figure:has(> figcaption:empty)` selects its figure.
+- CSS written for `p > img` no longer applies to these images, and CSS written for `figure` (margins, page break control) does.
+- An image inside a paragraph with other text stays inline in the `<p>`.
+- To keep an image in a paragraph, write it as raw HTML: `<p><img src="./divider.svg" alt=""></p>`.
+
+The table compares the default output of the current version with the next version.
+
+| VFM | Current (default) | Next |
+| --- | --- | --- |
+| `![](./divider.svg)` | `<p><img src="./divider.svg"></p>` | `<figure><img src="./divider.svg" alt=""><figcaption aria-hidden="true"></figcaption></figure>` |
+| `![](./divider.svg){#d}` | `<p><img src="./divider.svg" id="d"></p>` | `<figure><img src="./divider.svg" alt="" id="d"><figcaption aria-hidden="true"></figcaption></figure>` |
+| `![](./divider.svg)<!-- c -->` | `<p><img src="./divider.svg"><!-- c --></p>` | `<figure><img src="./divider.svg" alt=""><!-- c --><figcaption aria-hidden="true"></figcaption></figure>` |
+| `text ![](./a.png) text` | `<p>text <img src="./a.png"> text</p>` | `<p>text <img src="./a.png" alt=""> text</p>` |
+| `![cap](./a.png)` | `<figure><img src="./a.png" alt="cap"><figcaption aria-hidden="true">cap</figcaption></figure>` | Same |
+
+The table lists what the next version removes.
+
+| Removed | Kind | In the next version |
+| --- | --- | --- |
+| `captionlessImagePolicy` | Option of `stringify` / `VFM` | Ignored. It is not in the `StringifyMarkdownOptions` type, so TypeScript reports it. |
+| `vfm.captionlessImagePolicy` | Frontmatter | Ignored. `readMetadata` does not return it. |
+| `--captionless-image-policy` | CLI | Not in the help. The flag and its value are ignored. |
+| `CaptionlessImagePolicySchema` / `CaptionlessImagePolicy` | Export | Removed. |
 
 ### Order of img and figcaption
 
