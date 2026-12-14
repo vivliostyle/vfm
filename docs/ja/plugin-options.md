@@ -23,7 +23,7 @@ const options = v.parse(StringifyMarkdownOptionsSchema, userInput);
 | `DocumentSerializableOptionsSchema` | `partial`。 |
 | `FormatOptionsSchema` | `disableFormatHtml`。次期バージョン (`packages-next/vfm`) では廃止。[vfm.md](./vfm.md#html-%E3%81%AE%E6%95%B4%E5%BD%A2-html-format) の「HTML の整形 (HTML format)」を参照。 |
 | `CodeOptionsSchema` | コードブロックのキャプション向け `assignIdToFigcaption`。 |
-| `FigureOptionsSchema` / `ImgFigcaptionOrderSchema` / `CaptionlessImagePolicySchema` | `imgFigcaptionOrder`、`assignIdToFigcaption`、`captionlessImagePolicy`。 |
+| `FigureOptionsSchema` / `ImgFigcaptionOrderSchema` / `CaptionlessImagePolicySchema` | `imgFigcaptionOrder`、`assignIdToFigcaption`、`captionlessImagePolicy`。`captionlessImagePolicy` と `CaptionlessImagePolicySchema` は次期バージョン (`packages-next/vfm`) では廃止。[vfm.md](./vfm.md#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AA%E3%81%97%E7%94%BB%E5%83%8F%E3%81%AE%E3%83%9D%E3%83%AA%E3%82%B7%E3%83%BC-captionless-image-policy) の「キャプションなし画像のポリシー (Captionless image policy)」を参照。 |
 | `FigcaptionInlineOptionsSchema` | `parseFigcaptionAsInline`。 |
 | `FootnoteOptionsSchema` / `FootnoteModeSchema` / `YamlFootnoteOptionsSchema` | `footnote`。`Yaml` 版はカスタマイズ用フィールドを YAML で表現できる値に制限する。 |
 | `ReplaceOptionsSchema` / `ReplaceRuleSchema` | `replace` フックのルール。 |

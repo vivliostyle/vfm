@@ -1,7 +1,11 @@
 import { expect, test } from 'vitest';
 import { stripIndent } from 'common-tags';
 import type { Image } from 'mdast';
-import { readMetadata, VFM } from '../src/index.js';
+import {
+  readMetadata,
+  type StringifyMarkdownOptions,
+  VFM,
+} from '../src/index.js';
 import { sliceImageLabel } from '../src/plugins/figure.js';
 import { buildHtmlTestingCode, buildProcessorTestingCode } from './utils.js';
 
@@ -207,102 +211,7 @@ test(
 );
 
 test(
-  'captionless image with comment keeps default paragraph policy (comment preserved)',
-  // mdast-util-to-hast 13 emits `alt=""` for an image whose alt is empty
-  // (remark 8 omitted the attribute). Keep or strip is decided in #293.
-  buildProcessorTestingCode(
-    `![](./img.png)<!-- c -->`,
-    stripIndent`
-    root[1]
-    └─0 paragraph[2]
-        ├─0 image
-        │     title: null
-        │     url: "./img.png"
-        │     alt: ""
-        └─1 html "<!-- c -->"
-    `,
-    `<p><img src="./img.png" alt=""><!-- c --></p>`,
-  ),
-);
-
-test(
-  "captionlessImagePolicy: 'figure' promotes an image trailed by a comment",
-  // mdast-util-to-hast 13 emits `alt=""` for an image whose alt is empty
-  // (remark 8 omitted the attribute). Keep or strip is decided in #293.
-  buildProcessorTestingCode(
-    `![](./img.png)<!-- c -->`,
-    stripIndent`
-    root[1]
-    └─0 paragraph[2]
-        ├─0 image
-        │     title: null
-        │     url: "./img.png"
-        │     alt: ""
-        └─1 html "<!-- c -->"
-    `,
-    `<figure><img src="./img.png" alt=""><!-- c --></figure>`,
-    { captionlessImagePolicy: 'figure' },
-  ),
-);
-
-test(
-  'image without caption',
-  // mdast-util-to-hast 13 emits `alt=""` for an image whose alt is empty
-  // (remark 8 omitted the attribute). Keep or strip is decided in #293.
-  buildProcessorTestingCode(
-    `![](./img.png)`,
-    stripIndent`
-    root[1]
-    └─0 paragraph[1]
-        └─0 image
-              title: null
-              url: "./img.png"
-              alt: ""
-    `,
-    `<p><img src="./img.png" alt=""></p>`,
-  ),
-);
-
-test(
-  "captionlessImagePolicy: 'figure' wraps image without figcaption",
-  // mdast-util-to-hast 13 emits `alt=""` for an image whose alt is empty
-  // (remark 8 omitted the attribute). Keep or strip is decided in #293.
-  buildProcessorTestingCode(
-    `![](./img.png)`,
-    stripIndent`
-    root[1]
-    └─0 paragraph[1]
-        └─0 image
-              title: null
-              url: "./img.png"
-              alt: ""
-    `,
-    `<figure><img src="./img.png" alt=""></figure>`,
-    { captionlessImagePolicy: 'figure' },
-  ),
-);
-
-test(
-  "captionlessImagePolicy: 'figure-with-figcaption' emits empty figcaption",
-  // mdast-util-to-hast 13 emits `alt=""` for an image whose alt is empty
-  // (remark 8 omitted the attribute). Keep or strip is decided in #293.
-  buildProcessorTestingCode(
-    `![](./img.png)`,
-    stripIndent`
-    root[1]
-    └─0 paragraph[1]
-        └─0 image
-              title: null
-              url: "./img.png"
-              alt: ""
-    `,
-    `<figure><img src="./img.png" alt=""><figcaption aria-hidden="true"></figcaption></figure>`,
-    { captionlessImagePolicy: 'figure-with-figcaption' },
-  ),
-);
-
-test(
-  "captionlessImagePolicy: 'figure-with-figcaption' keeps a comment after the img",
+  'image without caption keeps a comment after the img',
   // mdast-util-to-hast 13 emits `alt=""` for an image whose alt is empty
   // (remark 8 omitted the attribute). Keep or strip is decided in #293.
   buildProcessorTestingCode(
@@ -317,12 +226,29 @@ test(
         └─1 html "<!-- c -->"
     `,
     `<figure><img src="./img.png" alt=""><!-- c --><figcaption aria-hidden="true"></figcaption></figure>`,
-    { captionlessImagePolicy: 'figure-with-figcaption' },
   ),
 );
 
 test(
-  "captionlessImagePolicy: 'figure-with-figcaption' keeps the empty figcaption aria-hidden even with an explicit alt",
+  'image without caption is a figure with an empty figcaption',
+  // mdast-util-to-hast 13 emits `alt=""` for an image whose alt is empty
+  // (remark 8 omitted the attribute). Keep or strip is decided in #293.
+  buildProcessorTestingCode(
+    `![](./img.png)`,
+    stripIndent`
+    root[1]
+    └─0 paragraph[1]
+        └─0 image
+              title: null
+              url: "./img.png"
+              alt: ""
+    `,
+    `<figure><img src="./img.png" alt=""><figcaption aria-hidden="true"></figcaption></figure>`,
+  ),
+);
+
+test(
+  'image without caption keeps the empty figcaption aria-hidden even with an explicit alt',
   buildProcessorTestingCode(
     `![](./img.png){alt="alt text"}`,
     stripIndent`
@@ -335,12 +261,30 @@ test(
               data: {"hProperties":{"alt":"alt text"}}
     `,
     `<figure><img src="./img.png" alt="alt text"><figcaption aria-hidden="true"></figcaption></figure>`,
-    { captionlessImagePolicy: 'figure-with-figcaption' },
   ),
 );
 
+test.each(['paragraph', 'figure', 'figure-with-figcaption'])(
+  'the removed `captionlessImagePolicy` option is ignored: %s',
+  (value) => {
+    // The option is gone from the type, so pass it as a caller without type
+    // checking would.
+    const options: Record<string, unknown> = {
+      partial: true,
+      captionlessImagePolicy: value,
+    };
+    expect(
+      String(
+        VFM(options as StringifyMarkdownOptions).processSync('![](./img.png)'),
+      ),
+    ).toBe(
+      `<figure><img src="./img.png" alt=""><figcaption aria-hidden="true"></figcaption></figure>`,
+    );
+  },
+);
+
 test(
-  "captionlessImagePolicy: 'figure' does not promote inline image",
+  'inline image without caption is not a figure',
   // mdast-util-to-hast 13 emits `alt=""` for an image whose alt is empty
   // (remark 8 omitted the attribute). Keep or strip is decided in #293.
   buildProcessorTestingCode(
@@ -356,50 +300,11 @@ test(
         └─2 text " text"
     `,
     `<p>text <img src="./img.png" alt=""> text</p>`,
-    { captionlessImagePolicy: 'figure' },
   ),
 );
 
 test(
-  "captionlessImagePolicy: 'figure' does not affect captioned image",
-  buildProcessorTestingCode(
-    `![caption](./img.png)`,
-    stripIndent`
-    root[1]
-    └─0 paragraph[1]
-        └─0 image
-              title: null
-              url: "./img.png"
-              alt: "caption"
-    `,
-    `<figure><img src="./img.png" alt="caption"><figcaption aria-hidden="true">caption</figcaption></figure>`,
-    { captionlessImagePolicy: 'figure' },
-  ),
-);
-
-test(
-  "captionlessImagePolicy: 'figure' with assignIdToFigcaption keeps ID on img",
-  buildProcessorTestingCode(
-    `![](./img.png){#fig1}`,
-    stripIndent`
-    root[1]
-    └─0 paragraph[1]
-        └─0 image
-              title: null
-              url: "./img.png"
-              alt: ""
-    `,
-    // mdast-util-to-hast 13 emits `alt=""` for an empty alt (remark 8 omitted it); #293.
-    `<figure><img src="./img.png" alt="" id="fig1"></figure>`,
-    {
-      captionlessImagePolicy: 'figure',
-      assignIdToFigcaption: true,
-    },
-  ),
-);
-
-test(
-  "captionlessImagePolicy: 'figure-with-figcaption' with imgFigcaptionOrder: figcaption-img",
+  'image without caption with imgFigcaptionOrder: figcaption-img',
   // mdast-util-to-hast 13 emits `alt=""` for an image whose alt is empty
   // (remark 8 omitted the attribute). Keep or strip is decided in #293.
   buildProcessorTestingCode(
@@ -414,14 +319,13 @@ test(
     `,
     `<figure><figcaption aria-hidden="true"></figcaption><img src="./img.png" alt=""></figure>`,
     {
-      captionlessImagePolicy: 'figure-with-figcaption',
       imgFigcaptionOrder: 'figcaption-img',
     },
   ),
 );
 
 test(
-  "captionlessImagePolicy: 'figure-with-figcaption' with assignIdToFigcaption moves ID to empty figcaption",
+  'image without caption with assignIdToFigcaption moves ID to empty figcaption',
   buildProcessorTestingCode(
     `![](./img.png){#fig1}`,
     stripIndent`
@@ -435,26 +339,8 @@ test(
     // mdast-util-to-hast 13 emits `alt=""` for an empty alt (remark 8 omitted it); #293.
     `<figure><img src="./img.png" alt=""><figcaption aria-hidden="true" id="fig1"></figcaption></figure>`,
     {
-      captionlessImagePolicy: 'figure-with-figcaption',
       assignIdToFigcaption: true,
     },
-  ),
-);
-
-test(
-  "captionlessImagePolicy: 'figure-with-figcaption' does not affect captioned image",
-  buildProcessorTestingCode(
-    `![caption](./img.png)`,
-    stripIndent`
-    root[1]
-    └─0 paragraph[1]
-        └─0 image
-              title: null
-              url: "./img.png"
-              alt: "caption"
-    `,
-    `<figure><img src="./img.png" alt="caption"><figcaption aria-hidden="true">caption</figcaption></figure>`,
-    { captionlessImagePolicy: 'figure-with-figcaption' },
   ),
 );
 
@@ -905,17 +791,39 @@ test(
 );
 
 test(
-  'parseFigcaptionAsInline keeps an image with an empty label captionless',
-  buildHtmlTestingCode('![](img.png)', `<p><img src="img.png" alt=""></p>`, {
-    parseFigcaptionAsInline: true,
-  }),
+  'parseFigcaptionAsInline gives an image with an empty label an empty figcaption',
+  buildHtmlTestingCode(
+    '![](img.png)',
+    `<figure><img src="img.png" alt=""><figcaption aria-hidden="true"></figcaption></figure>`,
+    {
+      parseFigcaptionAsInline: true,
+    },
+  ),
 );
 
 test(
-  'parseFigcaptionAsInline disabled treats a footnote-only label as captionless',
+  'parseFigcaptionAsInline keeps an explicit alt of an image without a caption',
+  buildHtmlTestingCode(
+    '![](img.png){alt="alt text"}',
+    `<figure><img src="img.png" alt="alt text"><figcaption aria-hidden="true"></figcaption></figure>`,
+    { parseFigcaptionAsInline: true },
+  ),
+);
+
+test(
+  'parseFigcaptionAsInline keeps the alt of a raw HTML figure with an empty figcaption',
+  buildHtmlTestingCode(
+    '<figure><img src="img.png" alt="alt text"><figcaption></figcaption></figure>',
+    `<figure><img src="img.png" alt="alt text"><figcaption></figcaption></figure>`,
+    { parseFigcaptionAsInline: true },
+  ),
+);
+
+test(
+  'parseFigcaptionAsInline disabled gives a footnote-only label an empty figcaption',
   buildHtmlTestingCode(
     '![^[a note]](img.png)',
-    `<p><img src="img.png" alt=""></p>`,
+    `<figure><img src="img.png" alt=""><figcaption aria-hidden="true"></figcaption></figure>`,
   ),
 );
 
