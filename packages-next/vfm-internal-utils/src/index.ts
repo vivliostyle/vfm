@@ -6,3 +6,4 @@ export {
   type ElementFactorySupplies,
   type TagAwareH,
 } from './element-customizer.js';
+export { expandRaw } from './expand-raw.js';
