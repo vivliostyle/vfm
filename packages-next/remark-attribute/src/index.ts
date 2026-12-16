@@ -4,12 +4,7 @@ import type { Plugin } from 'unified';
 import { attributeFromMarkdown, type Options } from './mdast-util.js';
 import { attributeSyntax } from './micromark-extension.js';
 
-export type {
-  AttributeBlock,
-  AttributeInline,
-  Options,
-  Scope,
-} from './mdast-util.js';
+export type { AttributeInline, Options, Scope } from './mdast-util.js';
 export { attributeFromMarkdown } from './mdast-util.js';
 export { attributeSyntax } from './micromark-extension.js';
 

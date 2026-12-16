@@ -20,7 +20,7 @@ Use **this**{.strong} word.
 
 - `mdast`: remark plugin. Registers the micromark syntax extension and the `mdast-util-from-markdown` extension on the processor. Takes `Options`.
 - `attributeSyntax()`, `attributeFromMarkdown(options)`: the two extensions, for use without remark.
-- `Options`, `AttributeInline`, `AttributeBlock`: types.
+- `Options`, `AttributeInline`: types.
 
 ## Syntax
 
@@ -34,7 +34,6 @@ Where it is written decides what it applies to:
 
 - **Inline**: right after `**strong**`, `*emphasis*`, `` `code` ``, `~~delete~~`, `[link](url)`, `![image](url)`, a link / image reference or a footnote reference, with no space in between. The attributes go to that node.
 - **Heading**: at the end of a heading line (`# Title {.class}`). The attributes go to the heading, and trailing whitespace is removed from the text. When the line ends with several lists, the last one goes to the heading and the others are handled as inline lists. A heading that holds nothing but the attribute list keeps it as text.
-- **Block**: alone on the line right after an ATX heading (`# Title\n{.class}`). The attributes go to the heading.
 
 Attribute lists that do not attach to anything stay in the text as written.
 
@@ -46,7 +45,6 @@ Values are decoded for character references. Attributes are written to `data.hPr
 - `extend` (`Record<string, string[]>`): extra attribute names per mdast node type (or `'*'`) for the `'extended'` scope.
 - `allowDangerousDOMEventHandlers` (`boolean`, default `false`): keep `on*` attributes.
 - `enableAtxHeaderInline` (`boolean`, default `true`): attach a trailing attribute list to the heading itself.
-- `disableBlockElements` (`boolean`, default `false`): ignore block attribute lines.
 
 ## Fenced code
 

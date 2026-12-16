@@ -216,71 +216,25 @@ describe('heading', () => {
   });
 });
 
-describe('block', () => {
-  test('attaches a list on the next line to an ATX heading', () => {
-    expect(render('# Title\n{.class}')).toBe('<h1 class="class">Title</h1>');
-    expect(render('# Title\n{#myid}')).toBe('<h1 id="myid">Title</h1>');
-  });
-
-  test('does not attach to a setext heading', () => {
-    expect(render('Title\n=====\n{data-id="title"}')).toBe(
-      '<h1>Title</h1>\n<p>{data-id="title"}</p>',
+describe('list alone on its line', () => {
+  test('is a paragraph after a heading', () => {
+    expect(render('# Title\n{.class}')).toBe('<h1>Title</h1>\n<p>{.class}</p>');
+    expect(render('Title\n=====\n{.class}')).toBe(
+      '<h1>Title</h1>\n<p>{.class}</p>',
     );
-    expect(render('Title\n-----\n{.class}')).toBe(
-      '<h2>Title</h2>\n<p>{.class}</p>',
-    );
-  });
-
-  test('attaches a list on the next line to a heading in a container', () => {
     expect(render('> # Title\n> {.class}')).toBe(
-      '<blockquote>\n<h1 class="class">Title</h1>\n</blockquote>',
-    );
-    expect(render('- # Title\n  {.class}')).toBe(
-      '<ul>\n<li>\n<h1 class="class">Title</h1>\n</li>\n</ul>',
+      '<blockquote>\n<h1>Title</h1>\n<p>{.class}</p>\n</blockquote>',
     );
   });
 
-  test('does not attach to fenced code', () => {
+  test('is a paragraph after fenced code', () => {
     expect(render('```\nx\n```\n{.class}')).toBe(
       '<pre><code>x\n</code></pre>\n<p>{.class}</p>',
     );
-    expect(render('> ```\n> x\n> ```\n> {.class}')).toBe(
-      '<blockquote>\n<pre><code>x\n</code></pre>\n<p>{.class}</p>\n</blockquote>',
-    );
   });
 
-  test('a list that does not follow a heading starts a paragraph', () => {
-    expect(render('```\nx\n```\n{.class}\ntext')).toBe(
-      '<pre><code>x\n</code></pre>\n<p>{.class}\ntext</p>',
-    );
-    expect(render('- {.class}')).toBe('<ul>\n<li>{.class}</li>\n</ul>');
-  });
-
-  test('allows trailing whitespace', () => {
-    expect(render('# Title\n{.class}   ')).toBe('<h1 class="class">Title</h1>');
-  });
-
-  test('does not attach across a blank line', () => {
-    expect(render('# Title\n\n{.class}')).toBe(
-      '<h1>Title</h1>\n<p>{.class}</p>',
-    );
-  });
-
-  test('does not attach to a paragraph', () => {
+  test('continues a paragraph', () => {
     expect(render('text\n{.class}')).toBe('<p>text\n{.class}</p>');
-    expect(render('text\n\n{.class}')).toBe('<p>text</p>\n<p>{.class}</p>');
-  });
-
-  test('a list with trailing text is not a block list', () => {
-    expect(render('# Title\n{.class} extra')).toBe(
-      '<h1>Title</h1>\n<p>{.class} extra</p>',
-    );
-  });
-
-  test('can be disabled', () => {
-    expect(render('# Title\n{.class}', { disableBlockElements: true })).toBe(
-      '<h1>Title</h1>\n<p>{.class}</p>',
-    );
   });
 });
 

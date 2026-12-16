@@ -40,7 +40,7 @@ export interface AttributeTokenTypes {
  * @param nok - Failure state.
  * @param t - Token types to emit.
  * @param disallowEol - Fail on a line ending inside the list (`true` for the
- *   inline and block forms, which must fit on one line).
+ *   inline form, which must fit on one line).
  * @returns Initial state.
  */
 export function factoryAttributes(

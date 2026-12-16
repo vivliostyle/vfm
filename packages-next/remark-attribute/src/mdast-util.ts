@@ -7,7 +7,6 @@ import type {
   Parents,
   PhrasingContent,
   Root,
-  RootContent,
   Text,
 } from 'mdast';
 import type {
@@ -36,18 +35,8 @@ export interface AttributeInline extends MdastNode {
   raw: string;
 }
 
-/** Attribute list alone on its line, before it is attached to its target. */
-export interface AttributeBlock extends MdastNode {
-  type: 'attributeBlock';
-  /** Parsed attributes. Classes are joined with a space. */
-  attributes: Record<string, string>;
-  /** Source text of the list, used when it attaches to nothing. */
-  raw: string;
-}
-
 declare module 'mdast' {
   interface RootContentMap {
-    attributeBlock: AttributeBlock;
     attributeInline: AttributeInline;
   }
   interface PhrasingContentMap {
@@ -73,8 +62,6 @@ export interface Options {
   scope?: Scope | undefined;
   /** Attach a trailing attribute list to its heading (default `true`). */
   enableAtxHeaderInline?: boolean | undefined;
-  /** Ignore attribute lists alone on their line (default `false`). */
-  disableBlockElements?: boolean | undefined;
 }
 
 /** `data.hProperties` as declared by `mdast-util-to-hast`. */
@@ -85,20 +72,16 @@ interface Config {
   extend: Record<string, string[]>;
   scope: Scope;
   enableAtxHeaderInline: boolean;
-  disableBlockElements: boolean;
 }
 
 /**
- * Create the `enter` handler of an attribute list: open the node and start
- * collecting attributes.
- * @param type - Node type to create.
- * @returns Handler.
+ * Open an inline attribute list node and start collecting attributes.
+ * @param token - The attribute list token.
  */
-const enterAttributes = (type: 'attributeInline' | 'attributeBlock') =>
-  function (this: CompileContext, token: Token): undefined {
-    this.data.attributeList = [];
-    this.enter({ type, attributes: {}, raw: '' }, token);
-  };
+function enterAttributes(this: CompileContext, token: Token): undefined {
+  this.data.attributeList = [];
+  this.enter({ type: 'attributeInline', attributes: {}, raw: '' }, token);
+}
 
 /**
  * Record an `#id` shortcut.
@@ -161,60 +144,19 @@ const cleanAttributes = (list: Array<[string, string]>) =>
   }, {});
 
 /**
- * Create the `exit` handler of an attribute list: store the attributes and
- * the source text, then close the node.
- * @param type - Node type being closed.
- * @returns Handler.
+ * Store the attributes and the source text of an inline attribute list, then
+ * close its node.
+ * @param token - The attribute list token.
  */
-const exitAttributes = (type: 'attributeInline' | 'attributeBlock') =>
-  function (this: CompileContext, token: Token): undefined {
-    const list = this.data.attributeList;
-    this.data.attributeList = undefined;
-    const node = this.stack[this.stack.length - 1];
-    if (node && node.type === type) {
-      node.attributes = cleanAttributes(list ?? []);
-      node.raw = this.sliceSerialize(token);
-    }
-    this.exit(token);
-  };
-
-/**
- * Turn an unattached attribute block back into a paragraph with its source
- * text.
- * @param node - Attribute block.
- * @returns Paragraph.
- */
-const fallbackParagraph = (node: AttributeBlock): RootContent => ({
-  type: 'paragraph',
-  children: [{ type: 'text', value: node.raw, position: node.position }],
-  position: node.position,
-});
-
-/**
- * Attach block attribute lists to the heading they directly follow, at any
- * depth of the tree; all of them become paragraphs again when
- * `disableBlockElements` is set.
- * @param tree - Root.
- * @param config - Resolved options.
- */
-function handleBlockAttributes(tree: Root, config: Config): void {
-  visitParents(tree, (parent) => {
-    if (!('children' in parent)) return;
-    const children = parent.children as RootContent[];
-
-    for (let index = children.length - 1; index >= 0; index--) {
-      const node = children[index];
-      if (!node || node.type !== 'attributeBlock') continue;
-
-      const target = children[index - 1];
-      if (!config.disableBlockElements && target?.type === 'heading') {
-        assignAttributes(target, node.attributes, config);
-        children.splice(index, 1);
-      } else {
-        children[index] = fallbackParagraph(node);
-      }
-    }
-  });
+function exitAttributes(this: CompileContext, token: Token): undefined {
+  const list = this.data.attributeList;
+  this.data.attributeList = undefined;
+  const node = this.stack[this.stack.length - 1];
+  if (node && node.type === 'attributeInline') {
+    node.attributes = cleanAttributes(list ?? []);
+    node.raw = this.sliceSerialize(token);
+  }
+  this.exit(token);
 }
 
 /** Phrasing content parents whose children may hold inline attribute lists. */
@@ -331,16 +273,6 @@ function handleInlineAttributes(tree: Root, config: Config): void {
 }
 
 /**
- * Create the tree transform that attaches attribute lists to their targets.
- * @param config - Resolved options.
- * @returns Transform.
- */
-const transformAttributes = (config: Config) => (tree: Root) => {
-  handleBlockAttributes(tree, config);
-  handleInlineAttributes(tree, config);
-};
-
-/**
  * Create the `mdast-util-from-markdown` extension that turns attribute list
  * tokens into attributes (`data.hProperties`) of their targets.
  * @param options - Options.
@@ -356,28 +288,20 @@ export function attributeFromMarkdown(
     extend: options?.extend ?? {},
     scope: options?.scope ?? 'extended',
     enableAtxHeaderInline: options?.enableAtxHeaderInline ?? true,
-    disableBlockElements: options?.disableBlockElements ?? false,
   };
 
   return {
     enter: {
-      inlineAttributes: enterAttributes('attributeInline'),
-      blockAttributes: enterAttributes('attributeBlock'),
+      inlineAttributes: enterAttributes,
     },
     exit: {
       inlineAttributeIdValue: exitAttributeIdValue,
       inlineAttributeClassValue: exitAttributeClassValue,
       inlineAttributeName: exitAttributeName,
       inlineAttributeValue: exitAttributeValue,
-      inlineAttributes: exitAttributes('attributeInline'),
-
-      blockAttributeIdValue: exitAttributeIdValue,
-      blockAttributeClassValue: exitAttributeClassValue,
-      blockAttributeName: exitAttributeName,
-      blockAttributeValue: exitAttributeValue,
-      blockAttributes: exitAttributes('attributeBlock'),
+      inlineAttributes: exitAttributes,
     },
-    transforms: [transformAttributes(config)],
+    transforms: [(tree) => handleInlineAttributes(tree, config)],
   };
 }
 

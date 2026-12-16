@@ -17,15 +17,15 @@ test('Heading with several attribute lists', () => {
   expect(received).toBe(expected);
 });
 
-test('Heading with attributes, specification by line break', () => {
+test('Attribute list on the line after a heading', () => {
   const received = stringify('# Heading\n{#foo}', {
     partial: true,
   });
-  const expected = `<section class="level1"><h1 id="foo">Heading</h1></section>`;
+  const expected = `<section class="level1"><h1 id="heading">Heading</h1><p>{#foo}</p></section>`;
   expect(received).toBe(expected);
 });
 
-test('Setext heading with an attribute list on the next line', () => {
+test('Attribute list on the line after a setext heading', () => {
   const received = stringify('Heading\n=======\n{#foo}', {
     partial: true,
   });
@@ -33,21 +33,13 @@ test('Setext heading with an attribute list on the next line', () => {
   expect(received).toBe(expected);
 });
 
-test('Heading with attributes and inline elements, specification by line break', () => {
-  const received = stringify('# Heading *test*\n{#foo}', {
-    partial: true,
-  });
-  const expected = `<section class="level1"><h1 id="foo">Heading <em>test</em></h1></section>`;
-  expect(received).toBe(expected);
-});
-
-test('Heading with attributes in a list, specification by line break', () => {
+test('Attribute list on the line after a heading in a list', () => {
   const received = stringify('- # Heading\n  {#foo}', {
     partial: true,
   });
   const expected = `<ul>
 <li>
-<section class="level1"><h1 id="foo">Heading</h1></section>
+<section class="level1"><h1 id="heading">Heading</h1><p>{#foo}</p></section>
 </li>
 </ul>`;
   expect(received).toBe(expected);
