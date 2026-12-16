@@ -1,4 +1,5 @@
 import type * as hast from 'hast';
+import { toString } from 'hast-util-to-string';
 import type * as mdastType from 'mdast';
 import type { Handler } from 'mdast-util-to-hast';
 import parseAttr from 'md-attr-parser';
@@ -7,6 +8,7 @@ import { refractor } from 'refractor/all';
 import type * as unist from 'unist';
 import { u } from 'unist-builder';
 import { visit } from 'unist-util-visit';
+import { visitParents } from 'unist-util-visit-parents';
 import * as v from 'valibot';
 
 export const CodeOptionsSchema = v.object({
@@ -178,24 +180,50 @@ function processMeta(node: mdastType.Code): void {
 
 /**
  * remark plugin: extract `lang:title`, `title=` meta and `{...}` attributes
- * from fenced code and highlight the code into `hChildren`. The attribute
- * list in the info string is parsed here with `md-attr-parser`, not by the
- * attribute plugin.
+ * from fenced code. The attribute list in the info string is parsed here with
+ * `md-attr-parser`, not by the attribute plugin.
  * @returns Transformer.
  */
 export const mdast = () => (tree: unist.Node) => {
   visit(tree as mdastType.Root, 'code', (node) => {
     extractLangTitle(node);
     processMeta(node);
-
-    // syntax highlight (refractor 4+ returns a `Root`; keep its children)
-    if (node.lang && refractor.registered(node.lang)) {
-      if (!node.data) node.data = {};
-      node.data.hChildren = refractor.highlight(node.value, node.lang)
-        .children as hast.ElementContent[];
-    }
   });
 };
+
+const LANGUAGE_CLASS_PREFIX = 'language-';
+
+const languageFromClassName = ({
+  className,
+}: hast.Properties): string | undefined => {
+  if (!Array.isArray(className)) return undefined;
+  return className
+    .map(String)
+    .find((name) => name.startsWith(LANGUAGE_CLASS_PREFIX))
+    ?.slice(LANGUAGE_CLASS_PREFIX.length);
+};
+
+const isPre = (node: hast.Parents): boolean =>
+  node.type === 'element' && node.tagName === 'pre';
+
+/**
+ * rehype plugin: highlight the text of every `<code>` inside `<pre>` that has
+ * a `language-*` class naming a language known to Prism.
+ * @returns Transformer.
+ */
+const highlight = () => (tree: unist.Node) => {
+  visitParents(tree as hast.Root, 'element', (node, ancestors) => {
+    if (node.tagName !== 'code' || !ancestors.some(isPre)) return;
+
+    const lang = languageFromClassName(node.properties);
+    if (!lang || !refractor.registered(lang)) return;
+
+    node.children = refractor.highlight(toString(node), lang)
+      .children as hast.ElementContent[];
+  });
+};
+
+export { highlight as hast };
 
 /**
  * Build a hast element.
@@ -211,9 +239,9 @@ const element = (
 ): hast.Element => ({ type: 'element', tagName, properties, children });
 
 /**
- * Create the to-hast `code` handler: `<pre><code>` with the language class,
- * attributes and highlighted children, wrapped in `<figure>` with a
- * `<figcaption>` when the code has a title.
+ * Create the to-hast `code` handler: `<pre><code>` with the language class and
+ * attributes, wrapped in `<figure>` with a `<figcaption>` when the code has a
+ * title.
  * @param options - `assignIdToFigcaption` moves the id from `<code>` to
  *   `<figcaption>`.
  * @returns Handler.
@@ -242,7 +270,6 @@ export const handler =
 
     const preProps: hast.Properties = { className: [langClass] };
     const codeProps: hast.Properties = { ...hProps, className };
-    // Use hChildren for syntax highlighting if available, otherwise plain text
     const children = node.data?.hChildren ?? [u('text', value)];
 
     const code = element('code', codeProps, children);

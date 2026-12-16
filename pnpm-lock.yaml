@@ -531,6 +531,9 @@ importers:
       hast-util-select:
         specifier: ^6.0.4
         version: 6.0.4
+      hast-util-to-string:
+        specifier: ^3.0.1
+        version: 3.0.1
       hastscript:
         specifier: ^9.0.1
         version: 9.0.1

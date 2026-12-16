@@ -1,7 +1,11 @@
 import { defaultHandlers, type Handler } from 'mdast-util-to-hast';
 import raw from 'rehype-raw';
 import type { PluggableList } from 'unified';
-import { handler as code, type CodeOptions } from './plugins/code.js';
+import {
+  handler as code,
+  hast as highlightCode,
+  type CodeOptions,
+} from './plugins/code.js';
 import { mdast as doc, type DocumentOptions } from './plugins/document.js';
 import {
   buildFigure,
@@ -116,6 +120,7 @@ export const reviveRehype = (
       // Must run after `rehype-raw`: it reads the expanded figcaption.
       partial(deriveImgAltFromFigcaption, options),
       footnoteTransformer,
+      highlightCode,
       partial(replace, options),
       partial(rewriteExtension, {
         rules: relativeHrefRules(options.rewriteRelativeHrefExtensions),
