@@ -9,6 +9,14 @@ test('Heading with attributes', () => {
   expect(received).toBe(expected);
 });
 
+test('Heading with several attribute lists', () => {
+  const received = stringify('# Heading {.a} {.b}', {
+    partial: true,
+  });
+  const expected = `<section class="level1"><h1 class="b" id="heading-a">Heading {.a}</h1></section>`;
+  expect(received).toBe(expected);
+});
+
 test('Heading with attributes, specification by line break', () => {
   const received = stringify('# Heading\n{#foo}', {
     partial: true,

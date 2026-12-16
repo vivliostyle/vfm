@@ -190,6 +190,15 @@ describe('heading', () => {
     );
   });
 
+  test('attaches only the last of several trailing lists', () => {
+    expect(render('# Title {.a} {.b}')).toBe('<h1 class="b">Title {.a}</h1>');
+    expect(render('# Title {.a}{.b}')).toBe('<h1 class="b">Title {.a}</h1>');
+    expect(render('# Title {#x} {#y}')).toBe('<h1 id="y">Title {#x}</h1>');
+    expect(render('# *Title*{.a} {.b}')).toBe(
+      '<h1 class="b"><em class="a">Title</em></h1>',
+    );
+  });
+
   test('a heading that holds only a list keeps it as text', () => {
     const heading = first(parse('# {.class}'), 'heading');
     expect(heading.data).toBeUndefined();
