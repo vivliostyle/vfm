@@ -24,3 +24,15 @@ test('Heading with attributes and inline elements, specification by line break',
   const expected = `<section class="level1"><h1 id="foo">Heading <em>test</em></h1></section>`;
   expect(received).toBe(expected);
 });
+
+test('Heading with attributes in a list, specification by line break', () => {
+  const received = stringify('- # Heading\n  {#foo}', {
+    partial: true,
+  });
+  const expected = `<ul>
+<li>
+<section class="level1"><h1 id="foo">Heading</h1></section>
+</li>
+</ul>`;
+  expect(received).toBe(expected);
+});
