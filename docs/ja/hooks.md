@@ -82,3 +82,64 @@ const processor = VFM({
 - `hastPlugins`: rehype (Hypertext AST) プラグイン。
 
 戻り値が組み立て済みパイプラインを置き換えます。マイナー リリース間で挙動が安定しているのは、組み込みリストの先頭への追加と末尾への追加だけです。VFM はマイナーまたはパッチ リリースで組み込みプラグインの並べ替え・削除・挿入を行うことがあります。
+
+VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `editPlugins` オプションはありません。代わりに [`plugins`](#plugins) を使ってください。
+
+## Plugins
+
+`plugins` オプションは VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) の機能です。現行バージョン (`packages/vfm`、remark-parse 8) の `editPlugins` を置き換えるもので、利用者のプラグインとハンドラーを組み込みのものと一緒に実行します。以下は [rehype-autolink-headings](https://github.com/rehypejs/rehype-autolink-headings) で見出しにリンクを追加し、`<hr>` にクラスを付ける例です。
+
+```js
+import { VFM } from '@vivliostyle/vfm';
+import rehypeAutolinkHeadings from 'rehype-autolink-headings';
+
+const processor = VFM({
+  plugins: {
+    postHast: [[rehypeAutolinkHeadings, { behavior: 'append' }]],
+    handlers: {
+      thematicBreak:
+        ({ base }) =>
+        (state, node, parent) => {
+          const hr = base(state, node, parent);
+          hr.properties.className = ['scene-break'];
+          return hr;
+        },
+    },
+  },
+});
+```
+
+挿入点は、その時点のツリーの状態で定義します。VFM は組み込みプラグインの構成や順序をどのリリースでも変えることがありますが、この状態は維持します。いずれも省略できます。
+
+| 挿入点 | 型 | ツリーの状態 |
+| --- | --- | --- |
+| `preMdast` | `PluggableList` | パース直後の mdast。VFM の mdast 変換 (セクション、見出しの ID など) より前。 |
+| `postMdast` | `PluggableList` | VFM の変換を終えた mdast。hast への変換の直前。 |
+| `handlers` | `Record<string, ({ base }) => Handler>` | mdast から hast への変換中。 |
+| `preHast` | `PluggableList` | raw HTML を要素へ解決した hast。VFM の hast 変換 (脚注、`replace` など) より前。 |
+| `postHast` | `PluggableList` | VFM の変換を終えた hast。文書 (`<html>`、`<head>`、`<body>`) で包む前。 |
+
+`PluggableList` は [unified](https://github.com/unifiedjs/unified) の型で、プラグイン、`[plugin, options]` のタプル、プリセットの配列です。
+
+- `<head>` を含む文書全体を処理するには、`VFM()` が返すプロセッサーに `.use()` を連結します。`postHast` と文書化の後に実行されます。
+- `preMdast` と `postMdast` の順序は、プラグインの種類によって意味が異なります。
+  - ツリーを変換するプラグインでは、実行順になります。
+  - 構文を拡張するプラグインでは優先度になり、後から登録した側が優先されます。VFM の構文は `preMdast` より優先され、`postMdast` は VFM の構文より優先されます。
+- 挿入点は互いに独立しており、組み込みプラグインからも独立しています。同じプラグインを複数の挿入点に指定できます。VFM が使っているプラグインを指定しても、組み込み側の設定は変わりません。
+
+`handlers` のキーは mdast のノード型 (`paragraph`、`heading` など) です。外側の関数は `base` を受け取り、[mdast-util-to-hast のハンドラー](https://github.com/syntax-tree/mdast-util-to-hast#handler)を返します。
+
+- `base` は、指定しなかった場合に使われるハンドラーです。VFM のハンドラー、なければ mdast-util-to-hast の既定のハンドラーになります。常に呼び出せるので、VFM がどの型を上書きしているかを知る必要はありません。
+- 指定したハンドラーは `base` の代わりに使われます。出力を再利用するなら `base` を呼び出し、自前で組み立てるなら無視してください。
+- `(state, node) => element` のようにカリー化していないハンドラーは `TypeError` になります。
+
+`editPlugins` からの移行方法を表に示します。
+
+| `editPlugins` | 次期バージョン |
+| --- | --- |
+| `mdastPlugins` の先頭に追加 | `plugins.preMdast` |
+| `mdastPlugins` の末尾に追加 | `plugins.postMdast` |
+| `mdastToHastHandlers` の項目を置換 | `plugins.handlers` |
+| `hastPlugins` の先頭に追加 | `plugins.preHast`。raw HTML は要素へ解決済みです。 |
+| `hastPlugins` の末尾に追加 | `plugins.postHast`。文書全体を処理するならプロセッサーの `.use()`。 |
+| 組み込みプラグインの削除、置換、並べ替え | できません。 |

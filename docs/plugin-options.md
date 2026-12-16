@@ -15,7 +15,7 @@ The schema is composed with `v.intersect`, and per-plugin sub-schemas are export
 
 | Schema | Description |
 | --- | --- |
-| `StringifyMarkdownOptionsSchema` | Whole options of `stringify` / `VFM` (includes `editPlugins` and `replace`). |
+| `StringifyMarkdownOptionsSchema` | Whole options of `stringify` / `VFM` (includes `editPlugins` and `replace`). In the next version (`packages-next/vfm`), `plugins` replaces `editPlugins`. Refer to "Plugins" in [hooks.md](./hooks.md#plugins). |
 | `SerializablePluginOptionsSchema` | Plugin options that can be expressed as serializable data. The shared core between programmatic input and YAML frontmatter. |
 | `VFMSettingsSchema` | The `vfm:` field of YAML frontmatter. |
 | `LineBreaksOptionsSchema` | `hardLineBreaks`. |
@@ -27,6 +27,7 @@ The schema is composed with `v.intersect`, and per-plugin sub-schemas are export
 | `FigcaptionInlineOptionsSchema` | `parseFigcaptionAsInline`. |
 | `FootnoteOptionsSchema` / `FootnoteModeSchema` / `YamlFootnoteOptionsSchema` | `footnote`. The `Yaml` variant restricts customizer fields to YAML-safe values. |
 | `ReplaceOptionsSchema` / `ReplaceRuleSchema` | `replace` hook rules. |
+| `PluginsOptionsSchema` / `UserPluginsSchema` | `plugins`. Only in the next version (`packages-next/vfm`). |
 | `RewriteRelativeHrefExtensionsOptionsSchema` | `rewriteRelativeHrefExtensions`. |
 | `TableOptionsSchema` / `TableCellPresetSchema` / `YamlTableOptionsSchema` | `table`. The `Yaml` variant accepts only the string presets. |
 

@@ -538,18 +538,15 @@ The table lists what the next version removes.
 | `FormatOptionsSchema` / `FormatOptions` | Export | Removed. |
 | `RehypeFormatPlugin` | Slot type of `editPlugins` | Removed, with the slot at the end of `hastPlugins`. |
 
-To format the HTML inside the processor in the next version, append a formatter such as [rehype-format](https://github.com/rehypejs/rehype-format) with `editPlugins`.
+To format the HTML inside the processor in the next version, chain a formatter such as [rehype-format](https://github.com/rehypejs/rehype-format) to the processor. `plugins.postHast` (see [Plugins](./hooks.md#plugins)) runs before the content is wrapped in a document, so it cannot format `<head>`.
 
 ```js
 import rehypeFormat from 'rehype-format';
-import { stringify } from '@vivliostyle/vfm';
+import { readMetadata, VFM } from '@vivliostyle/vfm';
 
-const html = stringify(markdown, {
-  editPlugins: (plugins) => ({
-    ...plugins,
-    hastPlugins: [...plugins.hastPlugins, rehypeFormat],
-  }),
-});
+const html = String(
+  VFM({}, readMetadata(markdown)).use(rehypeFormat).processSync(markdown),
+);
 ```
 
 ## Image

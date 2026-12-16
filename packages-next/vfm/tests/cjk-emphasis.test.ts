@@ -1,5 +1,4 @@
-import { expect, test } from 'vitest';
-import { VFM, type RemarkCjkFriendlyPlugin } from '../src/index.js';
+import { test } from 'vitest';
 import { buildHtmlTestingCode, buildProcessorTestingCode } from './utils.js';
 
 // CJK friendly emphasis (#318, #193). CommonMark's flanking rules refuse a
@@ -112,21 +111,3 @@ test(
     `<p>それは、 <strong>「強調」</strong> である。</p>`,
   ),
 );
-
-test('editPlugins can drop the CJK friendly slots to get plain CommonMark', () => {
-  let slot: RemarkCjkFriendlyPlugin | undefined;
-  const html = String(
-    VFM({
-      partial: true,
-      editPlugins: (plugins) => {
-        // remark-gfm, remark-cjk-friendly, remark-cjk-friendly-gfm-strikethrough
-        const [gfm, cjkFriendly, , ...rest] = plugins.mdastPlugins;
-        slot = cjkFriendly;
-        return { ...plugins, mdastPlugins: [gfm, ...rest] };
-      },
-    }).processSync(`を **構文木（AST）**に変換、~~（削除）~~です`),
-  );
-
-  expect(slot).toBeDefined();
-  expect(html).toBe(`<p>を **構文木（AST）**に変換、~~（削除）~~です</p>`);
-});

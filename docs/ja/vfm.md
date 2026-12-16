@@ -531,18 +531,15 @@ Text *em*
 | `FormatOptionsSchema` / `FormatOptions` | エクスポート | 削除しました。 |
 | `RehypeFormatPlugin` | `editPlugins` のスロット型 | `hastPlugins` 末尾のスロットとともに削除しました。 |
 
-次期バージョンでプロセッサーの中で HTML を整形するには、`editPlugins` で [rehype-format](https://github.com/rehypejs/rehype-format) などの整形プラグインを末尾に追加します。
+次期バージョンでプロセッサーの中で HTML を整形するには、[rehype-format](https://github.com/rehypejs/rehype-format) などの整形プラグインをプロセッサーに連結します。`plugins.postHast` ([Plugins](./hooks.md#plugins) を参照) は文書化の前に実行されるため、`<head>` を整形できません。
 
 ```js
 import rehypeFormat from 'rehype-format';
-import { stringify } from '@vivliostyle/vfm';
+import { readMetadata, VFM } from '@vivliostyle/vfm';
 
-const html = stringify(markdown, {
-  editPlugins: (plugins) => ({
-    ...plugins,
-    hastPlugins: [...plugins.hastPlugins, rehypeFormat],
-  }),
-});
+const html = String(
+  VFM({}, readMetadata(markdown)).use(rehypeFormat).processSync(markdown),
+);
 ```
 
 ## 画像 (Image)
