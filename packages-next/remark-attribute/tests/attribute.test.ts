@@ -217,11 +217,17 @@ describe('heading', () => {
 });
 
 describe('block', () => {
-  test('attaches a list on the next line to a heading', () => {
+  test('attaches a list on the next line to an ATX heading', () => {
     expect(render('# Title\n{.class}')).toBe('<h1 class="class">Title</h1>');
     expect(render('# Title\n{#myid}')).toBe('<h1 id="myid">Title</h1>');
+  });
+
+  test('does not attach to a setext heading', () => {
     expect(render('Title\n=====\n{data-id="title"}')).toBe(
-      '<h1 data-id="title">Title</h1>',
+      '<h1>Title</h1>\n<p>{data-id="title"}</p>',
+    );
+    expect(render('Title\n-----\n{.class}')).toBe(
+      '<h2>Title</h2>\n<p>{.class}</p>',
     );
   });
 

@@ -6,8 +6,8 @@
  * - `text` at `{`: an inline attribute list (`inlineAttributes`). Where it
  *   attaches (the preceding inline node, or the heading it ends) is decided
  *   by the `mdast-util-from-markdown` extension.
- * - `flow` at `{`: an attribute list alone on the line right after a heading
- *   (`blockAttributes`), which attaches to that heading.
+ * - `flow` at `{`: an attribute list alone on the line right after an ATX
+ *   heading (`blockAttributes`), which attaches to that heading.
  *
  * Both forms must fit on one line. An attribute list that does not parse is
  * left to the other constructs, so plain `{` text is unaffected.
@@ -102,14 +102,13 @@ const attributeText: Construct = {
   },
 };
 
-const isOnLineAfterHeading = (events: Event[]): boolean => {
+const isOnLineAfterAtxHeading = (events: Event[]): boolean => {
   const isIndented = events.at(-1)?.[1].type === tokenTypes.linePrefix;
   const lineEndingExit = events.at(isIndented ? -3 : -1);
   const blockExit = events.at(isIndented ? -5 : -3);
   return (
     lineEndingExit?.[1].type === tokenTypes.lineEnding &&
-    (blockExit?.[1].type === tokenTypes.atxHeading ||
-      blockExit?.[1].type === tokenTypes.setextHeading)
+    blockExit?.[1].type === tokenTypes.atxHeading
   );
 };
 
@@ -133,13 +132,13 @@ const attributeFlow: Construct = {
     );
 
     /**
-     * At `{`. A list anywhere but on the line right after a heading is left to
-     * the other constructs, so `text\n{.class}` stays one paragraph.
+     * At `{`. A list anywhere but on the line right after an ATX heading is
+     * left to the other constructs, so `text\n{.class}` stays one paragraph.
      * @param code - Character code (`{`).
      * @returns Next state.
      */
     const start: State = (code) =>
-      isOnLineAfterHeading(this.events) ? list(code) : nok(code);
+      isOnLineAfterAtxHeading(this.events) ? list(code) : nok(code);
 
     return start;
   },

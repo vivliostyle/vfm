@@ -25,6 +25,14 @@ test('Heading with attributes, specification by line break', () => {
   expect(received).toBe(expected);
 });
 
+test('Setext heading with an attribute list on the next line', () => {
+  const received = stringify('Heading\n=======\n{#foo}', {
+    partial: true,
+  });
+  const expected = `<section class="level1"><h1 id="heading">Heading</h1><p>{#foo}</p></section>`;
+  expect(received).toBe(expected);
+});
+
 test('Heading with attributes and inline elements, specification by line break', () => {
   const received = stringify('# Heading *test*\n{#foo}', {
     partial: true,
