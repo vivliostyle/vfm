@@ -30,6 +30,8 @@ An attribute list is `{` … `}` on one line with any of:
 - `.class` (several may be given; they are joined)
 - `key`, `key=value`, `key="value"`, `key='value'`
 
+When a name other than `class` is given more than once, the first value is kept, as an HTML parser does with a repeated attribute. `#id` and `id=` are the same name.
+
 Where it is written decides what it applies to:
 
 - **Inline**: right after `**strong**`, `*emphasis*`, `` `code` ``, `~~delete~~`, `[link](url)`, `![image](url)`, a link / image reference or a footnote reference, with no space in between. The attributes go to that node.

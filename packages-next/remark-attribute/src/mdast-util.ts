@@ -129,7 +129,8 @@ function exitAttributeValue(this: CompileContext, token: Token): undefined {
 }
 
 /**
- * Turn the recorded attribute pairs into a map, joining classes with a space.
+ * Turn the recorded attribute pairs into a map, joining classes with a space
+ * and keeping the first value of any other repeated name.
  * @param list - Attribute pairs in source order.
  * @returns Attribute map.
  */
@@ -137,7 +138,7 @@ const cleanAttributes = (list: Array<[string, string]>) =>
   list.reduce<Record<string, string>>((cleaned, [key, value]) => {
     if (key === 'class' && cleaned.class) {
       cleaned.class += ' ' + value;
-    } else {
+    } else if (!Object.hasOwn(cleaned, key)) {
       cleaned[key] = value;
     }
     return cleaned;
