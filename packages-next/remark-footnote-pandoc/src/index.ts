@@ -33,6 +33,7 @@
  * the latest as of 2026-03), though closer to the latter.
  */
 
+import { expandRaw } from '@vivliostyle/vfm-internal-utils-next';
 import type * as hast from 'hast';
 import { h } from 'hastscript';
 import type { FootnoteDefinition } from 'mdast';
@@ -115,7 +116,7 @@ const reference = (
   if (refIndex === 0) {
     collected.order.push(key);
     refIndex = collected.order.length;
-    collected.bodies.set(key, body());
+    collected.bodies.set(key, expandRaw(body()));
   }
   const count = (collected.counts.get(key) ?? 0) + 1;
   collected.counts.set(key, count);

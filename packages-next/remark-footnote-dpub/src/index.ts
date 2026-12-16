@@ -11,6 +11,7 @@
 import {
   buildElement,
   type ElementFactory as FootnoteFactory,
+  expandRaw,
   HastPropertiesSchema,
 } from '@vivliostyle/vfm-internal-utils-next';
 import type * as hast from 'hast';
@@ -186,8 +187,10 @@ const createDpubFootnoteReferenceHandler =
 
     const bodyChildren: DpubBodyChildren = [
       backlink,
-      ...state.all(
-        def.children[0]?.type === 'paragraph' ? def.children[0] : def,
+      ...expandRaw(
+        state.all(
+          def.children[0]?.type === 'paragraph' ? def.children[0] : def,
+        ),
       ),
     ];
 
@@ -255,7 +258,10 @@ const createDpubInlineFootnoteHandler =
       h('sup', {}, u('text', `${refIndex}`)),
     ) as DpubBacklink;
 
-    const bodyChildren: DpubBodyChildren = [backlink, ...state.all(node)];
+    const bodyChildren: DpubBodyChildren = [
+      backlink,
+      ...expandRaw(state.all(node)),
+    ];
 
     inlinePending.set(
       callId,

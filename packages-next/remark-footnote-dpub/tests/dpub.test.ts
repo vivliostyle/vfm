@@ -245,6 +245,41 @@ Ccc aaa[^a].
   expect(received).toBe(expected);
 });
 
+test('raw HTML in a reference footnote', () => {
+  const md = `Text[^1].
+
+[^1]: Press <kbd>K</kbd>`;
+  const received = stringify(md);
+  const expected = `
+<p>Text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
+<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Press <kbd>K</kbd></aside>
+`;
+  expect(received).toBe(expected);
+});
+
+test('raw HTML in an inline footnote', () => {
+  const md = `Text^[Press <kbd>K</kbd>].`;
+  const received = stringify(md);
+  const expected = `
+<p>Text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
+<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Press <kbd>K</kbd></aside>
+`;
+  expect(received).toBe(expected);
+});
+
+test('unclosed raw HTML ends with the footnote content', () => {
+  const md = `First^[<b>one].
+
+Second`;
+  const received = stringify(md);
+  const expected = `
+<p>First<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
+<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a><b>one</b></aside>
+<p>Second</p>
+`;
+  expect(received).toBe(expected);
+});
+
 // Regression test for https://github.com/vivliostyle/vfm/issues/129
 // Footnote references placed inside table cells must resolve to the
 // matching footnote body in definition order.

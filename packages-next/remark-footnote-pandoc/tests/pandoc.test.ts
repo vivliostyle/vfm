@@ -123,6 +123,49 @@ Ccc aaa[^a].
   expect(received).toBe(expected);
 });
 
+test('raw HTML in a reference footnote', () => {
+  const md = `Text[^1].
+
+[^1]: Press <kbd>K</kbd>`;
+  const received = stringify(md);
+  const expected = `
+<p>Text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
+<section class="footnotes" role="doc-endnotes">
+  <hr>
+  <ol>
+    <li id="fn1" role="doc-endnote">Press <kbd>K</kbd><a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></li>
+  </ol>
+</section>
+`;
+  expect(received).toBe(expected);
+});
+
+test('raw HTML in an inline footnote', () => {
+  const md = `Text^[Press <kbd>K</kbd>].`;
+  const received = stringify(md);
+  const expected = `
+<p>Text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
+<section class="footnotes" role="doc-endnotes">
+  <hr>
+  <ol>
+    <li id="fn1" role="doc-endnote">Press <kbd>K</kbd><a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></li>
+  </ol>
+</section>
+`;
+  expect(received).toBe(expected);
+});
+
+test('unclosed raw HTML ends with the footnote content', () => {
+  const md = `First^[<b>one] and second^[two].`;
+  const received = stringify(md);
+  expect(received).toContain(
+    '<li id="fn1" role="doc-endnote"><b>one</b><a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></li>',
+  );
+  expect(received).toContain(
+    '<li id="fn2" role="doc-endnote">two<a href="#fnref2" class="footnote-back" role="doc-backlink">↩</a></li>',
+  );
+});
+
 // Regression test for https://github.com/vivliostyle/vfm/issues/129
 // Footnote references placed inside table cells must resolve to the
 // matching footnote body in definition order.
