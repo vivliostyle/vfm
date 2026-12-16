@@ -1,6 +1,6 @@
 import { defaultHandlers, type Handler } from 'mdast-util-to-hast';
 import raw from 'rehype-raw';
-import type { Pluggable } from 'unified';
+import type { PluggableList } from 'unified';
 import { handler as code, type CodeOptions } from './plugins/code.js';
 import { mdast as doc, type DocumentOptions } from './plugins/document.js';
 import {
@@ -20,6 +20,11 @@ import {
   handlerInlineMath as inlineMath,
   type MathOptions,
 } from './plugins/math.js';
+import {
+  isolatePlugins,
+  resolveHandlers,
+  type PluginsOptions,
+} from './plugins/plugins.js';
 import { replace, type ReplaceOptions } from './plugins/replace.js';
 import {
   rewriteExtension,
@@ -32,7 +37,7 @@ import {
 import { withTableCellTransform } from '@vivliostyle/mdast-to-hast-table-cell-next';
 import { resolveTableCellHook, type TableOptions } from './plugins/table.js';
 import { handler as ruby } from '@vivliostyle/remark-ruby-next';
-import { brand, partial } from './utils.js';
+import { partial } from './utils.js';
 
 export type ReviveRehypeOptions = FigureOptions &
   FigcaptionInlineOptions &
@@ -42,42 +47,8 @@ export type ReviveRehypeOptions = FigureOptions &
   DocumentOptions &
   MathOptions &
   RewriteRelativeHrefExtensionsOptions &
-  TableOptions;
-
-declare const rehypeRawPluginBrand: unique symbol;
-export type RehypeRawPlugin = Pluggable & {
-  [rehypeRawPluginBrand]: unknown;
-};
-
-declare const rehypeDeriveImgAltFromFigcaptionPluginBrand: unique symbol;
-export type RehypeDeriveImgAltFromFigcaptionPlugin = Pluggable & {
-  [rehypeDeriveImgAltFromFigcaptionPluginBrand]: unknown;
-};
-
-declare const rehypeFootnotePluginBrand: unique symbol;
-export type RehypeFootnotePlugin = Pluggable & {
-  [rehypeFootnotePluginBrand]: unknown;
-};
-
-declare const rehypeReplacePluginBrand: unique symbol;
-export type RehypeReplacePlugin = Pluggable & {
-  [rehypeReplacePluginBrand]: unknown;
-};
-
-declare const rehypeDocumentPluginBrand: unique symbol;
-export type RehypeDocumentPlugin = Pluggable & {
-  [rehypeDocumentPluginBrand]: unknown;
-};
-
-declare const rehypeMathPluginBrand: unique symbol;
-export type RehypeMathPlugin = Pluggable & {
-  [rehypeMathPluginBrand]: unknown;
-};
-
-declare const rehypeRewriteRelativeHrefExtensionsPluginBrand: unique symbol;
-export type RehypeRewriteRelativeHrefExtensionsPlugin = Pluggable & {
-  [rehypeRewriteRelativeHrefExtensionsPluginBrand]: unknown;
-};
+  TableOptions &
+  PluginsOptions;
 
 /**
  * Only `<a>` and `<area>` unconditionally create hyperlinks when they have an
@@ -104,45 +75,55 @@ const relativeHrefRules = (
 
 /**
  * Create Hypertext AST handlers and transformers.
+ *
+ * `preHast` and `postHast` are defined by the state of the tree. When a
+ * built-in plugin is added or moved, keep these guarantees:
+ *
+ * - `preHast`: raw HTML is resolved to elements, no hast transform of VFM ran.
+ * - `postHast`: every transform of the content ran, the tree is not wrapped in
+ *   a document yet.
  * @param options - Options for rehype transformers.
  * @returns Handlers and transformers.
  */
-export const reviveRehype = (options: ReviveRehypeOptions) => {
+export const reviveRehype = (
+  options: ReviveRehypeOptions,
+): { handlers: Record<string, Handler>; hastPlugins: PluggableList } => {
   const {
     toHastHandlers: footnoteHandlers,
     hastTransformer: footnoteTransformer,
   } = createFootnotePlugin(options);
   return {
-    mdastToHastHandlers: {
-      displayMath: displayMath(options),
-      inlineMath: inlineMath(options),
-      ruby,
-      code: code(options),
-      paragraph: ((state, node) =>
-        buildDisplayMath(node, options) ??
-        buildFigure(state, node, options) ??
-        defaultHandlers.paragraph(state, node)) as Handler,
-      table: withTableCellTransform(resolveTableCellHook(options.table?.cell))(
-        defaultHandlers.table,
-      ),
-      ...footnoteHandlers,
-    } as const,
+    handlers: resolveHandlers(
+      {
+        displayMath: displayMath(options),
+        inlineMath: inlineMath(options),
+        ruby,
+        code: code(options),
+        paragraph: (state, node) =>
+          buildDisplayMath(node, options) ??
+          buildFigure(state, node, options) ??
+          defaultHandlers.paragraph(state, node),
+        table: withTableCellTransform(
+          resolveTableCellHook(options.table?.cell),
+        )(defaultHandlers.table),
+        ...footnoteHandlers,
+      },
+      options.plugins?.handlers,
+    ),
     hastPlugins: [
-      brand<RehypeRawPlugin>(raw),
+      raw,
+      ...isolatePlugins(options.plugins?.preHast),
       // Must run after `rehype-raw`: it reads the expanded figcaption.
-      brand<RehypeDeriveImgAltFromFigcaptionPlugin>(
-        partial(deriveImgAltFromFigcaption, options),
-      ),
-      brand<RehypeFootnotePlugin>(footnoteTransformer),
-      brand<RehypeReplacePlugin>(partial(replace, options)),
-      brand<RehypeRewriteRelativeHrefExtensionsPlugin>(
-        partial(rewriteExtension, {
-          rules: relativeHrefRules(options.rewriteRelativeHrefExtensions),
-        }),
-      ),
-      brand<RehypeDocumentPlugin>(partial(doc, options)),
+      partial(deriveImgAltFromFigcaption, options),
+      footnoteTransformer,
+      partial(replace, options),
+      partial(rewriteExtension, {
+        rules: relativeHrefRules(options.rewriteRelativeHrefExtensions),
+      }),
+      ...isolatePlugins(options.plugins?.postHast),
+      partial(doc, options),
       // Must be run after `rehype-document` to write to `<head>`
-      brand<RehypeMathPlugin>(partial(math, options)),
-    ] as const,
+      partial(math, options),
+    ],
   };
 };

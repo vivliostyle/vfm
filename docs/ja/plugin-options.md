@@ -15,7 +15,7 @@ const options = v.parse(StringifyMarkdownOptionsSchema, userInput);
 
 | スキーマ | 説明 |
 | --- | --- |
-| `StringifyMarkdownOptionsSchema` | `stringify` / `VFM` のオプション全体 (`editPlugins` と `replace` を含む)。 |
+| `StringifyMarkdownOptionsSchema` | `stringify` / `VFM` のオプション全体 (`editPlugins` と `replace` を含む)。次期バージョン (`packages-next/vfm`) では `editPlugins` を `plugins` に置き換え。[hooks.md](./hooks.md#plugins) の「Plugins」を参照。 |
 | `SerializablePluginOptionsSchema` | シリアライズ可能なデータとして表現できるプラグインオプション。プログラムからの入力と YAML フロントマターの共通コア。 |
 | `VFMSettingsSchema` | YAML フロントマターの `vfm:` フィールド。 |
 | `LineBreaksOptionsSchema` | `hardLineBreaks`。 |
@@ -27,6 +27,7 @@ const options = v.parse(StringifyMarkdownOptionsSchema, userInput);
 | `FigcaptionInlineOptionsSchema` | `parseFigcaptionAsInline`。 |
 | `FootnoteOptionsSchema` / `FootnoteModeSchema` / `YamlFootnoteOptionsSchema` | `footnote`。`Yaml` 版はカスタマイズ用フィールドを YAML で表現できる値に制限する。 |
 | `ReplaceOptionsSchema` / `ReplaceRuleSchema` | `replace` フックのルール。 |
+| `PluginsOptionsSchema` / `UserPluginsSchema` | `plugins`。次期バージョン (`packages-next/vfm`) のみ。 |
 | `RewriteRelativeHrefExtensionsOptionsSchema` | `rewriteRelativeHrefExtensions`。 |
 | `TableOptionsSchema` / `TableCellPresetSchema` / `YamlTableOptionsSchema` | `table`。`Yaml` 版は文字列プリセットのみ受け付ける。 |
 

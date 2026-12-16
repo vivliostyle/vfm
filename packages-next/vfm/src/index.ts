@@ -1,10 +1,11 @@
 import rehypeStringify from 'rehype-stringify';
 import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
-import { unified, type Pluggable, type Processor } from 'unified';
+import { unified, type Processor } from 'unified';
 import * as v from 'valibot';
 import { SerializablePluginOptionsSchema } from './plugins/options.js';
 import { type Metadata, readMetadata } from './plugins/metadata.js';
+import { PluginsOptionsSchema } from './plugins/plugins.js';
 import { ReplaceOptionsSchema, type ReplaceRule } from './plugins/replace.js';
 import { reviveParse as markdown } from './revive-parse.js';
 import { reviveRehype as html } from './revive-rehype.js';
@@ -77,34 +78,16 @@ export {
   type YamlTableOptions,
 } from './plugins/table.js';
 export {
+  PluginsOptionsSchema,
+  UserPluginsSchema,
+  type HandlerFactory,
+  type PluginsOptions,
+  type UserPlugins,
+} from './plugins/plugins.js';
+export {
   SerializablePluginOptionsSchema,
   type SerializablePluginOptions,
 } from './plugins/options.js';
-
-// Re-export plugin brand types for downstream consumers that wish to refer to
-// individual pipeline slots by their nominal identity.
-export type {
-  RemarkGfmPlugin,
-  RemarkCjkFriendlyPlugin,
-  RemarkCjkFriendlyGfmStrikethroughPlugin,
-  RemarkLineBreaksPlugin,
-  RemarkMathPlugin,
-  RemarkRubyPlugin,
-  RemarkFootnotesPlugin,
-  RemarkAttrPlugin,
-  RemarkSlugPlugin,
-  RemarkSectionPlugin,
-  RemarkCodePlugin,
-  RemarkFrontmatterPlugin,
-} from './revive-parse.js';
-export type {
-  RehypeRawPlugin,
-  RehypeFootnotePlugin,
-  RehypeReplacePlugin,
-  RehypeDocumentPlugin,
-  RehypeMathPlugin,
-  RehypeRewriteRelativeHrefExtensionsPlugin,
-} from './revive-rehype.js';
 
 // The raw intersect schema. Kept internal so its inferred TS type does not
 // leak `.pnpm/...` paths through pnpm-isolated downstream installs. The
@@ -131,20 +114,10 @@ const _stringifyMarkdownOptionsSchema = v.intersect([
         v.description('Document language (ignored in partial mode).'),
       ),
     ),
-    editPlugins: v.optional(
-      v.pipe(
-        v.function() as v.GenericSchema<EditPlugins>,
-        v.metadata({
-          typeString: '(plugins: BuiltinPlugins) => EditedPlugins',
-        }),
-        v.description(
-          'Edit the plugin lists assembled by VFM before they are used. Only head-prepend and tail-append to the built-in lists are behaviorally stable across minor releases.',
-        ),
-      ),
-    ),
   }),
   SerializablePluginOptionsSchema,
   ReplaceOptionsSchema,
+  PluginsOptionsSchema,
 ]);
 
 /**
@@ -212,38 +185,6 @@ const checkMetadata = (
 };
 
 /**
- * Plugin lists VFM hands to {@link EditPlugins} so callers can splice
- * their own plugins around the built-in ones.
- *
- * The branded slot types (e.g. {@link RehypeReplacePlugin}) are
- * self-documentation: they let `editPlugins` code refer to a built-in
- * plugin by a stable nominal name at the moment of writing. They do
- * not constitute a SemVer stability contract over the slot inventory
- * or order. VFM may reorder, remove, or insert built-in slots in any
- * minor or patch release without treating it as a breaking change.
- */
-export type BuiltinPlugins = ReturnType<typeof markdown> &
-  ReturnType<typeof html>;
-
-/**
- * Looser variant of {@link BuiltinPlugins} returned by {@link EditPlugins}.
- * Consumers receive the strictly typed `BuiltinPlugins` as input (the
- * branded slot types let callers identify each built-in by name), but
- * are free to splice, drop, or extend the plugin lists, so the return
- * shape widens to ordinary pluggable lists.
- */
-export type EditedPlugins = {
-  mdastPlugins: ReadonlyArray<Pluggable>;
-  mdastToHastHandlers: Record<
-    string,
-    BuiltinPlugins['mdastToHastHandlers'][keyof BuiltinPlugins['mdastToHastHandlers']]
-  >;
-  hastPlugins: ReadonlyArray<Pluggable>;
-};
-
-export type EditPlugins = (plugins: BuiltinPlugins) => EditedPlugins;
-
-/**
  * Create Unified processor for Markdown AST and Hypertext AST.
  * @param options - Options.
  * @returns Unified processor.
@@ -264,7 +205,7 @@ export function VFM(
     footnote,
     rewriteRelativeHrefExtensions,
     table,
-    editPlugins = (plugins) => plugins,
+    plugins,
   }: StringifyMarkdownOptions = {},
   metadata: Metadata = {},
 ): Processor {
@@ -305,34 +246,27 @@ export function VFM(
     }
   }
 
-  const { mdastPlugins, mdastToHastHandlers, hastPlugins } = editPlugins({
-    ...markdown({
-      hardLineBreaks,
-      math,
-      mathRenderer,
-      parseFigcaptionAsInline,
-    }),
-    ...html({
-      imgFigcaptionOrder,
-      assignIdToFigcaption,
-      parseFigcaptionAsInline,
-      footnote,
-      replace,
-      partial,
-      metadata,
-      math,
-      mathRenderer,
-      rewriteRelativeHrefExtensions,
-      table,
-    }),
+  const mdastPlugins = markdown({
+    hardLineBreaks,
+    math,
+    mathRenderer,
+    parseFigcaptionAsInline,
+    plugins,
   });
-
-  // `undefined` entries in toHastHandlers signal "use mdast-util-to-hast's
-  // default handler"; strip them so remark-rehype's Object.assign-style merge
-  // does not overwrite the defaults with undefined.
-  const activeHandlers = Object.fromEntries(
-    Object.entries(mdastToHastHandlers).filter(([, v]) => v !== undefined),
-  );
+  const { handlers, hastPlugins } = html({
+    imgFigcaptionOrder,
+    assignIdToFigcaption,
+    parseFigcaptionAsInline,
+    footnote,
+    replace,
+    partial,
+    metadata,
+    math,
+    mathRenderer,
+    rewriteRelativeHrefExtensions,
+    table,
+    plugins,
+  });
 
   return unified().use([
     remarkParse,
@@ -342,7 +276,7 @@ export function VFM(
       remarkRehype,
       {
         allowDangerousHtml: true,
-        handlers: activeHandlers,
+        handlers,
       },
     ],
     ...hastPlugins,

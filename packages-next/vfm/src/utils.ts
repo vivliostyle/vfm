@@ -1,5 +1,5 @@
 import initDebug from 'debug';
-import type { Plugin, Pluggable } from 'unified';
+import type { Plugin } from 'unified';
 import type { Node } from 'unist';
 import { inspect as unistInspect } from 'unist-util-inspect';
 
@@ -55,10 +55,3 @@ export function partial<
     return fn.call(this, ...presetArgs, ...laterArgs);
   };
 }
-
-/**
- * Attach a brand to a value so it satisfies a branded `Pluggable` subtype.
- * Centralizes the only unsafe cast required to bridge plain unified-agnostic
- * plugin functions and the branded slot types used by `editPlugins`.
- */
-export const brand = <B>(p: unknown): Pluggable & B => p as Pluggable & B;
