@@ -334,7 +334,10 @@ describe('schema', () => {
       handlers: {
         emphasis: ({ base }) => base,
       },
-      postHast: [{ plugins: [append('!')] }],
+      preHast: [{ settings: {} }],
+      postHast: [
+        { plugins: [append('!'), [append('?')], { plugins: [append('.')] }] },
+      ],
     };
     expect(v.parse(StringifyMarkdownOptionsSchema, { plugins })).toEqual({
       plugins,
@@ -345,6 +348,11 @@ describe('schema', () => {
     { preMdast: append('!') },
     { postHast: ['rehype-format'] },
     { handlers: { emphasis: 'em' } },
+    { postHast: [{ plugins: 42 }] },
+    { postHast: [{ plugins: ['rehype-format'] }] },
+    { postHast: [{ plugins: [{ plugins: [[42]] }] }] },
+    { postHast: [{ settings: 42 }] },
+    { postHast: [{}] },
   ])('rejects %o', (plugins) => {
     expect(v.is(StringifyMarkdownOptionsSchema, { plugins })).toBe(false);
   });

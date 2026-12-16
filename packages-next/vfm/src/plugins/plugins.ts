@@ -36,6 +36,27 @@ export interface UserPlugins {
 }
 
 /**
+ * Whether a value has the shape of a unified `Preset`. As in unified, a preset
+ * needs `plugins` or `settings`, and the plugins are checked recursively.
+ * @param value - Value to test.
+ * @returns `true` for a `Preset`.
+ */
+const isPreset = (value: unknown): boolean => {
+  if (typeof value !== 'object' || value === null) return false;
+  if (!('plugins' in value) && !('settings' in value)) return false;
+  const { plugins, settings } = value as {
+    plugins?: unknown;
+    settings?: unknown;
+  };
+  return (
+    (plugins === undefined ||
+      (Array.isArray(plugins) && plugins.every(isPluggable))) &&
+    (settings === undefined ||
+      (typeof settings === 'object' && settings !== null))
+  );
+};
+
+/**
  * Whether a value has the shape of a unified `Pluggable`: a plugin, a tuple of
  * a plugin and its parameters, or a preset.
  * @param value - Value to test.
@@ -44,8 +65,7 @@ export interface UserPlugins {
 const isPluggable = (value: unknown): boolean =>
   Array.isArray(value)
     ? typeof value[0] === 'function'
-    : typeof value === 'function' ||
-      (typeof value === 'object' && value !== null);
+    : typeof value === 'function' || isPreset(value);
 
 /**
  * Create the schema of one insertion point.
