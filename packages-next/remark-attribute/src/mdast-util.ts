@@ -178,22 +178,6 @@ const exitAttributes = (type: 'attributeInline' | 'attributeBlock') =>
     this.exit(token);
   };
 
-/** Blocks a block attribute list may attach to. */
-const isBlockTarget = (node: RootContent): boolean =>
-  node.type === 'heading' || node.type === 'code';
-
-/**
- * Whether `attribute` starts on the line right after `target` ends. Block
- * attributes only attach to the block they directly follow.
- * @param target - Candidate target.
- * @param attribute - Attribute block.
- * @returns `true` when adjacent.
- */
-const isAdjacent = (target: RootContent, attribute: AttributeBlock): boolean =>
-  target.position !== undefined &&
-  attribute.position !== undefined &&
-  attribute.position.start.line === target.position.end.line + 1;
-
 /**
  * Turn an unattached attribute block back into a paragraph with its source
  * text.
@@ -207,31 +191,30 @@ const fallbackParagraph = (node: AttributeBlock): RootContent => ({
 });
 
 /**
- * Attach block attribute lists to the heading or fenced code they directly
- * follow; others (and all of them when `disableBlockElements` is set) become
- * paragraphs again.
+ * Attach block attribute lists to the heading they directly follow, at any
+ * depth of the tree; all of them become paragraphs again when
+ * `disableBlockElements` is set.
  * @param tree - Root.
  * @param config - Resolved options.
  */
 function handleBlockAttributes(tree: Root, config: Config): void {
-  for (let index = tree.children.length - 1; index >= 0; index--) {
-    const node = tree.children[index];
-    if (!node || node.type !== 'attributeBlock') {
-      continue;
+  visitParents(tree, (parent) => {
+    if (!('children' in parent)) return;
+    const children = parent.children as RootContent[];
+
+    for (let index = children.length - 1; index >= 0; index--) {
+      const node = children[index];
+      if (!node || node.type !== 'attributeBlock') continue;
+
+      const target = children[index - 1];
+      if (!config.disableBlockElements && target?.type === 'heading') {
+        assignAttributes(target, node.attributes, config);
+        children.splice(index, 1);
+      } else {
+        children[index] = fallbackParagraph(node);
+      }
     }
-    const target = index > 0 ? tree.children[index - 1] : undefined;
-    if (
-      !config.disableBlockElements &&
-      target &&
-      isBlockTarget(target) &&
-      isAdjacent(target, node)
-    ) {
-      assignAttributes(target, node.attributes, config);
-      tree.children.splice(index, 1);
-    } else {
-      tree.children[index] = fallbackParagraph(node);
-    }
-  }
+  });
 }
 
 /** Phrasing content parents whose children may hold inline attribute lists. */

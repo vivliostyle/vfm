@@ -111,6 +111,28 @@ test(
 );
 
 test(
+  'attribute list on the line after code is text',
+  buildProcessorTestingCode(
+    stripIndent`
+    \`\`\`js {data-foo="bar"}
+    'Hello code'
+    \`\`\`
+    {.c}
+    `,
+    stripIndent`
+    root[2]
+    ├─0 code "'Hello code'"
+    │     lang: "js"
+    │     meta: "{data-foo=\\"bar\\"}"
+    └─1 paragraph[1]
+        └─0 text "{.c}"
+    `,
+    `<pre class="language-js"><code data-foo="bar" class="language-js"><span class="token string">'Hello code'</span></code></pre>
+<p>{.c}</p>`,
+  ),
+);
+
+test(
   'code with title metadata and id attribute',
   buildProcessorTestingCode(
     stripIndent`

@@ -6,8 +6,8 @@
  * - `text` at `{`: an inline attribute list (`inlineAttributes`). Where it
  *   attaches (the preceding inline node, or the heading it ends) is decided
  *   by the `mdast-util-from-markdown` extension.
- * - `flow` at `{`: an attribute list alone on its line (`blockAttributes`),
- *   which attaches to the preceding block.
+ * - `flow` at `{`: an attribute list alone on the line right after a heading
+ *   (`blockAttributes`), which attaches to that heading.
  *
  * Both forms must fit on one line. An attribute list that does not parse is
  * left to the other constructs, so plain `{` text is unaffected.
@@ -16,7 +16,7 @@
 import { factorySpace } from 'micromark-factory-space';
 import { markdownLineEnding } from 'micromark-util-character';
 import { codes, types as tokenTypes } from 'micromark-util-symbol';
-import type { Construct, Extension, State } from 'micromark-util-types';
+import type { Construct, Event, Extension, State } from 'micromark-util-types';
 import {
   factoryAttributes,
   type AttributeTokenTypes,
@@ -102,6 +102,17 @@ const attributeText: Construct = {
   },
 };
 
+const isOnLineAfterHeading = (events: Event[]): boolean => {
+  const isIndented = events.at(-1)?.[1].type === tokenTypes.linePrefix;
+  const lineEndingExit = events.at(isIndented ? -3 : -1);
+  const blockExit = events.at(isIndented ? -5 : -3);
+  return (
+    lineEndingExit?.[1].type === tokenTypes.lineEnding &&
+    (blockExit?.[1].type === tokenTypes.atxHeading ||
+      blockExit?.[1].type === tokenTypes.setextHeading)
+  );
+};
+
 const attributeFlow: Construct = {
   name: 'attributeFlow',
   tokenize: function (effects, ok, nok) {
@@ -122,12 +133,13 @@ const attributeFlow: Construct = {
     );
 
     /**
-     * At `{`. A block attribute list does not interrupt a paragraph, so
-     * `text\n{.class}` stays one paragraph; it only follows a finished block.
+     * At `{`. A list anywhere but on the line right after a heading is left to
+     * the other constructs, so `text\n{.class}` stays one paragraph.
      * @param code - Character code (`{`).
      * @returns Next state.
      */
-    const start: State = (code) => (this.interrupt ? nok(code) : list(code));
+    const start: State = (code) =>
+      isOnLineAfterHeading(this.events) ? list(code) : nok(code);
 
     return start;
   },

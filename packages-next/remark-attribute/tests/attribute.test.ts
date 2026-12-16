@@ -216,9 +216,29 @@ describe('block', () => {
     );
   });
 
-  test('attaches a list on the next line to fenced code', () => {
-    const code = first(parse('```js\nx\n```\n{.highlight}'), 'code');
-    expect(code.data?.hProperties).toEqual({ class: 'highlight' });
+  test('attaches a list on the next line to a heading in a container', () => {
+    expect(render('> # Title\n> {.class}')).toBe(
+      '<blockquote>\n<h1 class="class">Title</h1>\n</blockquote>',
+    );
+    expect(render('- # Title\n  {.class}')).toBe(
+      '<ul>\n<li>\n<h1 class="class">Title</h1>\n</li>\n</ul>',
+    );
+  });
+
+  test('does not attach to fenced code', () => {
+    expect(render('```\nx\n```\n{.class}')).toBe(
+      '<pre><code>x\n</code></pre>\n<p>{.class}</p>',
+    );
+    expect(render('> ```\n> x\n> ```\n> {.class}')).toBe(
+      '<blockquote>\n<pre><code>x\n</code></pre>\n<p>{.class}</p>\n</blockquote>',
+    );
+  });
+
+  test('a list that does not follow a heading starts a paragraph', () => {
+    expect(render('```\nx\n```\n{.class}\ntext')).toBe(
+      '<pre><code>x\n</code></pre>\n<p>{.class}\ntext</p>',
+    );
+    expect(render('- {.class}')).toBe('<ul>\n<li>{.class}</li>\n</ul>');
   });
 
   test('allows trailing whitespace', () => {
