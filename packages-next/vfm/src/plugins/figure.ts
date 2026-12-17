@@ -1,12 +1,16 @@
 import type * as hast from 'hast';
 import { raw } from 'hast-util-raw';
 import type * as mdast from 'mdast';
+import type { Extension as FromMarkdownExtension } from 'mdast-util-from-markdown';
 import type { State } from 'mdast-util-to-hast';
 import type { Plugin } from 'unified';
 import { u } from 'unist-builder';
 import { visit } from 'unist-util-visit';
 import * as v from 'valibot';
-import type { VFile } from 'vfile';
+import {
+  imageLabelFromMarkdown,
+  type ImageLabelContents,
+} from './figure-mdast.js';
 
 // Expressed as `v.union` of `v.literal` so consumers' schema walkers
 // (e.g. vivliostyle-cli's update-docs) can render the type via the
@@ -123,145 +127,40 @@ type ImageWithParsedCaption = mdast.Image & {
 };
 
 /**
- * Find the end of a code span that opened with a run of `run` backticks.
- * @param text - Text to scan.
- * @param from - Index right after the opening run.
- * @param run - Length of the opening backtick run.
- * @returns Index of the closing run, or `-1` when the span is not closed.
- */
-const findCodeSpanEnd = (text: string, from: number, run: number): number => {
-  let index = from;
-  while (index < text.length) {
-    if (text[index] !== '`') {
-      index++;
-      continue;
-    }
-    let length = 0;
-    while (text[index + length] === '`') length++;
-    if (length === run) return index;
-    index += length;
-  }
-  return -1;
-};
-
-/**
- * Cut the label source (the `...` of `![...](url)`) out of the Markdown
- * source, using the position of the image node.
+ * remark plugin: when `parseFigcaptionAsInline` is on, attach the content of
+ * the label of lone images as `children`.
  *
- * micromark decodes `Image.alt` to plain text (`**bold**` becomes `bold`,
- * `\*` becomes `*`), so the alt can no longer be re-parsed the way the
- * remark-parse 8 version did. The label ends at the first `]` that is not
- * escaped, not inside a code span and not closing a nested bracket pair,
- * which is how CommonMark delimits link text.
- * @param source - Markdown source of the document.
- * @param image - Image node with position information.
- * @returns Label source, or `undefined` when it cannot be located.
- */
-export const sliceImageLabel = (
-  source: string,
-  image: mdast.Image,
-): string | undefined => {
-  const start = image.position?.start.offset;
-  const end = image.position?.end.offset;
-  if (start === undefined || end === undefined) return undefined;
-  const text = source.slice(start, end);
-  if (!text.startsWith('![')) return undefined;
-
-  let depth = 0;
-  let index = 2;
-  while (index < text.length) {
-    const char = text[index];
-    if (char === '\\') {
-      index += 2;
-      continue;
-    }
-    if (char === '`') {
-      let run = 0;
-      while (text[index + run] === '`') run++;
-      const close = findCodeSpanEnd(text, index + run, run);
-      index = close === -1 ? index + run : close + run;
-      continue;
-    }
-    if (char === '[') {
-      depth++;
-    } else if (char === ']') {
-      if (depth === 0) return text.slice(2, index);
-      depth--;
-    }
-    index++;
-  }
-  return undefined;
-};
-
-/**
- * Collect the link and footnote definitions of a document as Markdown lines.
- *
- * A caption is re-parsed on its own, but `[^1]` is only a footnote call when
- * the GFM footnote syntax finds a definition for it in the same parse, and a
- * `[text][x]` reference is only resolved against a definition. Appending the
- * document's definitions to the caption makes both work; the definition
- * content is irrelevant because the resulting nodes are moved into the
- * document tree, where the real definitions are.
- * @param tree - Document tree.
- * @returns Definition lines, possibly empty.
- */
-const collectDefinitions = (tree: mdast.Root): string[] => {
-  const lines: string[] = [];
-  visit(tree, (node) => {
-    if (node.type === 'footnoteDefinition') {
-      lines.push(`[^${node.label ?? node.identifier}]: .`);
-    } else if (node.type === 'definition') {
-      lines.push(`[${node.label ?? node.identifier}]: ${node.url}`);
-    }
-  });
-  return lines;
-};
-
-/**
- * remark plugin: when `parseFigcaptionAsInline` is on, re-parse the caption of
- * lone images as inline Markdown and attach the result as `children`.
- *
- * The caption is taken from the Markdown source ({@link sliceImageLabel}) and
- * parsed with the same processor, so every registered syntax (ruby, math,
- * attributes, footnotes, ...) applies and escapes are honored. When the label
- * cannot be located the figcaption keeps the literal alt text.
+ * The content comes from the parse of the document itself
+ * ({@link imageLabelFromMarkdown}), so every registered syntax (ruby, math,
+ * attributes, footnotes, ...) applies as in body text. An image that does not
+ * come from that parse keeps its literal alt text as the figcaption.
  * @param options - Figcaption options.
  * @returns Transformer.
  */
-const parseImageAltAsInline: Plugin<[FigcaptionInlineOptions?], mdast.Root> =
+const attachImageLabelContent: Plugin<[FigcaptionInlineOptions?], mdast.Root> =
   function ({
     parseFigcaptionAsInline = DEFAULT_PARSE_FIGCAPTION_AS_INLINE,
   }: FigcaptionInlineOptions = {}) {
-    return !parseFigcaptionAsInline
-      ? () => {}
-      : (tree: mdast.Root, file: VFile) => {
-          const source = String(file);
-          const definitions = collectDefinitions(tree);
-          const suffix =
-            definitions.length > 0 ? `\n\n${definitions.join('\n')}` : '';
-          visit(tree, 'paragraph', (paragraph) => {
-            const lone = loneImageParagraph(paragraph);
-            if (!lone) {
-              return;
-            }
-            const image: ImageWithParsedCaption = lone.mdastImage;
-            // Gate on the label source, not on `image.alt`: a label made of
-            // footnotes only (`![^[note]](i.png)`, `![[^1]](i.png)`) has an
-            // empty plain-text alt but still is a caption.
-            const label = sliceImageLabel(source, image);
-            if (label === undefined || label.trim() === '') {
-              return;
-            }
-            const root = this.parse(label + suffix) as mdast.Root;
-            const inline = root.children[0];
-            if (inline?.type === 'paragraph' && inline.children.length > 0) {
-              image.children = inline.children;
-            }
-          });
-        };
+    if (!parseFigcaptionAsInline) return;
+
+    const contents: ImageLabelContents = new WeakMap();
+    const data = this.data() as {
+      fromMarkdownExtensions?: FromMarkdownExtension[] | undefined;
+    };
+    (data.fromMarkdownExtensions ??= []).push(imageLabelFromMarkdown(contents));
+
+    return (tree) => {
+      visit(tree, 'paragraph', (paragraph) => {
+        const lone = loneImageParagraph(paragraph);
+        if (!lone) return;
+        const image: ImageWithParsedCaption = lone.mdastImage;
+        const children = contents.get(image);
+        if (children?.length) image.children = children;
+      });
+    };
   };
 
-export { parseImageAltAsInline as mdast };
+export { attachImageLabelContent as mdast };
 
 /**
  * Build a `<figure>` from a lone-image paragraph. Returns `undefined` when the
@@ -290,7 +189,7 @@ export const buildFigure = (
   // An image without a caption (`![](url)`) is a figure too, with an empty
   // `<figcaption>`, so that CSS counters, `imgFigcaptionOrder` and
   // `assignIdToFigcaption` apply to every lone image alike (#334). The
-  // re-parsed caption counts as a caption: its plain-text alt can be empty
+  // content of the label counts as a caption: its plain-text alt can be empty
   // while the caption itself is not (a label made of footnotes only).
   const hasCaption = !!mdastImage.alt || !!mdastImage.children?.length;
 
@@ -348,10 +247,10 @@ export const buildFigure = (
     delete hastImg.properties.id;
   }
 
-  const reparsed = !!mdastImage.children?.length;
+  const hasInlineCaption = !!mdastImage.children?.length;
   // `Image.children` is VFM's own extension of the node (see
   // `ImageWithParsedCaption`); `state.all` only needs `children` at runtime.
-  const figcaptionChildren = reparsed
+  const figcaptionChildren = hasInlineCaption
     ? state.all(mdastImage as unknown as mdast.Paragraph)
     : // No empty text node for an image without a caption, so that the
       // figcaption is empty in the tree as well as in the HTML.
@@ -413,7 +312,7 @@ const accessibleName = (node: hast.RootContent | hast.Root): string => {
 
 /**
  * Derive each figure image's `alt` from its rendered `<figcaption>`. Runs after
- * `rehype-raw` so inline HTML in a reparsed caption has been expanded into real
+ * `rehype-raw` so inline HTML in a caption has been expanded into real
  * elements.
  *
  * CommonMark is not normative about what an `alt` may contain; it only

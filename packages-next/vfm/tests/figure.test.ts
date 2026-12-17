@@ -1,12 +1,10 @@
 import { expect, test } from 'vitest';
 import { stripIndent } from 'common-tags';
-import type { Image } from 'mdast';
 import {
   readMetadata,
   type StringifyMarkdownOptions,
   VFM,
 } from '../src/index.js';
-import { sliceImageLabel } from '../src/plugins/figure.js';
 import { buildHtmlTestingCode, buildProcessorTestingCode } from './utils.js';
 
 test(
@@ -770,8 +768,8 @@ test(
   ),
 );
 
-// A label made of footnotes only has an empty plain-text alt, but the caption
-// is still re-parsed from the label source.
+// A label made of footnotes only has an empty plain-text alt, but it still is a
+// caption.
 test(
   'parseFigcaptionAsInline renders a caption made of an inline footnote only',
   buildHtmlTestingCode(
@@ -859,15 +857,18 @@ test('parseFigcaptionAsInline can be enabled via YAML frontmatter (vfm:)', () =>
   );
 });
 
-// `# x` tokenizes to a heading (no top-level paragraph), so there is no inline
-// caption to stash; the figcaption keeps the literal alt text verbatim.
-test(
-  'parseFigcaptionAsInline falls back to the literal alt when the caption is not inline-shaped',
-  buildHtmlTestingCode(
-    '![# x](img.png)',
-    `<figure><img src="img.png" alt="# x"><figcaption aria-hidden="true"># x</figcaption></figure>`,
-    { parseFigcaptionAsInline: true },
-  ),
+test.each([
+  ['#', '# **x**'],
+  ['1.', '1. **x**'],
+  ['-', '- **x**'],
+])(
+  'parseFigcaptionAsInline keeps a leading block marker %s literal and renders the inline markup after it',
+  (marker, label) =>
+    buildHtmlTestingCode(
+      `![${label}](img.png)`,
+      `<figure><img src="img.png" alt="${marker} x"><figcaption aria-hidden="true">${marker} <strong>x</strong></figcaption></figure>`,
+      { parseFigcaptionAsInline: true },
+    )(),
 );
 
 test(
@@ -925,9 +926,6 @@ test(
   ),
 );
 
-// The caption is re-parsed from the Markdown source, not from the decoded
-// `alt`, so escapes and character references in the caption are not
-// re-interpreted as markup.
 test(
   'parseFigcaptionAsInline keeps escaped markup and character references literal',
   buildProcessorTestingCode(
@@ -966,28 +964,94 @@ test(
   ),
 );
 
-test('sliceImageLabel returns undefined without position or for a non-image source', () => {
-  const image: Image = { type: 'image', url: 'i.png', alt: 'a' };
-  expect(sliceImageLabel('![a](i.png)', image)).toBeUndefined();
-  expect(
-    sliceImageLabel('[a](i.png)', {
-      ...image,
-      position: {
-        start: { line: 1, column: 1, offset: 0 },
-        end: { line: 1, column: 11, offset: 10 },
-      },
-    }),
-  ).toBeUndefined();
-  expect(
-    sliceImageLabel('![a](i.png)', {
-      ...image,
-      position: {
-        start: { line: 1, column: 1, offset: 0 },
-        end: { line: 1, column: 12, offset: 11 },
-      },
-    }),
-  ).toBe('a');
-});
+const multilineCaption =
+  '<figure><img src="i.png" alt="line one\ntwo end"><figcaption aria-hidden="true">line <strong>one\ntwo</strong> end</figcaption></figure>';
+
+test.each([
+  ['a paragraph', '![line **one\ntwo** end](i.png)', multilineCaption],
+  [
+    'a blockquote',
+    '> ![line **one\n> two** end](i.png)',
+    `<blockquote>\n${multilineCaption}\n</blockquote>`,
+  ],
+  [
+    'a nested blockquote',
+    '> > ![line **one\n> > two** end](i.png)',
+    `<blockquote>\n<blockquote>\n${multilineCaption}\n</blockquote>\n</blockquote>`,
+  ],
+  [
+    'a list item in a blockquote',
+    '> - ![line **one\n>   two** end](i.png)',
+    `<blockquote>\n<ul>\n<li>\n${multilineCaption}\n</li>\n</ul>\n</blockquote>`,
+  ],
+])(
+  'parseFigcaptionAsInline renders every line of a caption in %s',
+  (_, markdown, expected) =>
+    buildHtmlTestingCode(markdown, expected, {
+      parseFigcaptionAsInline: true,
+    })(),
+);
+
+test(
+  'parseFigcaptionAsInline applies the VFM syntaxes on a continuation line in a blockquote',
+  buildHtmlTestingCode(
+    '> ![a\n> {Ruby|るび} $x$ **b**{#y}[^1]](i.png)\n\n[^1]: a note\n',
+    [
+      `<blockquote>\n<figure><img src="i.png" alt="a\nRuby (るび) \\(x\\) b1"><figcaption aria-hidden="true">a\n<ruby>Ruby<rp> (</rp><rt>るび</rt><rp>)</rp></ruby> <span class="math inline" data-math-typeset="true">\\(x\\)</span> <strong id="y">b</strong><a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n</blockquote>`,
+      `<section class="footnotes" role="doc-endnotes"><hr><ol><li id="fn1" role="doc-endnote">a note<a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></li></ol></section>`,
+    ].join(''),
+    { parseFigcaptionAsInline: true, math: true },
+  ),
+);
+
+test(
+  'parseFigcaptionAsInline ends the caption where the image label ends, past a bracket in math',
+  buildHtmlTestingCode(
+    '![$a]b$ *c*](i.png)',
+    `<figure><img src="i.png" alt="\\(a]b\\) c"><figcaption aria-hidden="true"><span class="math inline" data-math-typeset="true">\\(a]b\\)</span> <em>c</em></figcaption></figure>`,
+    { parseFigcaptionAsInline: true, math: true },
+  ),
+);
+
+test(
+  'parseFigcaptionAsInline renders a caption that is a single raw HTML tag',
+  buildHtmlTestingCode(
+    '![<img alt=y src=inner.png>](outer.png)',
+    `<figure><img src="outer.png" alt="y"><figcaption aria-hidden="true"><img alt="y" src="inner.png"></figcaption></figure>`,
+    { parseFigcaptionAsInline: true },
+  ),
+);
+
+test(
+  'parseFigcaptionAsInline resolves a link reference next to a footnote definition',
+  buildHtmlTestingCode(
+    '![[docs][d]](i.png)\n\n[^1]: a note\n\n[d]: https://example.com',
+    `<figure><img src="i.png" alt="docs"><figcaption aria-hidden="true"><a href="https://example.com">docs</a></figcaption></figure>`,
+    { parseFigcaptionAsInline: true },
+  ),
+);
+
+test(
+  'parseFigcaptionAsInline keeps the plain-text alt of an image inside a paragraph',
+  buildHtmlTestingCode(
+    'text ![{Ruby|るび} $x$^[note]](i.png) text',
+    `<p>text <img src="i.png" alt="Ruby (るび) $x$"> text</p>`,
+    { parseFigcaptionAsInline: true, math: true },
+  ),
+);
+
+test(
+  'parseFigcaptionAsInline gives each image its own caption',
+  buildHtmlTestingCode(
+    '![*a*](a.png)\n\n![](b.png)\n\n![**c**](c.png)',
+    [
+      `<figure><img src="a.png" alt="a"><figcaption aria-hidden="true"><em>a</em></figcaption></figure>`,
+      `<figure><img src="b.png" alt=""><figcaption aria-hidden="true"></figcaption></figure>`,
+      `<figure><img src="c.png" alt="c"><figcaption aria-hidden="true"><strong>c</strong></figcaption></figure>`,
+    ].join('\n'),
+    { parseFigcaptionAsInline: true },
+  ),
+);
 
 test(
   'parseFigcaptionAsInline resolves a link reference in the caption',
