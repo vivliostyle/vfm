@@ -293,8 +293,8 @@ const fallbackText = (node: AttributeInline): Text => ({
 });
 
 /**
- * Attach inline attribute lists to the node right before them, or to the
- * heading they end; others become text again.
+ * Attach inline attribute lists to the node right before them, or the last
+ * one to the heading it ends; others become text again.
  * @param tree - Root.
  * @param config - Resolved options.
  */
@@ -302,6 +302,9 @@ function handleInlineAttributes(tree: Root, config: Config): void {
   visitParents(tree, (node) => {
     if (!hasPhrasingChildren(node)) return;
     const children = node.children as PhrasingContent[];
+    const lastAttributeIndex = children.findLastIndex(
+      (child) => child.type === 'attributeInline',
+    );
 
     for (let index = children.length - 1; index >= 0; index--) {
       const child = children[index];
@@ -310,6 +313,7 @@ function handleInlineAttributes(tree: Root, config: Config): void {
       if (
         node.type === 'heading' &&
         config.enableAtxHeaderInline &&
+        index === lastAttributeIndex &&
         attachToHeading(node, index, config)
       ) {
         continue;
