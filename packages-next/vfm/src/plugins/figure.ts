@@ -248,6 +248,9 @@ export const buildFigure = (
   }
 
   const hasInlineCaption = !!mdastImage.children?.length;
+  if (hasInlineCaption && explicitAlt === undefined) {
+    delete hastImg.properties?.alt;
+  }
   // `Image.children` is VFM's own extension of the node (see
   // `ImageWithParsedCaption`); `state.all` only needs `children` at runtime.
   const figcaptionChildren = hasInlineCaption
@@ -311,9 +314,9 @@ const accessibleName = (node: hast.RootContent | hast.Root): string => {
 };
 
 /**
- * Derive each figure image's `alt` from its rendered `<figcaption>`. Runs after
- * `rehype-raw` so inline HTML in a caption has been expanded into real
- * elements.
+ * Give each figure image without an `alt` the one derived from its rendered
+ * `<figcaption>`. Runs after `rehype-raw` so inline HTML in a caption has been
+ * expanded into real elements.
  *
  * CommonMark is not normative about what an `alt` may contain; it only
  * recommends "the plain string content"
@@ -347,11 +350,15 @@ const deriveImgAltFromFigcaption: Plugin<
             );
           const img = child('img');
           const figcaption = child('figcaption');
-          // An empty figcaption (an image without a caption) has no text to
-          // derive from: keep the `alt` the image has, which may be an
-          // explicit `{alt="..."}`.
           if (img && figcaption && figcaption.children.length > 0) {
-            (img.properties ??= {}).alt = accessibleName(figcaption);
+            const { src, alt, ...rest } = img.properties ?? {};
+            if (alt === undefined || alt === null) {
+              img.properties = {
+                src,
+                alt: accessibleName(figcaption),
+                ...rest,
+              };
+            }
           }
         });
       };

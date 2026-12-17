@@ -808,6 +808,59 @@ test(
   ),
 );
 
+test.each([
+  [
+    'that differs from the caption',
+    '![**caption**](img.png){alt="alt text"}',
+    `<figure><img src="img.png" alt="alt text"><figcaption><strong>caption</strong></figcaption></figure>`,
+  ],
+  [
+    'that equals the plain text of the caption',
+    '![**caption**](img.png){alt="caption"}',
+    `<figure><img src="img.png" alt="caption"><figcaption aria-hidden="true"><strong>caption</strong></figcaption></figure>`,
+  ],
+  [
+    'that is empty',
+    '![**caption**](img.png){alt=""}',
+    `<figure><img src="img.png" alt=""><figcaption><strong>caption</strong></figcaption></figure>`,
+  ],
+  [
+    'that equals the caption without its footnote',
+    '![graph^[a note]](img.png){alt="graph"}',
+    `<figure><img src="img.png" alt="graph"><figcaption aria-hidden="true">graph<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure><section class="footnotes" role="doc-endnotes"><hr><ol><li id="fn1" role="doc-endnote">a note<a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></li></ol></section>`,
+  ],
+  [
+    'of an image without a URL',
+    '![caption](){alt="alt text"}',
+    `<figure><img src="" alt="alt text"><figcaption>caption</figcaption></figure>`,
+  ],
+  [
+    'next to a caption made of a footnote only',
+    '![^[a note]](img.png){alt="alt text"}',
+    `<figure><img src="img.png" alt="alt text"><figcaption><a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure><section class="footnotes" role="doc-endnotes"><hr><ol><li id="fn1" role="doc-endnote">a note<a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></li></ol></section>`,
+  ],
+  [
+    'of a raw HTML figure',
+    '<figure><img src="img.png" alt="alt text"><figcaption>caption</figcaption></figure>',
+    `<figure><img src="img.png" alt="alt text"><figcaption>caption</figcaption></figure>`,
+  ],
+])(
+  'parseFigcaptionAsInline keeps an explicit alt %s',
+  (_, markdown, expected) =>
+    buildHtmlTestingCode(markdown, expected, {
+      parseFigcaptionAsInline: true,
+    })(),
+);
+
+test(
+  'parseFigcaptionAsInline derives the alt of a raw HTML figure whose image has none',
+  buildHtmlTestingCode(
+    '<figure><img src="img.png"><figcaption>a <b>caption</b></figcaption></figure>',
+    `<figure><img src="img.png" alt="a caption"><figcaption>a <b>caption</b></figcaption></figure>`,
+    { parseFigcaptionAsInline: true },
+  ),
+);
+
 test(
   'parseFigcaptionAsInline keeps the alt of a raw HTML figure with an empty figcaption',
   buildHtmlTestingCode(

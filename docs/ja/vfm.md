@@ -784,6 +784,23 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `capti
 </figure>
 ```
 
+`parseFigcaptionAsInline: true` を指定し、`{alt=...}` や HTML で書いた `<figure>` 内の `<img>` で `alt` を明示した場合、次期バージョンは書かれたとおりに出力します。現行バージョンはキャプションの文字列で置き換えます。
+
+**VFM**
+
+```md
+![**Figure** 1](./fig1.png){alt="Photo of fig 1"}
+```
+
+**HTML** (`parseFigcaptionAsInline: true`、次期バージョン)
+
+```html
+<figure>
+  <img src="./fig1.png" alt="Photo of fig 1">
+  <figcaption><strong>Figure</strong> 1</figcaption>
+</figure>
+```
+
 ### alt と figcaption の文字列 (Text of alt and figcaption)
 
 `parseFigcaptionAsInline` を指定しない場合、キャプションは Markdown として描画されません。`alt` 属性と `<figcaption>` の内容は、現行バージョン (`packages/vfm`、remark-parse 8) と次期バージョン (`packages-next/vfm`、remark 13 世代) で異なります。
@@ -807,7 +824,7 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `capti
 | `![Fig: [text](url)](i.png)` | `Fig: [text](url)` | `Fig: text` |
 | `![$x$ text](i.png)` (`math: true`) | `$x$ text` | 同じ |
 
-`parseFigcaptionAsInline: true` を指定すると、どちらのバージョンでも `<figcaption>` はインライン Markdown として描画され、`alt` はそこから導出されます。キャプションにルビの描画、脚注、リンクが必要な場合は指定してください。両バージョンの出力の違いはルビの `<rp>` だけです。`alt` は次期バージョンで `Ruby (るび)`、現行バージョンで `Rubyるび` になります。このときモノルビは 1 文字ごとに読みが続き、`漢 (かん)字 (じ)` になります。
+`parseFigcaptionAsInline: true` を指定すると、どちらのバージョンでも `<figcaption>` はインライン Markdown として描画され、`alt` はそこから導出されます。キャプションにルビの描画、脚注、リンクが必要な場合は指定してください。両バージョンの出力は、[明示した `alt`](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AE%E3%82%A4%E3%83%B3%E3%83%A9%E3%82%A4%E3%83%B3-markdown-%E8%A7%A3%E6%9E%90-parse-figcaption-as-inline-markdown) の扱いとルビの `<rp>` が異なります。ルビの `alt` は次期バージョンで `Ruby (るび)`、現行バージョンで `Rubyるび` になります。このときモノルビは 1 文字ごとに読みが続き、`漢 (かん)字 (じ)` になります。
 
 ## リンク (Link)
 
