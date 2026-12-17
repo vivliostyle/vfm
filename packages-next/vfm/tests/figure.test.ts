@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { stripIndent } from 'common-tags';
 import {
   readMetadata,
@@ -1029,6 +1029,29 @@ test(
     `<figure><img src="i.png" alt="docs"><figcaption aria-hidden="true"><a href="https://example.com">docs</a></figcaption></figure>`,
     { parseFigcaptionAsInline: true },
   ),
+);
+
+describe.each([true, false])(
+  'white space in the image label with parseFigcaptionAsInline: %s',
+  (parseFigcaptionAsInline) => {
+    test(
+      'stays at both ends of the caption',
+      buildHtmlTestingCode(
+        '![ a ](i.png)',
+        `<figure><img src="i.png" alt=" a "><figcaption aria-hidden="true"> a </figcaption></figure>`,
+        { parseFigcaptionAsInline },
+      ),
+    );
+
+    test(
+      'stays when the label holds nothing else',
+      buildHtmlTestingCode(
+        '![  ](i.png)',
+        `<figure><img src="i.png" alt="  "><figcaption aria-hidden="true">  </figcaption></figure>`,
+        { parseFigcaptionAsInline },
+      ),
+    );
+  },
 );
 
 test(
