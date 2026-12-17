@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
 import { stripIndent } from 'common-tags';
+import type { Root } from 'hast';
+import { visit } from 'unist-util-visit';
 import {
   readMetadata,
   type StringifyMarkdownOptions,
@@ -860,6 +862,45 @@ test(
     { parseFigcaptionAsInline: true },
   ),
 );
+
+test(
+  'parseFigcaptionAsInline keeps the label as alt when the rendered caption is empty',
+  buildHtmlTestingCode(
+    '![</span>](img.png)',
+    `<figure><img src="img.png" alt="</span>"><figcaption aria-hidden="true"></figcaption></figure>`,
+    { parseFigcaptionAsInline: true },
+  ),
+);
+
+test(
+  'parseFigcaptionAsInline closes a tag left open in the caption at the end of the caption',
+  buildHtmlTestingCode(
+    '![a <b>b](img.png)\n\ntext',
+    `<figure><img src="img.png" alt="a b"><figcaption aria-hidden="true">a <b>b</b></figcaption></figure>\n<p>text</p>`,
+    { parseFigcaptionAsInline: true },
+  ),
+);
+
+test('parseFigcaptionAsInline gives preHast plugins the alt derived from the caption', () => {
+  const alts: unknown[] = [];
+  /**
+   * Record the `alt` of images and empty every figcaption.
+   * @returns Transformer.
+   */
+  const emptyCaptions = () => (tree: Root) => {
+    visit(tree, 'element', (element) => {
+      if (element.tagName === 'img') alts.push(element.properties.alt);
+      if (element.tagName === 'figcaption') element.children = [];
+    });
+  };
+
+  buildHtmlTestingCode(
+    '![<b>a</b>](img.png)',
+    `<figure><img src="img.png" alt="a"><figcaption aria-hidden="true"></figcaption></figure>`,
+    { parseFigcaptionAsInline: true, plugins: { preHast: [emptyCaptions] } },
+  )();
+  expect(alts).toEqual(['a']);
+});
 
 test(
   'parseFigcaptionAsInline keeps the alt of a raw HTML figure with an empty figcaption',

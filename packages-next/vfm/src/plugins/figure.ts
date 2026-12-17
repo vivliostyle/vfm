@@ -3,6 +3,7 @@ import { raw } from 'hast-util-raw';
 import type * as mdast from 'mdast';
 import type { Extension as FromMarkdownExtension } from 'mdast-util-from-markdown';
 import type { State } from 'mdast-util-to-hast';
+import { expandRaw } from '@vivliostyle/vfm-internal-utils-next';
 import type { Plugin } from 'unified';
 import { u } from 'unist-builder';
 import { visit } from 'unist-util-visit';
@@ -248,13 +249,10 @@ export const buildFigure = (
   }
 
   const hasInlineCaption = !!mdastImage.children?.length;
-  if (hasInlineCaption && explicitAlt === undefined) {
-    delete hastImg.properties?.alt;
-  }
   // `Image.children` is VFM's own extension of the node (see
   // `ImageWithParsedCaption`); `state.all` only needs `children` at runtime.
   const figcaptionChildren = hasInlineCaption
-    ? state.all(mdastImage as unknown as mdast.Paragraph)
+    ? expandRaw(state.all(mdastImage as unknown as mdast.Paragraph))
     : // No empty text node for an image without a caption, so that the
       // figcaption is empty in the tree as well as in the HTML.
       altText
@@ -266,6 +264,13 @@ export const buildFigure = (
     properties: figcaptionProps,
     children: figcaptionChildren,
   };
+  if (
+    hasInlineCaption &&
+    figcaptionChildren.length > 0 &&
+    explicitAlt === undefined
+  ) {
+    (hastImg.properties ??= {}).alt = accessibleName(figcaption);
+  }
 
   return figureOf(
     imgFigcaptionOrder === 'figcaption-img'
@@ -351,14 +356,7 @@ const deriveImgAltFromFigcaption: Plugin<
           const img = child('img');
           const figcaption = child('figcaption');
           if (img && figcaption && figcaption.children.length > 0) {
-            const { src, alt, ...rest } = img.properties ?? {};
-            if (alt === undefined || alt === null) {
-              img.properties = {
-                src,
-                alt: accessibleName(figcaption),
-                ...rest,
-              };
-            }
+            (img.properties ??= {}).alt ??= accessibleName(figcaption);
           }
         });
       };
