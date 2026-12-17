@@ -97,6 +97,17 @@ describe('inline', () => {
     );
   });
 
+  test('keeps the first value of a repeated name other than class', () => {
+    expect(render('**s**{#x #y}')).toBe('<p><strong id="x">s</strong></p>');
+    expect(render('**s**{id=x #y}')).toBe('<p><strong id="x">s</strong></p>');
+    expect(render('**s**{#x id=y}')).toBe('<p><strong id="x">s</strong></p>');
+    expect(render('**s**{k=1 k=2}')).toBe('<p><strong k="1">s</strong></p>');
+    expect(render('**s**{k k=2}')).toBe('<p><strong k="">s</strong></p>');
+    expect(render('**s**{.a class=b .c}')).toBe(
+      '<p><strong class="a b c">s</strong></p>',
+    );
+  });
+
   test('attaches to image, link and link reference', () => {
     expect(render('![alt](img.jpg){height=50}')).toBe(
       '<p><img src="img.jpg" alt="alt" height="50"></p>',
