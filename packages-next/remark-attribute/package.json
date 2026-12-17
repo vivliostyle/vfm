@@ -25,8 +25,8 @@
     "lint": "eslint --fix ."
   },
   "dependencies": {
-    "@types/mdast": "^4.0.4",
-    "@types/unist": "^3.0.3",
+    "@types/mdast": "^4.0.0",
+    "@types/unist": "^3.0.0",
     "html-element-attributes": "^3.5.0",
     "mdast-util-from-markdown": "^2.1.0",
     "mdast-util-to-hast": "^13.2.1",

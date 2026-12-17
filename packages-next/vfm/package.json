@@ -41,15 +41,19 @@
   },
   "//": {
     "dependencies.{@types/unist,@types/hast,@types/mdast,vfile}": [
-      "@types/unist, @types/hast, @types/mdast, vfile は vfm の公開 API に現れるため、ユーザーにも型パッケージをインストールさせる必要がある",
-      "さらにバージョンを Major 固定し、依存ツリー内で異なる Minor/Patch バージョンの重複インストール発生を防ぐ。これは unified の作者も使用しているパターン",
-      "see: https://github.com/wooorm/refractor/blob/ed824ac801ef4bb5b25f73a4bcd6ce46b7eec8c9/package.json#L14"
+      "@types/unist, @types/hast, and @types/mdast are type packages, but they are intentionally listed in dependencies rather than devDependencies so that users install the same types that the public API of vfm uses",
+      "The unist toolchain and the unified ecosystem specify @types/mdast, @types/hast, and vfile as ^<major>.0.0, which encourages hoisting and keeps copies that differ only in minor or patch version out of the dependency tree. wooorm, the original author of unified, follows this pattern",
+      "see: https://github.com/wooorm/refractor/blob/5.0.0/package.json#L14",
+      "@types/mdast and @types/hast depend on @types/unist with \"*\", except that the last releases for unist 2, @types/hast 2 and @types/mdast 3, pin it to ^2. \"*\" breaks a project that mixes unist 2 and 3, so VFM sets the override '@types/hast@3>@types/unist': ^3.0.0",
+      "@types/hast 3.0.5, however, made a breaking change (for example, className accepts only string[]) and no longer interoperates with the types of 3.0.4 and earlier. VFM therefore has to specify ^3.0.5 for @types/hast",
+      "Through remark-rehype, the @types/mdast range that corresponds to @types/hast 3.0.5 is ^4.0.0",
+      "Through unified, the vfile range is ^6.0.0"
     ]
   },
   "dependencies": {
     "@types/hast": "^3.0.5",
-    "@types/mdast": "^4.0.4",
-    "@types/unist": "^3.0.3",
+    "@types/mdast": "^4.0.0",
+    "@types/unist": "^3.0.0",
     "@vivliostyle/mdast-to-hast-table-cell-next": "workspace:*",
     "@vivliostyle/rehype-rewrite-extension-next": "workspace:*",
     "@vivliostyle/remark-attribute-next": "workspace:*",
@@ -99,7 +103,7 @@
     "unist-util-visit": "^5.1.0",
     "unist-util-visit-parents": "^6.0.2",
     "valibot": "1.4.2",
-    "vfile": "^6.0.3"
+    "vfile": "^6.0.0"
   },
   "devDependencies": {
     "@types/common-tags": "^1.8.4",
