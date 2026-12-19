@@ -6,7 +6,7 @@ import type { PluggableList } from 'unified';
 import { mdast as attr } from './plugins/attr.js';
 import { mdast as code } from './plugins/code.js';
 import {
-  mdast as parseImageAltAsInline,
+  mdast as attachImageLabelContent,
   type FigcaptionInlineOptions,
 } from './plugins/figure.js';
 import { mdast as footnote } from './plugins/footnotes.js';
@@ -53,7 +53,7 @@ export const reviveParse = (options: ReviveParseOptions): PluggableList => [
   // strikethrough construct the second one overrides.
   remarkCjkFriendly,
   remarkCjkFriendlyGfmStrikethrough,
-  partial(parseImageAltAsInline, options),
+  partial(attachImageLabelContent, options),
   lineBreaks(options),
   partial(math, options),
   ruby,
