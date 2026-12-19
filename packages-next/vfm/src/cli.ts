@@ -2,4 +2,4 @@
 
 import { run } from './cli-run.js';
 
-process.exitCode = run(process.argv.slice(2), process);
+process.exitCode = await run(process.argv.slice(2), process);

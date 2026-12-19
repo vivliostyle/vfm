@@ -135,6 +135,7 @@ VFM の現行バージョン (`packages/vfm`、remark-parse 8) は、コマン�
 | 選択肢にない値 : `vfm --math-renderer foo input.md` | スタック トレースを表示します。 | `error: Option '--math-renderer' must be one of mathjax, mathml, but got 'foo'.` |
 | 複数のファイル名 : `vfm a.md b.md` | 2 つ目以降のファイル名は無視されます。 | `error: Too many arguments. Expected 1 file name but got 2.` |
 | 読めないファイル : `vfm none.md` | スタック トレースを標準出力へ表示します。終了コードは `0` です。 | `error: ENOENT: no such file or directory, open 'none.md'` |
+| 変換中のエラー (`input.md` の YAML フロントマターが不正など) : `vfm input.md` | スタック トレースを標準出力へ表示します。終了コードは `0` です。 | エラー メッセージの 1 行目を表示します : `error: unexpected end of the stream within a flow collection (2:1)` |
 | 廃止したオプション : `--disable-format-html`、`--captionless-image-policy <value>` | 機能します。 | ヘルプに表示されません。指定しても無視され、ファイル名は失われません。 |
 
 次期バージョンのヘルプは、これまでと同じオプションに加えて `--help` と `--version` を表示します。

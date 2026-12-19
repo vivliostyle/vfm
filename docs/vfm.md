@@ -141,6 +141,7 @@ The current version of VFM (`packages/vfm`, remark-parse 8) parses the command l
 | Value that is not one of the choices: `vfm --math-renderer foo input.md` | A stack trace. | `error: Option '--math-renderer' must be one of mathjax, mathml, but got 'foo'.` |
 | More than one file name: `vfm a.md b.md` | The second and later file names are ignored. | `error: Too many arguments. Expected 1 file name but got 2.` |
 | File that cannot be read: `vfm none.md` | A stack trace on the standard output. The exit code is `0`. | `error: ENOENT: no such file or directory, open 'none.md'` |
+| Error in the conversion, such as a malformed YAML frontmatter in `input.md`: `vfm input.md` | A stack trace on the standard output. The exit code is `0`. | The first line of the error message: `error: unexpected end of the stream within a flow collection (2:1)` |
 | Removed options: `--disable-format-html`, `--captionless-image-policy <value>` | They work. | Not in the help. They are accepted and ignored, and the file name is kept. |
 
 The help of the next version lists the same options as before, and adds `--help` and `--version`.

@@ -48,7 +48,8 @@ const optionsConfig = {
   'math-renderer': { type: 'string' },
   'img-figcaption-order': { type: 'string' },
   'assign-id-to-figcaption': { type: 'boolean' },
-  // The default. Declared so that the flag of the earlier versions is accepted.
+  // The default. Declared so that the flag of the earlier versions is
+  // accepted. The last of this and its `no-` form on the command line wins.
   'parse-figcaption-as-inline': { type: 'boolean' },
   'no-parse-figcaption-as-inline': { type: 'boolean' },
   footnote: { type: 'string' },
@@ -117,6 +118,7 @@ export function parseCliArgs(args: string[]): CliCommand {
       args,
       options: optionsConfig,
       allowPositionals: true,
+      tokens: true,
     });
   } catch (err) {
     if (isParseArgsError(err)) {
@@ -131,7 +133,7 @@ export function parseCliArgs(args: string[]): CliCommand {
     throw err;
   }
 
-  const { values, positionals } = parsed;
+  const { values, positionals, tokens } = parsed;
   if (values.help) {
     return { type: 'help' };
   }
@@ -157,6 +159,15 @@ export function parseCliArgs(args: string[]): CliCommand {
     }
   }
 
+  // `values` does not tell the order of `--parse-figcaption-as-inline` and
+  // `--no-parse-figcaption-as-inline`, so the last one is taken from the tokens.
+  const figcaptionOption = tokens.findLast(
+    (token) =>
+      token.kind === 'option' &&
+      (token.name === 'parse-figcaption-as-inline' ||
+        token.name === 'no-parse-figcaption-as-inline'),
+  );
+
   // `parseArgs` types the options that have choices as plain `string`, so
   // `v.parse` is needed to narrow them to their literal unions.
   const options = v.parse(StringifyMarkdownOptionsSchema, {
@@ -169,7 +180,9 @@ export function parseCliArgs(args: string[]): CliCommand {
     mathRenderer: values['math-renderer'],
     imgFigcaptionOrder: values['img-figcaption-order'],
     assignIdToFigcaption: values['assign-id-to-figcaption'],
-    parseFigcaptionAsInline: !values['no-parse-figcaption-as-inline'],
+    parseFigcaptionAsInline:
+      figcaptionOption?.kind !== 'option' ||
+      figcaptionOption.name === 'parse-figcaption-as-inline',
     footnote: values.footnote,
     table: values['table-cell'] ? { cell: values['table-cell'] } : undefined,
     rewriteRelativeHrefExtensions: values['rewrite-relative-href-extensions'],
@@ -189,13 +202,26 @@ function readPackage(): { description: string; version: string } {
 }
 
 /**
+ * Format a caught value as the one line that the CLI prints for an error.
+ * @param err - Caught value.
+ * @returns First line of the error message, after `error: `.
+ */
+function formatError(err: unknown): string {
+  const message = err instanceof Error ? err.message : String(err);
+  return `error: ${message.split('\n', 1)[0]}\n`;
+}
+
+/**
  * Run the CLI: convert the file given as the argument, or read stdin and
  * convert on a line `EOD` or when the input pauses.
  * @param args - Arguments without the executable and the script, as `process.argv.slice(2)`.
  * @param streams - Streams to read and write.
- * @returns Exit code. `0` is also returned when stdin is still being read.
+ * @returns Exit code: `0`, or `1` when the command line or a conversion had an error. With stdin, it is settled when the input ends.
  */
-export function run(args: string[], streams: CliStreams): number {
+export async function run(
+  args: string[],
+  streams: CliStreams,
+): Promise<number> {
   const { stdin, stdout, stderr } = streams;
 
   let command;
@@ -203,7 +229,7 @@ export function run(args: string[], streams: CliStreams): number {
     command = parseCliArgs(args);
   } catch (err) {
     if (err instanceof CliUsageError) {
-      stderr.write(`error: ${err.message}\n`);
+      stderr.write(formatError(err));
       return 1;
     }
     throw err;
@@ -219,45 +245,52 @@ export function run(args: string[], streams: CliStreams): number {
   }
 
   const { filepath, options } = command;
+  let exitCode = 0;
 
   /**
-   * Convert `input` with the CLI options and print the HTML.
-   * @param input - Markdown source.
+   * Convert the Markdown that `read` returns with the CLI options and print
+   * the HTML. An error of reading or converting, such as a file that does
+   * not exist or a malformed YAML frontmatter, is printed and sets the exit
+   * code to `1`.
+   * @param read - Function that returns the Markdown source.
    */
-  const compile = (input: string) => {
-    stdout.write(`${stringify(input, options)}\n`);
+  const compile = (read: () => string) => {
+    try {
+      stdout.write(`${stringify(read(), options)}\n`);
+    } catch (err) {
+      stderr.write(formatError(err));
+      exitCode = 1;
+    }
   };
 
   if (filepath) {
-    let input;
-    try {
-      input = fs.readFileSync(filepath, 'utf8');
-    } catch (err) {
-      stderr.write(
-        `error: ${err instanceof Error ? err.message : String(err)}\n`,
-      );
-      return 1;
-    }
-    compile(input);
-    return 0;
+    compile(() => fs.readFileSync(filepath, 'utf8'));
+    return exitCode;
   }
 
   let buffer = '';
   const rl = readline.createInterface({ input: stdin, terminal: false });
 
-  rl.on('pause', () => {
-    compile(buffer);
+  /**
+   * Convert the lines read so far and start over with an empty buffer.
+   */
+  const flush = () => {
+    const input = buffer;
     buffer = '';
-  });
+    compile(() => input);
+  };
+
+  rl.on('pause', flush);
 
   rl.on('line', (line) => {
     if (line === 'EOD') {
-      compile(buffer);
-      buffer = '';
+      flush();
       return;
     }
     buffer += line + '\n';
   });
 
-  return 0;
+  return new Promise((resolve) => {
+    rl.on('close', () => resolve(exitCode));
+  });
 }

@@ -20,7 +20,7 @@ afterAll(() => {
 });
 
 /**
- * Run the CLI with in-memory streams and wait until stdin is consumed.
+ * Run the CLI with in-memory streams and wait until it settles.
  * @param args - Command line arguments.
  * @param input - Text given to stdin. Stdin is closed without it.
  * @returns Exit code and the text written to stdout and stderr.
@@ -29,10 +29,9 @@ async function runCli(args: string[], input?: string) {
   const stdin = new PassThrough();
   const stdout = new PassThrough();
   const stderr = new PassThrough();
-  const code = run(args, { stdin, stdout, stderr });
+  const running = run(args, { stdin, stdout, stderr });
   stdin.end(input);
-  // readline emits the last line and `pause` after the stream ends.
-  await new Promise((resolve) => setImmediate(resolve));
+  const code = await running;
   stdout.end();
   stderr.end();
   return { code, stdout: await text(stdout), stderr: await text(stderr) };
@@ -79,6 +78,28 @@ test('stdin', async () => {
 test('stdin separated by EOD', async () => {
   const received = await runCli(['-p'], 'a\nEOD\nb\n');
   expect(received.stdout).toBe('<p>a</p>\n<p>b</p>\n');
+});
+
+test('malformed YAML frontmatter in a file', async () => {
+  const bad = path.join(dir, 'bad.md');
+  fs.writeFileSync(bad, '---\ntitle: [\n---\n\ntext\n');
+  const received = await runCli([bad]);
+  expect(received).toEqual({
+    code: 1,
+    stdout: '',
+    stderr:
+      'error: unexpected end of the stream within a flow collection (2:1)\n',
+  });
+});
+
+test('malformed YAML frontmatter in stdin does not stop the next input', async () => {
+  const received = await runCli(['-p'], '---\ntitle: [\n---\nEOD\ntext\n');
+  expect(received).toEqual({
+    code: 1,
+    stdout: '<p>text</p>\n',
+    stderr:
+      'error: unexpected end of the stream within a flow collection (2:1)\n',
+  });
 });
 
 test('no options', () => {
@@ -129,6 +150,17 @@ test('every option', () => {
 test('--parse-figcaption-as-inline is accepted as the default', () => {
   const { options } = parseConvert(['--parse-figcaption-as-inline']);
   expect(options.parseFigcaptionAsInline).toBe(true);
+});
+
+test('the last of the figcaption flag and its negation wins', () => {
+  const positive = '--parse-figcaption-as-inline';
+  const negative = '--no-parse-figcaption-as-inline';
+  expect(
+    parseConvert([negative, positive]).options.parseFigcaptionAsInline,
+  ).toBe(true);
+  expect(
+    parseConvert([positive, negative]).options.parseFigcaptionAsInline,
+  ).toBe(false);
 });
 
 test('repeatable options take one value each', () => {
