@@ -22,7 +22,7 @@ const cli = meow(
       --math-renderer              Math renderer (mathjax or mathml)
       --img-figcaption-order       Order of img and figcaption elements in figure (img-figcaption or figcaption-img)
       --assign-id-to-figcaption    Assign ID to figcaption instead of img/code
-      --parse-figcaption-as-inline Re-parse figcaption text as inline markdown (math, ruby, footnotes, etc.)
+      --no-parse-figcaption-as-inline   Output figcaption as plain text instead of inline markdown (math, ruby, footnotes, etc.)
       --footnote                   Footnote output mode (pandoc, dpub, or gcpm)
       --table-cell                 How each table cell is emitted (align-attribute, align-class, or align-style)
       --rewrite-relative-href-extensions   Rewrite relative document href extensions to .html (repeatable, e.g. md)
@@ -74,6 +74,7 @@ const cli = meow(
       },
       parseFigcaptionAsInline: {
         type: 'boolean',
+        default: true,
       },
       footnote: {
         type: 'string',

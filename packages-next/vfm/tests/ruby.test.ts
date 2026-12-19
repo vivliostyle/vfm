@@ -63,10 +63,11 @@ test('mono ruby in a heading: the title and the id keep the base only', () => {
 });
 
 test(
-  'mono ruby in an image label: alt and figcaption keep the readings joined in parentheses',
+  'mono ruby in a figcaption kept as plain text: alt and figcaption keep the readings joined in parentheses',
   buildHtmlTestingCode(
     `![{電子|でん|し}書籍](a.png)`,
     `<figure><img src="a.png" alt="電子 (でんし)書籍"><figcaption aria-hidden="true">電子 (でんし)書籍</figcaption></figure>`,
+    { parseFigcaptionAsInline: false },
   ),
 );
 

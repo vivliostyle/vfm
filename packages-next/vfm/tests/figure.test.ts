@@ -626,7 +626,16 @@ test(
 );
 
 test(
-  'parseFigcaptionAsInline disabled (default) keeps caption syntax as literal text',
+  'parseFigcaptionAsInline is enabled by default',
+  buildHtmlTestingCode(
+    '![**Figure** {V|ビ} $x$](./fig1.png)',
+    `<figure><img src="./fig1.png" alt="Figure V (ビ) \\(x\\)"><figcaption aria-hidden="true"><strong>Figure</strong> <ruby>V<rp> (</rp><rt>ビ</rt><rp>)</rp></ruby> <span class="math inline" data-math-typeset="true">\\(x\\)</span></figcaption></figure>`,
+    { math: true },
+  ),
+);
+
+test(
+  'parseFigcaptionAsInline disabled keeps math as literal text',
   buildProcessorTestingCode(
     `![$x = y$](./img.png)`,
     stripIndent`
@@ -638,7 +647,7 @@ test(
               alt: "$x = y$"
     `,
     `<figure><img src="./img.png" alt="$x = y$"><figcaption aria-hidden="true">$x = y$</figcaption></figure>`,
-    { math: true },
+    { parseFigcaptionAsInline: false, math: true },
   ),
 );
 
@@ -658,6 +667,7 @@ test(
               alt: "bold"
     `,
     `<figure><img src="./img.png" alt="bold"><figcaption aria-hidden="true">bold</figcaption></figure>`,
+    { parseFigcaptionAsInline: false },
   ),
 );
 
@@ -666,6 +676,7 @@ test(
   buildHtmlTestingCode(
     `![{Ruby|るび}](./img.png)`,
     `<figure><img src="./img.png" alt="Ruby (るび)"><figcaption aria-hidden="true">Ruby (るび)</figcaption></figure>`,
+    { parseFigcaptionAsInline: false },
   ),
 );
 
@@ -674,6 +685,7 @@ test(
   buildHtmlTestingCode(
     `![{{a|b}|c} and **{d|e}**](./img.png)`,
     `<figure><img src="./img.png" alt="a (b) (c) and d (e)"><figcaption aria-hidden="true">a (b) (c) and d (e)</figcaption></figure>`,
+    { parseFigcaptionAsInline: false },
   ),
 );
 
@@ -690,6 +702,7 @@ test(
   buildHtmlTestingCode(
     '![graph[^1]](./img.png)\n\n[^1]: a note\n',
     `<figure><img src="./img.png" alt="graph"><figcaption aria-hidden="true">graph</figcaption></figure>`,
+    { parseFigcaptionAsInline: false },
   ),
 );
 
@@ -698,6 +711,7 @@ test(
   buildHtmlTestingCode(
     '![graph^[a note] end](./img.png)',
     `<figure><img src="./img.png" alt="graph end"><figcaption aria-hidden="true">graph end</figcaption></figure>`,
+    { parseFigcaptionAsInline: false },
   ),
 );
 
@@ -706,6 +720,7 @@ test(
   buildHtmlTestingCode(
     `![Fig: [text](https://example.com/)](./img.png)`,
     `<figure><img src="./img.png" alt="Fig: text"><figcaption aria-hidden="true">Fig: text</figcaption></figure>`,
+    { parseFigcaptionAsInline: false },
   ),
 );
 
@@ -714,7 +729,7 @@ test(
   buildHtmlTestingCode(
     '![**Figure** {V|ビ} $x$](./fig1.png)',
     `<figure><img src="./fig1.png" alt="Figure V (ビ) $x$"><figcaption aria-hidden="true">Figure V (ビ) $x$</figcaption></figure>`,
-    { math: true },
+    { parseFigcaptionAsInline: false, math: true },
   ),
 );
 
@@ -916,6 +931,7 @@ test(
   buildHtmlTestingCode(
     '![^[a note]](img.png)',
     `<figure><img src="img.png" alt=""><figcaption aria-hidden="true"></figcaption></figure>`,
+    { parseFigcaptionAsInline: false },
   ),
 );
 
@@ -937,17 +953,17 @@ test(
   ),
 );
 
-test('parseFigcaptionAsInline can be enabled via YAML frontmatter (vfm:)', () => {
+test('parseFigcaptionAsInline can be disabled via YAML frontmatter (vfm:)', () => {
   const input = stripIndent`
     ---
     vfm:
       partial: true
-      parseFigcaptionAsInline: true
+      parseFigcaptionAsInline: false
     ---
     ![**bold**](img.png)
   `;
   expect(String(VFM({}, readMetadata(input)).processSync(input))).toBe(
-    `<figure><img src="img.png" alt="bold"><figcaption aria-hidden="true"><strong>bold</strong></figcaption></figure>`,
+    `<figure><img src="img.png" alt="bold"><figcaption aria-hidden="true">bold</figcaption></figure>`,
   );
 });
 
