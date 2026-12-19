@@ -30,19 +30,183 @@ test(
     `,
     stripIndent`
     root[1]
-    └─0 code "'Hello code'"
-          lang: "js:app.js"
-          meta: null
+    └─0 code[1]
+        │ lang: "js"
+        │ meta: null
+        └─0 text "app.js"
     `,
     `<figure class="language-js"><figcaption>app.js</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
   ),
 );
 
 test(
-  'code with extra metadata',
+  'code title with spaces',
   buildProcessorTestingCode(
     stripIndent`
-    \`\`\`js x=1 title=app.js
+    \`\`\`js:my app.js
+    'Hello code'
+    \`\`\`
+    `,
+    stripIndent`
+    root[1]
+    └─0 code[1]
+        │ lang: "js"
+        │ meta: null
+        └─0 text "my app.js"
+    `,
+    `<figure class="language-js"><figcaption>my app.js</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
+  ),
+);
+
+test(
+  'code title is inline Markdown and the attribute list that ends it goes to the code',
+  buildProcessorTestingCode(
+    stripIndent`
+    ~~~js:[a](./link){href="#foobar"} {data-comment="this is attr of code"}
+    'Hello code'
+    ~~~
+    `,
+    stripIndent`
+    root[1]
+    └─0 code[1]
+        │ lang: "js"
+        │ meta: null
+        └─0 link[1]
+            │ title: null
+            │ url: "./link"
+            └─0 text "a"
+    `,
+    `<figure class="language-js"><figcaption><a href="#foobar">a</a></figcaption><pre class="language-js"><code data-comment="this is attr of code" class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
+  ),
+);
+
+test(
+  'code title with inline HTML',
+  buildProcessorTestingCode(
+    stripIndent`
+    \`\`\`js:[*l*i<span>n</span>k](./foobar)
+    'Hello code'
+    \`\`\`
+    `,
+    stripIndent`
+    root[1]
+    └─0 code[1]
+        │ lang: "js"
+        │ meta: null
+        └─0 link[6]
+            │ title: null
+            │ url: "./foobar"
+            ├─0 emphasis[1]
+            │   └─0 text "l"
+            ├─1 text "i"
+            ├─2 html "<span>"
+            ├─3 text "n"
+            ├─4 html "</span>"
+            └─5 text "k"
+    `,
+    `<figure class="language-js"><figcaption><a href="./foobar"><em>l</em>i<span>n</span>k</a></figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
+  ),
+);
+
+test(
+  'code title resolves a reference defined in the document',
+  buildHtmlTestingCode(
+    stripIndent`
+    \`\`\`js:[app.js]
+    'Hello code'
+    \`\`\`
+
+    [app.js]: ./app.js
+    `,
+    `<figure class="language-js"><figcaption><a href="./app.js">app.js</a></figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
+  ),
+);
+
+test(
+  'code title in a list in a block quote',
+  buildHtmlTestingCode(
+    stripIndent`
+    > - \`\`\`js:*app*.js {.b}
+    >   'Hello code'
+    >   \`\`\`
+    `,
+    `<blockquote>
+<ul>
+<li>
+<figure class="language-js"><figcaption><em>app</em>.js</figcaption><pre class="language-js"><code class="language-js b"><span class="token string">'Hello code'</span></code></pre></figure>
+</li>
+</ul>
+</blockquote>`,
+  ),
+);
+
+test(
+  'escapes in the code title',
+  buildProcessorTestingCode(
+    stripIndent`
+    \`\`\`py:\\_\\_init\\_\\_.py \\{.a}
+    'Hello code'
+    \`\`\`
+    `,
+    stripIndent`
+    root[1]
+    └─0 code[1]
+        │ lang: "py"
+        │ meta: null
+        └─0 text "__init__.py {.a}"
+    `,
+    `<figure class="language-py"><figcaption>__init__.py {.a}</figcaption><pre class="language-py"><code class="language-py"><span class="token string">'Hello code'</span></code></pre></figure>`,
+  ),
+);
+
+test(
+  'the first colon of the first word starts the title',
+  buildProcessorTestingCode(
+    stripIndent`
+    \`\`\`js:a:b
+    'Hello code'
+    \`\`\`
+
+    \`\`\`:app.js
+    'Hello code'
+    \`\`\`
+
+    \`\`\`js:
+    'Hello code'
+    \`\`\`
+
+    \`\`\`js a:b
+    'Hello code'
+    \`\`\`
+    `,
+    stripIndent`
+    root[4]
+    ├─0 code[1]
+    │   │ lang: "js"
+    │   │ meta: null
+    │   └─0 text "a:b"
+    ├─1 code "'Hello code'"
+    │     lang: ":app.js"
+    │     meta: null
+    ├─2 code "'Hello code'"
+    │     lang: "js"
+    │     meta: null
+    └─3 code "'Hello code'"
+          lang: "js"
+          meta: "a:b"
+    `,
+    `<figure class="language-js"><figcaption>a:b</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>
+<pre class="language-:app.js"><code class="language-:app.js">'Hello code'</code></pre>
+<pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre>
+<pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre>`,
+  ),
+);
+
+test(
+  'parseFigcaptionAsInline disabled keeps the code title as written',
+  buildProcessorTestingCode(
+    stripIndent`
+    \`\`\`js:**a** \\*b\\* &amp; c {.d}
     'Hello code'
     \`\`\`
     `,
@@ -50,9 +214,10 @@ test(
     root[1]
     └─0 code "'Hello code'"
           lang: "js"
-          meta: "x=1 title=app.js"
+          meta: null
     `,
-    `<figure class="language-js"><figcaption>app.js</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
+    `<figure class="language-js"><figcaption>**a** *b* &#x26; c</figcaption><pre class="language-js"><code class="language-js d"><span class="token string">'Hello code'</span></code></pre></figure>`,
+    { parseFigcaptionAsInline: false },
   ),
 );
 
@@ -84,9 +249,10 @@ test(
     `,
     stripIndent`
     root[1]
-    └─0 code "'Hello code'"
-          lang: "js:app.js"
-          meta: "{#code-id}"
+    └─0 code[1]
+        │ lang: "js"
+        │ meta: null
+        └─0 text "app.js"
     `,
     `<figure class="language-js"><figcaption>app.js</figcaption><pre class="language-js"><code id="code-id" class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
   ),
@@ -107,6 +273,107 @@ test(
           meta: "{#code-id .highlight data-line=\\"1\\"}"
     `,
     `<pre class="language-js"><code id="code-id" class="language-js highlight" data-line="1"><span class="token string">'Hello code'</span></code></pre>`,
+  ),
+);
+
+test(
+  'code attributes are parsed and filtered as the attributes of a heading',
+  buildHtmlTestingCode(
+    stripIndent`
+    \`\`\`js {#a.b #c onclick="f()" hidden title="T"}
+    'Hello code'
+    \`\`\`
+
+    # h {#a.b #c onclick="f()" hidden title="T"}
+    `,
+    `<pre class="language-js"><code id="a" class="language-js b" hidden title="T"><span class="token string">'Hello code'</span></code></pre>
+<section class="level1"><h1 id="a" class="b" hidden title="T">h</h1></section>`,
+  ),
+);
+
+test(
+  'only the last attribute list goes to the code',
+  buildProcessorTestingCode(
+    stripIndent`
+    \`\`\`js:app.js {.a} {.b}
+    'Hello code'
+    \`\`\`
+    `,
+    stripIndent`
+    root[1]
+    └─0 code[2]
+        │ lang: "js"
+        │ meta: null
+        ├─0 text "app.js "
+        └─1 text "{.a}"
+    `,
+    `<figure class="language-js"><figcaption>app.js {.a}</figcaption><pre class="language-js"><code class="language-js b"><span class="token string">'Hello code'</span></code></pre></figure>`,
+  ),
+);
+
+test(
+  'an empty attribute list keeps the list before it in the title',
+  buildHtmlTestingCode(
+    stripIndent`
+    \`\`\`js:app {.js} {}
+    'Hello code'
+    \`\`\`
+    `,
+    `<figure class="language-js"><figcaption>app {.js}</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
+  ),
+);
+
+test(
+  'an attribute list that does not end the info string is not applied',
+  buildProcessorTestingCode(
+    stripIndent`
+    \`\`\`js {.a} x
+    'Hello code'
+    \`\`\`
+    `,
+    stripIndent`
+    root[1]
+    └─0 code "'Hello code'"
+          lang: "js"
+          meta: "{.a} x"
+    `,
+    `<pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre>`,
+  ),
+);
+
+test(
+  'an info string that holds only an attribute list is a language',
+  buildProcessorTestingCode(
+    stripIndent`
+    \`\`\`{.a}
+    'Hello code'
+    \`\`\`
+    `,
+    stripIndent`
+    root[1]
+    └─0 code "'Hello code'"
+          lang: "{.a}"
+          meta: null
+    `,
+    `<pre class="language-{.a}"><code class="language-{.a}">'Hello code'</code></pre>`,
+  ),
+);
+
+test(
+  'meta other than the attribute list is not interpreted',
+  buildProcessorTestingCode(
+    stripIndent`
+    \`\`\`js x=1 title=app.js {#code-id}
+    'Hello code'
+    \`\`\`
+    `,
+    stripIndent`
+    root[1]
+    └─0 code "'Hello code'"
+          lang: "js"
+          meta: "x=1 title=app.js {#code-id}"
+    `,
+    `<pre class="language-js"><code id="code-id" class="language-js"><span class="token string">'Hello code'</span></code></pre>`,
   ),
 );
 
@@ -133,147 +400,23 @@ test(
 );
 
 test(
-  'code with title metadata and id attribute',
-  buildProcessorTestingCode(
-    stripIndent`
-    \`\`\`js title=app.js {#code-id}
-    'Hello code'
-    \`\`\`
-    `,
-    stripIndent`
-    root[1]
-    └─0 code "'Hello code'"
-          lang: "js"
-          meta: "title=app.js {#code-id}"
-    `,
-    `<figure class="language-js"><figcaption>app.js</figcaption><pre class="language-js"><code id="code-id" class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
-  ),
-);
-
-test(
-  'code with brace in title value',
-  buildProcessorTestingCode(
-    stripIndent`
-    \`\`\`js title={App}
-    'Hello code'
-    \`\`\`
-    `,
-    stripIndent`
-    root[1]
-    └─0 code "'Hello code'"
-          lang: "js"
-          meta: "title={App}"
-    `,
-    `<figure class="language-js"><figcaption>{App}</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
-  ),
-);
-
-test(
-  'code with brace in title value and id attribute',
-  buildProcessorTestingCode(
-    stripIndent`
-    \`\`\`js title={App} {#code-id}
-    'Hello code'
-    \`\`\`
-    `,
-    stripIndent`
-    root[1]
-    └─0 code "'Hello code'"
-          lang: "js"
-          meta: "title={App} {#code-id}"
-    `,
-    `<figure class="language-js"><figcaption>{App}</figcaption><pre class="language-js"><code id="code-id" class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
-  ),
-);
-
-test(
-  'code with attr-like brace in title value',
-  buildProcessorTestingCode(
-    stripIndent`
-    \`\`\`js title={#my-id}
-    'Hello code'
-    \`\`\`
-    `,
-    stripIndent`
-    root[1]
-    └─0 code "'Hello code'"
-          lang: "js"
-          meta: "title={#my-id}"
-    `,
-    `<figure class="language-js"><figcaption>{#my-id}</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
-  ),
-);
-
-test(
-  'code with attr-like brace continuing title value',
-  buildProcessorTestingCode(
-    stripIndent`
-    \`\`\`js title=title{#continue-title} {.this-is-expected-attr}
-    'Hello code'
-    \`\`\`
-    `,
-    stripIndent`
-    root[1]
-    └─0 code "'Hello code'"
-          lang: "js"
-          meta: "title=title{#continue-title} {.this-is-expected-attr}"
-    `,
-    `<figure class="language-js"><figcaption>title{#continue-title}</figcaption><pre class="language-js"><code class="language-js this-is-expected-attr"><span class="token string">'Hello code'</span></code></pre></figure>`,
-  ),
-);
-
-test(
-  'code with quoted title containing space and attr-like brace',
-  buildProcessorTestingCode(
-    stripIndent`
-    \`\`\`js title="title {#not-attr}" {#real-attr}
-    'Hello code'
-    \`\`\`
-    `,
-    stripIndent`
-    root[1]
-    └─0 code "'Hello code'"
-          lang: "js"
-          meta: "title=\\"title {#not-attr}\\" {#real-attr}"
-    `,
-    `<figure class="language-js"><figcaption>title {#not-attr}</figcaption><pre class="language-js"><code id="real-attr" class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
-  ),
-);
-
-test(
   'code with title and id: assignIdToFigcaption moves ID from code to figcaption',
   buildProcessorTestingCode(
     stripIndent`
-    \`\`\`js:app.js {#code-id}
+    \`\`\`js:*app*.js {#code-id}
     'Hello code'
     \`\`\`
     `,
     stripIndent`
     root[1]
-    └─0 code "'Hello code'"
-          lang: "js:app.js"
-          meta: "{#code-id}"
+    └─0 code[2]
+        │ lang: "js"
+        │ meta: null
+        ├─0 emphasis[1]
+        │   └─0 text "app"
+        └─1 text ".js"
     `,
-    `<figure class="language-js"><figcaption id="code-id">app.js</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
-    { assignIdToFigcaption: true },
-  ),
-);
-
-test(
-  'code with title metadata and id: assignIdToFigcaption moves ID from code to figcaption',
-  buildProcessorTestingCode(
-    stripIndent`
-    \`\`\`js title=app.js {#code-id}
-    'Hello code'
-    \`\`\`
-    `,
-    stripIndent`
-    root[1]
-    └─0 code "'Hello code'"
-          lang: "js"
-          meta: "title=app.js {#code-id}"
-    `,
-    `<figure class="language-js"><figcaption id="code-id">app.js</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
+    `<figure class="language-js"><figcaption id="code-id"><em>app</em>.js</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
     { assignIdToFigcaption: true },
   ),
 );

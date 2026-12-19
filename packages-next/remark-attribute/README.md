@@ -50,4 +50,4 @@ Values are decoded for character references. Attributes are written to `data.hPr
 
 ## Fenced code
 
-The info string of a fenced code block (`` ```js title=app.js {#code-id} ``) is not handled here. VFM reads attributes from `code.meta` in its own code plugin.
+The info string of a fenced code block (`` ```js {#code-id} ``) is not handled here: CommonMark makes it a string, not inline content. VFM tokenizes it as inline content in its own code plugin, so an attribute list in it is an inline attribute list, and gives the one that ends it to the code the way a heading gets the one that ends its line.

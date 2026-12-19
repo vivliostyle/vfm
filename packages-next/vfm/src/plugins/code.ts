@@ -1,15 +1,23 @@
 import type * as hast from 'hast';
 import { toString } from 'hast-util-to-string';
 import type * as mdastType from 'mdast';
+import type { Extension as FromMarkdownExtension } from 'mdast-util-from-markdown';
 import type { Handler } from 'mdast-util-to-hast';
-import parseAttr from 'md-attr-parser';
+import type { Extension as MicromarkExtension } from 'micromark-util-types';
 // `refractor/all` registers every language, as `refractor` 3 did by default.
 import { refractor } from 'refractor/all';
+import { expandRaw } from '@vivliostyle/vfm-internal-utils-next';
+import type { Plugin } from 'unified';
 import type * as unist from 'unist';
 import { u } from 'unist-builder';
-import { visit } from 'unist-util-visit';
 import { visitParents } from 'unist-util-visit-parents';
 import * as v from 'valibot';
+import { codeFromMarkdown, type CodeWithTitle } from './code-mdast.js';
+import { codeSyntax } from './code-syntax.js';
+import {
+  DEFAULT_PARSE_FIGCAPTION_AS_INLINE,
+  type FigcaptionInlineOptions,
+} from './figure.js';
 
 export const CodeOptionsSchema = v.object({
   assignIdToFigcaption: v.optional(
@@ -35,160 +43,23 @@ const isCodeNode = (
 };
 
 /**
- * `hName` / `hProperties` / `hChildren` on mdast `Data` come from
- * `mdast-util-to-hast` (imported above). Only the VFM-specific channel is
- * declared here.
+ * remark plugin: parse the info string of fenced code as
+ * `language:title {attributes}` by registering the VFM fenced code syntax on
+ * the processor. The title is inline Markdown unless `parseFigcaptionAsInline`
+ * is off, and the attribute list that ends the info string goes to the code.
+ * @param options - Figcaption options.
  */
-declare module 'mdast' {
-  interface CodeData {
-    /**
-     * Internal channel used by the code plugin to carry the caption text
-     * extracted from `lang:title`, `title=...` meta, or `{title="..."}` attr
-     * blocks through to the handler. Kept off `hProperties` so it never
-     * leaks into actual HTML attributes.
-     */
-    figcaptionTitle?: string | undefined;
-  }
-}
-
-/**
- * Store `props` as the node's `hProperties`.
- * @param node - Code node.
- * @param props - Properties for the `<code>` element.
- */
-function setHProperties(node: mdastType.Code, props: hast.Properties): void {
-  node.data = { ...(node.data ?? {}), hProperties: props };
-}
-/**
- * Store the caption text on the node's internal `figcaptionTitle` channel.
- * @param node - Code node.
- * @param title - Caption text.
- */
-function setFigcaptionTitle(node: mdastType.Code, title: string): void {
-  node.data = { ...(node.data ?? {}), figcaptionTitle: title };
-}
-
-/**
- * Parse `lang:title` syntax and extract title to the figcaption channel.
- */
-function extractLangTitle(node: mdastType.Code): void {
-  const match = /^(.+?):(.+)$/.exec(node.lang ?? '');
-  if (!match) return;
-
-  // The regex has exactly 2 capture groups
-  const lang = match[1]!;
-  const title = match[2]!;
-  setFigcaptionTitle(node, title);
-  node.lang = lang;
-  if (node.position?.end.offset) {
-    node.position.end.offset -= title.length + 1;
-  }
-}
-
-/**
- * Parse key=value metadata from meta string.
- */
-function parseMetadata(meta: string): Record<string, string> {
-  const matches = meta.match(/(?:([^"\s]+?)=([^"\s]+)|([^"\s]+)="([^"]*?)")/g);
-  if (!matches) return {};
-
-  return Object.fromEntries(
-    matches.map((str) => {
-      // Each pattern captures one group before and after '='
-      const [k, v] = str.split('=') as [string, string];
-      return [k, v.replace(/(^"|"$)/g, '')];
-    }),
+export const mdast: Plugin<[FigcaptionInlineOptions?]> = function ({
+  parseFigcaptionAsInline = DEFAULT_PARSE_FIGCAPTION_AS_INLINE,
+}: FigcaptionInlineOptions = {}) {
+  const data = this.data() as {
+    micromarkExtensions?: MicromarkExtension[] | undefined;
+    fromMarkdownExtensions?: FromMarkdownExtension[] | undefined;
+  };
+  (data.micromarkExtensions ??= []).push(codeSyntax());
+  (data.fromMarkdownExtensions ??= []).push(
+    codeFromMarkdown({ parseFigcaptionAsInline }),
   );
-}
-
-/**
- * Check if a position in the string is inside a quoted value.
- * Note: Escaped quotes are not considered as parseMetadata doesn't support them.
- */
-function isInsideQuotes(meta: string, pos: number): boolean {
-  let inQuotes = false;
-  for (let i = 0; i < pos; i++) {
-    if (meta[i] === '"') {
-      inQuotes = !inQuotes;
-    }
-  }
-  return inQuotes;
-}
-
-/**
- * Find valid `{...}` attribute block in meta string.
- */
-function findValidAttrBlock(
-  meta: string,
-): { prop: hast.Properties; eaten: string } | null {
-  let searchStart = 0;
-  while (searchStart < meta.length) {
-    const braceIndex = meta.indexOf('{', searchStart);
-    if (braceIndex === -1) break;
-
-    // Skip if inside quoted string like title="foo {#bar}"
-    if (isInsideQuotes(meta, braceIndex)) {
-      searchStart = braceIndex + 1;
-      continue;
-    }
-
-    // Attribute block must be at start or preceded by whitespace
-    // This prevents matching `{...}` inside values like `title=foo{#bar}`
-    if (braceIndex > 0 && !/\s/.test(meta[braceIndex - 1]!)) {
-      searchStart = braceIndex + 1;
-      continue;
-    }
-
-    const parsed = parseAttr(meta.slice(braceIndex));
-    const hasValidAttrs =
-      parsed.prop.id !== undefined ||
-      parsed.prop.class !== undefined ||
-      Object.values(parsed.prop).some((v) => v !== undefined);
-
-    if (parsed.eaten && parsed.eaten.startsWith('{') && hasValidAttrs) {
-      return { prop: parsed.prop as hast.Properties, eaten: parsed.eaten };
-    }
-    searchStart = braceIndex + 1;
-  }
-  return null;
-}
-
-/**
- * Process meta string to extract title and `{...}` attributes.
- */
-function processMeta(node: mdastType.Code): void {
-  if (!node.meta) return;
-
-  const metadata = parseMetadata(node.meta);
-  if (metadata.title) {
-    setFigcaptionTitle(node, metadata.title);
-  }
-
-  const attrBlock = findValidAttrBlock(node.meta);
-  if (attrBlock) {
-    // attrBlock can carry `title=...`; route it through the figcaption channel
-    // and keep only HTML attributes on hProperties.
-    const { title: blockTitle, ...rest } = attrBlock.prop;
-    if (typeof blockTitle === 'string') {
-      setFigcaptionTitle(node, blockTitle);
-    }
-    setHProperties(node, rest);
-  } else {
-    setHProperties(node, {});
-  }
-}
-
-/**
- * remark plugin: extract `lang:title`, `title=` meta and `{...}` attributes
- * from fenced code. The attribute list in the info string is parsed here with
- * `md-attr-parser`, not by the attribute plugin.
- * @returns Transformer.
- */
-export const mdast = () => (tree: unist.Node) => {
-  visit(tree as mdastType.Root, 'code', (node) => {
-    extractLangTitle(node);
-    processMeta(node);
-  });
 };
 
 const LANGUAGE_CLASS_PREFIX = 'language-';
@@ -251,13 +122,20 @@ export const handler =
   (state, maybeMdastNode) => {
     if (!isCodeNode(maybeMdastNode)) return undefined;
 
-    const node = maybeMdastNode;
+    const node: CodeWithTitle = maybeMdastNode;
     const value = node.value || '';
     const langMatch = node.lang?.match(/^[^ \t]+(?=[ \t]|$)/);
     const lang = langMatch?.[0] ?? 'text';
     const langClass = 'language-' + lang;
 
     const title = node.data?.figcaptionTitle;
+    // `Code.children` is VFM's own extension of the node (see
+    // `CodeWithTitle`); `state.all` only needs `children` at runtime.
+    const figcaptionChildren = node.children?.length
+      ? expandRaw(state.all(node as unknown as mdastType.Paragraph))
+      : title
+        ? [u('text', title)]
+        : [];
     const hProps: hast.Properties = { ...(node.data?.hProperties ?? {}) };
 
     // Merge language-* class with hProperties.class if present. `hProps.class`
@@ -277,7 +155,7 @@ export const handler =
     const pre = element('pre', preProps, [code]);
     state.patch(node, pre);
 
-    if (!title) {
+    if (figcaptionChildren.length === 0) {
       return pre;
     }
 
@@ -288,7 +166,7 @@ export const handler =
     }
 
     const figure = element('figure', { className: [langClass] }, [
-      element('figcaption', figcaptionProps, [u('text', title)]),
+      element('figcaption', figcaptionProps, figcaptionChildren),
       pre,
     ]);
     state.patch(node, figure);

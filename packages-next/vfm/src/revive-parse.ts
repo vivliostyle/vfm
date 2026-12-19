@@ -61,7 +61,7 @@ export const reviveParse = (options: ReviveParseOptions): PluggableList => [
   attr,
   slug,
   section,
-  code,
+  partial(code, options),
   frontmatter,
   ...isolatePlugins(options.plugins?.postMdast),
 ];
