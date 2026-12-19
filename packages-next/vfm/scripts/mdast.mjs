@@ -42,7 +42,7 @@ const vfm = VFM({
 console.log(
   inspectNoColor(vfm.parse(input))
     .replace(/ \(.+?\)$/gm, '')
-    .replace(/\n +data: .+/gm, ''),
+    .replace(/\n[ │]+data: .+/gm, ''),
 );
 if (withHtml) {
   console.log('---');

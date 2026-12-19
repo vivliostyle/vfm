@@ -24,7 +24,7 @@ export const buildProcessorTestingCode =
     // coordination with subsequent processing (e.g., hProperties for HAST conversion).
     // Therefore, validating the final HTML output is sufficient to confirm that the data
     // was applied correctly.
-    const D = /\n +data: .+/gm;
+    const D = /\n[ │]+data: .+/gm;
     expect(
       unistInspectNoColor(vfm.parse(input)).replace(R, '').replace(D, ''),
     ).toBe(expectedMdast.trim().replace(D, ''));
