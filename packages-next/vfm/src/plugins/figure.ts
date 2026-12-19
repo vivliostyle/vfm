@@ -3,6 +3,7 @@ import { raw } from 'hast-util-raw';
 import type * as mdast from 'mdast';
 import type { Extension as FromMarkdownExtension } from 'mdast-util-from-markdown';
 import type { State } from 'mdast-util-to-hast';
+import { expandRaw } from '@vivliostyle/vfm-internal-utils-next';
 import type { Plugin } from 'unified';
 import { u } from 'unist-builder';
 import { visit } from 'unist-util-visit';
@@ -251,7 +252,7 @@ export const buildFigure = (
   // `Image.children` is VFM's own extension of the node (see
   // `ImageWithParsedCaption`); `state.all` only needs `children` at runtime.
   const figcaptionChildren = hasInlineCaption
-    ? state.all(mdastImage as unknown as mdast.Paragraph)
+    ? expandRaw(state.all(mdastImage as unknown as mdast.Paragraph))
     : // No empty text node for an image without a caption, so that the
       // figcaption is empty in the tree as well as in the HTML.
       altText
@@ -263,6 +264,13 @@ export const buildFigure = (
     properties: figcaptionProps,
     children: figcaptionChildren,
   };
+  if (
+    hasInlineCaption &&
+    figcaptionChildren.length > 0 &&
+    explicitAlt === undefined
+  ) {
+    (hastImg.properties ??= {}).alt = accessibleName(figcaption);
+  }
 
   return figureOf(
     imgFigcaptionOrder === 'figcaption-img'
@@ -311,9 +319,9 @@ const accessibleName = (node: hast.RootContent | hast.Root): string => {
 };
 
 /**
- * Derive each figure image's `alt` from its rendered `<figcaption>`. Runs after
- * `rehype-raw` so inline HTML in a caption has been expanded into real
- * elements.
+ * Give each figure image without an `alt` the one derived from its rendered
+ * `<figcaption>`. Runs after `rehype-raw` so inline HTML in a caption has been
+ * expanded into real elements.
  *
  * CommonMark is not normative about what an `alt` may contain; it only
  * recommends "the plain string content"
@@ -347,11 +355,8 @@ const deriveImgAltFromFigcaption: Plugin<
             );
           const img = child('img');
           const figcaption = child('figcaption');
-          // An empty figcaption (an image without a caption) has no text to
-          // derive from: keep the `alt` the image has, which may be an
-          // explicit `{alt="..."}`.
           if (img && figcaption && figcaption.children.length > 0) {
-            (img.properties ??= {}).alt = accessibleName(figcaption);
+            (img.properties ??= {}).alt ??= accessibleName(figcaption);
           }
         });
       };

@@ -791,6 +791,23 @@ In the next version the ruby has [`<rp>`](#ruby-parentheses), so the reading is 
 </figure>
 ```
 
+When `parseFigcaptionAsInline: true` is specified and `alt` is written explicitly, with `{alt=...}` or on the `<img>` of a raw HTML `<figure>`, the next version outputs it as written. The current version replaces it with the text of the caption.
+
+**VFM**
+
+```md
+![**Figure** 1](./fig1.png){alt="Photo of fig 1"}
+```
+
+**HTML** (`parseFigcaptionAsInline: true`, next version)
+
+```html
+<figure>
+  <img src="./fig1.png" alt="Photo of fig 1">
+  <figcaption><strong>Figure</strong> 1</figcaption>
+</figure>
+```
+
 ### Text of alt and figcaption
 
 When `parseFigcaptionAsInline` is not specified, the caption is not rendered as Markdown. What the `alt` attribute and `<figcaption>` contain differs between the current version (`packages/vfm`, remark-parse 8) and the next version (`packages-next/vfm`, remark 13 generation).
@@ -814,7 +831,7 @@ The table compares the current version with the next version. `alt` and `<figcap
 | `![Fig: [text](url)](i.png)` | `Fig: [text](url)` | `Fig: text` |
 | `![$x$ text](i.png)` (`math: true`) | `$x$ text` | Same |
 
-With `parseFigcaptionAsInline: true` the `<figcaption>` is rendered as inline Markdown and `alt` is derived from it in both versions. Specify it when the caption needs a rendered ruby, a footnote or a link. The outputs of the two versions differ only in the `<rp>` of a ruby: `alt` is `Ruby (るび)` in the next version and `Rubyるび` in the current version. A mono ruby then has each character followed by its reading, `漢 (かん)字 (じ)`.
+With `parseFigcaptionAsInline: true` the `<figcaption>` is rendered as inline Markdown and `alt` is derived from it in both versions. Specify it when the caption needs a rendered ruby, a footnote or a link. The outputs of the two versions differ in an [explicit `alt`](#parse-figcaption-as-inline-markdown) and in the `<rp>` of a ruby: for a ruby, `alt` is `Ruby (るび)` in the next version and `Rubyるび` in the current version. A mono ruby then has each character followed by its reading, `漢 (かん)字 (じ)`.
 
 ## Link
 
