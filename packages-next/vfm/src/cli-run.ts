@@ -70,9 +70,6 @@ const choices = {
   'table-cell': ['align-attribute', 'align-class', 'align-style'],
 } as const;
 
-/** Error in how the command line was written, reported without a stack trace. */
-export class CliUsageError extends Error {}
-
 /** What the command line asks for. */
 export type CliCommand =
   | { type: 'help' }
@@ -88,52 +85,21 @@ export type CliCommand =
 export type CliStreams = {
   stdin: NodeJS.ReadableStream;
   stdout: NodeJS.WritableStream;
-  stderr: NodeJS.WritableStream;
 };
-
-/**
- * Tell whether `err` is an error that `parseArgs` throws for the arguments.
- * @param err - Caught value.
- * @returns `true` for an `ERR_PARSE_ARGS_*` error.
- */
-function isParseArgsError(err: unknown): err is Error {
-  return (
-    err instanceof Error &&
-    'code' in err &&
-    typeof err.code === 'string' &&
-    err.code.startsWith('ERR_PARSE_ARGS_')
-  );
-}
 
 /**
  * Parse the command line arguments.
  * @param args - Arguments without the executable and the script, as `process.argv.slice(2)`.
  * @returns What the command line asks for.
- * @throws {CliUsageError} On an unknown option, a missing or invalid option value, or more than one file name.
+ * @throws On an unknown option, a missing or invalid option value, or more than one file name.
  */
 export function parseCliArgs(args: string[]): CliCommand {
-  let parsed;
-  try {
-    parsed = parseArgs({
-      args,
-      options: optionsConfig,
-      allowPositionals: true,
-      tokens: true,
-    });
-  } catch (err) {
-    if (isParseArgsError(err)) {
-      // Node.js appends how to pass a positional argument that starts with
-      // `-` to the unknown option error. Only the first sentence is kept.
-      const message = err.message.replace(
-        /\. To specify a positional.*$/s,
-        '.',
-      );
-      throw new CliUsageError(message, { cause: err });
-    }
-    throw err;
-  }
-
-  const { values, positionals, tokens } = parsed;
+  const { values, positionals, tokens } = parseArgs({
+    args,
+    options: optionsConfig,
+    allowPositionals: true,
+    tokens: true,
+  });
   if (values.help) {
     return { type: 'help' };
   }
@@ -142,7 +108,7 @@ export function parseCliArgs(args: string[]): CliCommand {
   }
 
   if (positionals.length > 1) {
-    throw new CliUsageError(
+    throw new Error(
       `Too many arguments. Expected 1 file name but got ${positionals.length}.`,
     );
   }
@@ -153,7 +119,7 @@ export function parseCliArgs(args: string[]): CliCommand {
       value !== undefined &&
       !(allowed as readonly string[]).includes(value)
     ) {
-      throw new CliUsageError(
+      throw new Error(
         `Option '--${name}' must be one of ${allowed.join(', ')}, but got '${value}'.`,
       );
     }
@@ -202,27 +168,14 @@ function readPackage(): { description: string; version: string } {
 }
 
 /**
- * Format a caught value as the one line that the CLI prints for an error.
- * @param err - Caught value.
- * @returns First line of the error message, after `error: `.
- */
-function formatError(err: unknown): string {
-  const message = err instanceof Error ? err.message : String(err);
-  return `error: ${message.split('\n', 1)[0]}\n`;
-}
-
-/**
  * Run the CLI: convert the file given as the argument, or read stdin and
- * convert on a line `EOD` or when the input pauses.
+ * convert on a line `EOD` and at the end of the input.
  * @param args - Arguments without the executable and the script, as `process.argv.slice(2)`.
  * @param streams - Streams to read and write.
- * @returns Exit code: `0`, or `1` when the command line or a conversion had an error. With stdin, it is settled when the input ends.
+ * @returns Promise that is fulfilled when the conversion is done. It is rejected with the error of the command line, of reading the input or of the conversion.
  */
-export async function run(
-  args: string[],
-  streams: CliStreams,
-): Promise<number> {
-  const { stdin, stdout, stderr } = streams;
+export async function run(args: string[], streams: CliStreams): Promise<void> {
+  const { stdin, stdout } = streams;
 
   // Node.js reports a write to a pipe whose reader has exited, as `head` does
   // in `vfm input.md | head`, with an `EPIPE` error event, which is an
@@ -234,73 +187,40 @@ export async function run(
     throw err;
   });
 
-  let command;
-  try {
-    command = parseCliArgs(args);
-  } catch (err) {
-    if (err instanceof CliUsageError) {
-      stderr.write(formatError(err));
-      return 1;
-    }
-    throw err;
-  }
-
+  const command = parseCliArgs(args);
   if (command.type === 'help') {
     stdout.write(`\n  ${readPackage().description}\n${usage}\n`);
-    return 0;
+    return;
   }
   if (command.type === 'version') {
     stdout.write(`${readPackage().version}\n`);
-    return 0;
+    return;
   }
 
   const { filepath, options } = command;
-  let exitCode = 0;
 
   /**
-   * Convert the Markdown that `read` returns with the CLI options and print
-   * the HTML. An error of reading or converting, such as a file that does
-   * not exist or a malformed YAML frontmatter, is printed and sets the exit
-   * code to `1`.
-   * @param read - Function that returns the Markdown source.
+   * Convert `markdown` with the CLI options and print the HTML.
+   * @param markdown - Markdown source.
    */
-  const compile = (read: () => string) => {
-    try {
-      stdout.write(`${stringify(read(), options)}\n`);
-    } catch (err) {
-      stderr.write(formatError(err));
-      exitCode = 1;
-    }
+  const compile = (markdown: string) => {
+    stdout.write(`${stringify(markdown, options)}\n`);
   };
 
   if (filepath) {
-    compile(() => fs.readFileSync(filepath, 'utf8'));
-    return exitCode;
+    compile(fs.readFileSync(filepath, 'utf8'));
+    return;
   }
 
   let buffer = '';
   const rl = readline.createInterface({ input: stdin, terminal: false });
-
-  /**
-   * Convert the lines read so far and start over with an empty buffer.
-   */
-  const flush = () => {
-    const input = buffer;
-    buffer = '';
-    compile(() => input);
-  };
-
-  rl.on('pause', flush);
-
-  rl.on('line', (line) => {
+  for await (const line of rl) {
     if (line === 'EOD') {
-      flush();
-      return;
+      compile(buffer);
+      buffer = '';
+    } else {
+      buffer += line + '\n';
     }
-    buffer += line + '\n';
-  });
-
-  return new Promise((resolve) => {
-    rl.on('close', () => resolve(exitCode));
-  });
+  }
+  compile(buffer);
 }

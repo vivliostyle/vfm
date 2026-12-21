@@ -4,7 +4,7 @@ import path from 'path';
 import { PassThrough, Writable } from 'stream';
 import { text } from 'stream/consumers';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { CliUsageError, parseCliArgs, run } from '../src/cli-run.js';
+import { parseCliArgs, run } from '../src/cli-run.js';
 
 let dir: string;
 let file: string;
@@ -23,18 +23,16 @@ afterAll(() => {
  * Run the CLI with in-memory streams and wait until it settles.
  * @param args - Command line arguments.
  * @param input - Text given to stdin. Stdin is closed without it.
- * @returns Exit code and the text written to stdout and stderr.
+ * @returns Text written to stdout.
  */
 async function runCli(args: string[], input?: string) {
   const stdin = new PassThrough();
   const stdout = new PassThrough();
-  const stderr = new PassThrough();
-  const running = run(args, { stdin, stdout, stderr });
+  const running = run(args, { stdin, stdout });
   stdin.end(input);
-  const code = await running;
+  await running;
   stdout.end();
-  stderr.end();
-  return { code, stdout: await text(stdout), stderr: await text(stderr) };
+  return text(stdout);
 }
 
 /**
@@ -51,12 +49,7 @@ function parseConvert(args: string[]) {
 }
 
 test('file', async () => {
-  const received = await runCli([file, '--partial']);
-  expect(received).toEqual({
-    code: 0,
-    stdout: '<p><em>text</em></p>\n',
-    stderr: '',
-  });
+  expect(await runCli([file, '--partial'])).toBe('<p><em>text</em></p>\n');
 });
 
 test('stdout whose reader has exited', async () => {
@@ -66,55 +59,45 @@ test('stdout whose reader has exited', async () => {
     },
   });
   const closed = new Promise((resolve) => stdout.on('close', resolve));
-  const stderr = new PassThrough();
-  const code = await run([file], { stdin: new PassThrough(), stdout, stderr });
+  await run([file], { stdin: new PassThrough(), stdout });
   await closed;
-  stderr.end();
-  expect(code).toBe(0);
-  expect(await text(stderr)).toBe('');
 });
 
 test('file that does not exist', async () => {
-  const received = await runCli([path.join(dir, 'none.md')]);
-  expect(received.code).toBe(1);
-  expect(received.stdout).toBe('');
-  expect(received.stderr).toMatch(/^error: ENOENT/);
-});
-
-test('stdin', async () => {
-  const received = await runCli(['-p'], '*text*\n');
-  expect(received).toEqual({
-    code: 0,
-    stdout: '<p><em>text</em></p>\n',
-    stderr: '',
+  await expect(runCli([path.join(dir, 'none.md')])).rejects.toMatchObject({
+    code: 'ENOENT',
   });
 });
 
+test('stdin', async () => {
+  expect(await runCli(['-p'], '*text*\n')).toBe('<p><em>text</em></p>\n');
+});
+
 test('stdin separated by EOD', async () => {
-  const received = await runCli(['-p'], 'a\nEOD\nb\n');
-  expect(received.stdout).toBe('<p>a</p>\n<p>b</p>\n');
+  expect(await runCli(['-p'], 'a\nEOD\nb\n')).toBe('<p>a</p>\n<p>b</p>\n');
+});
+
+test('stdin that cannot be read', async () => {
+  const stdin = new PassThrough();
+  const running = run(['-p'], { stdin, stdout: new PassThrough() });
+  stdin.destroy(new Error('read ECONNRESET'));
+  await expect(running).rejects.toThrow('read ECONNRESET');
 });
 
 test('malformed YAML frontmatter in a file', async () => {
   const bad = path.join(dir, 'bad.md');
   fs.writeFileSync(bad, '---\ntitle: [\n---\n\ntext\n');
-  const received = await runCli([bad]);
-  expect(received).toEqual({
-    code: 1,
-    stdout: '',
-    stderr:
-      'error: unexpected end of the stream within a flow collection (2:1)\n',
+  await expect(runCli([bad])).rejects.toMatchObject({
+    name: 'YAMLException',
+    message:
+      'unexpected end of the stream within a flow collection (2:1)\n\n 1 | title: [\n 2 | \n-----^',
   });
 });
 
-test('malformed YAML frontmatter in stdin does not stop the next input', async () => {
-  const received = await runCli(['-p'], '---\ntitle: [\n---\nEOD\ntext\n');
-  expect(received).toEqual({
-    code: 1,
-    stdout: '<p>text</p>\n',
-    stderr:
-      'error: unexpected end of the stream within a flow collection (2:1)\n',
-  });
+test('malformed YAML frontmatter in stdin', async () => {
+  await expect(
+    runCli(['-p'], '---\ntitle: [\n---\nEOD\ntext\n'),
+  ).rejects.toMatchObject({ name: 'YAMLException' });
 });
 
 test('no options', () => {
@@ -206,18 +189,17 @@ test('removed options are ignored and keep the file name', () => {
 });
 
 test('unknown option', async () => {
-  expect(() => parseCliArgs(['--partail', 'input.md'])).toThrow(CliUsageError);
-
-  const received = await runCli(['--partail', file]);
-  expect(received).toEqual({
-    code: 1,
-    stdout: '',
-    stderr: "error: Unknown option '--partail'.\n",
-  });
+  const error = { code: 'ERR_PARSE_ARGS_UNKNOWN_OPTION' };
+  expect(() => parseCliArgs(['--partail', 'input.md'])).toThrow(
+    expect.objectContaining(error),
+  );
+  await expect(runCli(['--partail', file])).rejects.toMatchObject(error);
 });
 
 test('option without its value', () => {
-  expect(() => parseCliArgs(['input.md', '--title'])).toThrow(CliUsageError);
+  expect(() => parseCliArgs(['input.md', '--title'])).toThrow(
+    expect.objectContaining({ code: 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE' }),
+  );
 });
 
 test('value that is not one of the choices', async () => {
@@ -227,37 +209,29 @@ test('value that is not one of the choices', async () => {
     '--footnote',
     '--table-cell',
   ]) {
-    expect(() => parseCliArgs([name, 'foo'])).toThrow(CliUsageError);
+    expect(() => parseCliArgs([name, 'foo'])).toThrow(
+      `Option '${name}' must be one of`,
+    );
   }
 
-  const received = await runCli(['--math-renderer', 'foo', file]);
-  expect(received).toEqual({
-    code: 1,
-    stdout: '',
-    stderr:
-      "error: Option '--math-renderer' must be one of mathjax, mathml, but got 'foo'.\n",
-  });
+  await expect(runCli(['--math-renderer', 'foo', file])).rejects.toThrow(
+    "Option '--math-renderer' must be one of mathjax, mathml, but got 'foo'.",
+  );
 });
 
 test('more than one file name', async () => {
-  const received = await runCli([file, file]);
-  expect(received).toEqual({
-    code: 1,
-    stdout: '',
-    stderr: 'error: Too many arguments. Expected 1 file name but got 2.\n',
-  });
+  await expect(runCli([file, file])).rejects.toThrow(
+    'Too many arguments. Expected 1 file name but got 2.',
+  );
 });
 
 test('--help', async () => {
-  const received = await runCli(['--help']);
-  expect(received.code).toBe(0);
-  expect(received.stdout).toContain('$ vfm <filename>');
-  expect(received.stdout).not.toContain('--disable-format-html');
-  expect(received.stdout).not.toContain('--captionless-image-policy');
+  const stdout = await runCli(['--help']);
+  expect(stdout).toContain('$ vfm <filename>');
+  expect(stdout).not.toContain('--disable-format-html');
+  expect(stdout).not.toContain('--captionless-image-policy');
 });
 
 test('--version', async () => {
-  const received = await runCli(['--version']);
-  expect(received.code).toBe(0);
-  expect(received.stdout).toMatch(/^\d+\.\d+\.\d+/);
+  expect(await runCli(['--version'])).toMatch(/^\d+\.\d+\.\d+/);
 });

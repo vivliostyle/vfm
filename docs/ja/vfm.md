@@ -124,18 +124,18 @@ vfm input.md
 echo "# Title" | vfm --partial
 ```
 
-VFM の現行バージョン (`packages/vfm`、remark-parse 8) は、コマンドラインを [meow](https://github.com/sindresorhus/meow) で解析します。VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) は、Node.js の [`util.parseArgs`](https://nodejs.org/api/util.html#utilparseargsconfig) で解析し、解釈できない指定をエラーにします。エラーは `error:` で始まる 1 行を標準エラー出力へ出力し、終了コードは `1` です。
+VFM の現行バージョン (`packages/vfm`、remark-parse 8) は、コマンドラインを [meow](https://github.com/sindresorhus/meow) で解析します。VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) は、Node.js の [`util.parseArgs`](https://nodejs.org/api/util.html#utilparseargsconfig) で解析し、解釈できない指定をエラーにします。エラーは捕捉されない例外になり、Node.js がスタック トレースとともに標準エラー出力へ表示します。終了コードは `1` です。
 
 | コマンドライン | 現行バージョン | 次期バージョン |
 | --- | --- | --- |
-| 未知のオプション : `vfm --partail input.md` | `input.md` がオプションの値になり、`vfm` は標準入力を待ちます。 | `error: Unknown option '--partail'.` |
+| 未知のオプション : `vfm --partail input.md` | `input.md` がオプションの値になり、`vfm` は標準入力を待ちます。 | `Unknown option '--partail'.` で始まるエラーになります。 |
 | キャメルケースのオプション名 : `vfm --hardLineBreaks input.md` | `--hard-line-breaks` と同じです。 | 未知のオプションとしてエラーになります。 |
-| 値を取らないオプションへの値 : `vfm --partial=false input.md` | `--partial` を指定しないときと同じです。 | `error: Option '-p, --partial' does not take an argument` |
-| 値のないオプション : `vfm input.md --title` | オプションは無視されます。 | `error: Option '--title <value>' argument missing` |
-| 選択肢にない値 : `vfm --math-renderer foo input.md` | スタック トレースを表示します。 | `error: Option '--math-renderer' must be one of mathjax, mathml, but got 'foo'.` |
-| 複数のファイル名 : `vfm a.md b.md` | 2 つ目以降のファイル名は無視されます。 | `error: Too many arguments. Expected 1 file name but got 2.` |
-| 読めないファイル : `vfm none.md` | スタック トレースを標準出力へ表示します。終了コードは `0` です。 | `error: ENOENT: no such file or directory, open 'none.md'` |
-| 変換中のエラー (`input.md` の YAML フロントマターが不正など) : `vfm input.md` | スタック トレースを標準出力へ表示します。終了コードは `0` です。 | エラー メッセージの 1 行目を表示します : `error: unexpected end of the stream within a flow collection (2:1)` |
+| 値を取らないオプションへの値 : `vfm --partial=false input.md` | `--partial` を指定しないときと同じです。 | エラー : `Option '-p, --partial' does not take an argument` |
+| 値のないオプション : `vfm input.md --title` | オプションは無視されます。 | エラー : `Option '--title <value>' argument missing` |
+| 選択肢にない値 : `vfm --math-renderer foo input.md` | スタック トレースを表示します。 | エラー : `Option '--math-renderer' must be one of mathjax, mathml, but got 'foo'.` |
+| 複数のファイル名 : `vfm a.md b.md` | 2 つ目以降のファイル名は無視されます。 | エラー : `Too many arguments. Expected 1 file name but got 2.` |
+| 読めないファイル : `vfm none.md` | スタック トレースを標準出力へ表示します。終了コードは `0` です。 | エラー : `ENOENT: no such file or directory, open 'none.md'` |
+| 変換中のエラー (`input.md` の YAML フロントマターが不正など) : `vfm input.md` | スタック トレースを標準出力へ表示します。終了コードは `0` です。 | `unexpected end of the stream within a flow collection (2:1)` で始まるエラーになります。 |
 | 廃止したオプション : `--disable-format-html`、`--captionless-image-policy <value>` | 機能します。 | ヘルプに表示されません。指定しても無視され、ファイル名は失われません。 |
 
 次期バージョンのヘルプは、これまでと同じオプションに加えて `--help` と `--version` を表示します。
