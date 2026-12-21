@@ -1,7 +1,7 @@
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
-import { PassThrough } from 'stream';
+import { PassThrough, Writable } from 'stream';
 import { text } from 'stream/consumers';
 import { afterAll, beforeAll, expect, test } from 'vitest';
 import { CliUsageError, parseCliArgs, run } from '../src/cli-run.js';
@@ -57,6 +57,21 @@ test('file', async () => {
     stdout: '<p><em>text</em></p>\n',
     stderr: '',
   });
+});
+
+test('stdout whose reader has exited', async () => {
+  const stdout = new Writable({
+    write(chunk, encoding, callback) {
+      callback(Object.assign(new Error('write EPIPE'), { code: 'EPIPE' }));
+    },
+  });
+  const closed = new Promise((resolve) => stdout.on('close', resolve));
+  const stderr = new PassThrough();
+  const code = await run([file], { stdin: new PassThrough(), stdout, stderr });
+  await closed;
+  stderr.end();
+  expect(code).toBe(0);
+  expect(await text(stderr)).toBe('');
 });
 
 test('file that does not exist', async () => {

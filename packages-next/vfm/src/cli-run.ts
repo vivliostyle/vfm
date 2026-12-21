@@ -224,6 +224,16 @@ export async function run(
 ): Promise<number> {
   const { stdin, stdout, stderr } = streams;
 
+  // Node.js reports a write to a pipe whose reader has exited, as `head` does
+  // in `vfm input.md | head`, with an `EPIPE` error event, which is an
+  // uncaught exception without a listener. Any other error stays one.
+  stdout.on('error', (err) => {
+    if (err instanceof Error && 'code' in err && err.code === 'EPIPE') {
+      return;
+    }
+    throw err;
+  });
+
   let command;
   try {
     command = parseCliArgs(args);
