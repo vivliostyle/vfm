@@ -35,22 +35,28 @@ interface InfoAsHeading {
 }
 
 /**
- * Process an info string the way a heading line is processed, so that the
- * attribute list that ends it goes to the code as one that ends a heading
- * goes to the heading. The language stands for the text before the list: an
- * info string that holds nothing but a list is a language.
+ * Process what follows the language the way a heading line is processed, so
+ * that the attribute list that ends it goes to the code as one that ends a
+ * heading goes to the heading. A heading takes a list only after other text,
+ * which here is the language, so a placeholder text stands for it.
  */
 const processAsHeading = (
   context: CompileContext,
-  language: string,
   content: PhrasingContent[],
 ): InfoAsHeading => {
-  const languageText: Text = { type: 'text', value: language };
+  const languagePlaceholder: Text = {
+    type: 'text',
+    value: 'LANGUAGE_PLACEHOLDER',
+  };
   const last = content.at(-1);
   let tree: Root = {
     type: 'root',
     children: [
-      { type: 'heading', depth: 1, children: [languageText, ...content] },
+      {
+        type: 'heading',
+        depth: 1,
+        children: [languagePlaceholder, ...content],
+      },
     ],
   };
   for (const transform of context.config.transforms) {
@@ -61,7 +67,9 @@ const processAsHeading = (
     return { attributes: undefined, content, attributesStart: undefined };
   }
 
-  const remaining = heading.children.filter((child) => child !== languageText);
+  const remaining = heading.children.filter(
+    (child) => child !== languagePlaceholder,
+  );
   const lastStart = last?.position?.start.offset;
   const isLastTaken =
     last?.type === 'attributeInline' &&
@@ -86,7 +94,6 @@ const exitAfterLanguage = (
     const source = this.sliceSerialize(token);
     const { attributes, content, attributesStart } = processAsHeading(
       this,
-      code.lang ?? '',
       fragment.children as PhrasingContent[],
     );
     if (attributes) {
