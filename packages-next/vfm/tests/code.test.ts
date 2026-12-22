@@ -222,6 +222,19 @@ test(
 );
 
 test(
+  'parseFigcaptionAsInline disabled keeps whitespace written as character references',
+  buildHtmlTestingCode(
+    stripIndent`
+    \`\`\`js:&nbsp;app&nbsp;
+    'Hello code'
+    \`\`\`
+    `,
+    `<figure class="language-js"><figcaption>\u00A0app\u00A0</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
+    { parseFigcaptionAsInline: false },
+  ),
+);
+
+test(
   'parseFigcaptionAsInline disabled leaves out the attribute list that whitespace follows',
   buildHtmlTestingCode(
     stripIndent`

@@ -106,11 +106,11 @@ const exitAfterLanguage = (
     } else if (parseFigcaptionAsInline) {
       if (content.length > 0) (code as CodeWithTitle).children = content;
     } else {
-      const title = decodeString(
+      const titleSource =
         attributesStart === undefined
           ? source
-          : source.slice(0, attributesStart - token.start.offset),
-      ).trim();
+          : source.slice(0, attributesStart - token.start.offset);
+      const title = decodeString(titleSource.trim());
       if (title) code.data = { ...code.data, figcaptionTitle: title };
     }
   };
