@@ -235,6 +235,21 @@ test(
 );
 
 test(
+  'parseFigcaptionAsInline disabled drops the whitespace before the attribute list as a heading does',
+  buildHtmlTestingCode(
+    stripIndent`
+    # &nbsp;app&nbsp; {.b}
+
+    \`\`\`js:&nbsp;app&nbsp; {.b}
+    'Hello code'
+    \`\`\`
+    `,
+    `<section class="level1"><h1 class="b" id="app">\u00A0app</h1><figure class="language-js"><figcaption>\u00A0app</figcaption><pre class="language-js"><code class="language-js b"><span class="token string">'Hello code'</span></code></pre></figure></section>`,
+    { parseFigcaptionAsInline: false },
+  ),
+);
+
+test(
   'parseFigcaptionAsInline disabled leaves out the attribute list that whitespace follows',
   buildHtmlTestingCode(
     stripIndent`
