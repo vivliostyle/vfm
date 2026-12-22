@@ -252,6 +252,19 @@ test(
 );
 
 test(
+  'parseFigcaptionAsInline disabled keeps whitespace other than spaces and tabs around the title',
+  buildHtmlTestingCode(
+    stripIndent`
+    \`\`\`js:\u3000app\u3000
+    'Hello code'
+    \`\`\`
+    `,
+    `<figure class="language-js"><figcaption>\u3000app\u3000</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
+    { parseFigcaptionAsInline: false },
+  ),
+);
+
+test(
   'parseFigcaptionAsInline disabled drops the whitespace before the attribute list as a heading does',
   buildHtmlTestingCode(
     stripIndent`

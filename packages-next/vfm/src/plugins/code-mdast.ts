@@ -117,7 +117,7 @@ const exitAfterLanguage = (
       const titleSource = isListTaken
         ? source.slice(0, attributesStart - token.start.offset)
         : source;
-      const decoded = decodeString(titleSource.trim());
+      const decoded = decodeString(titleSource.replace(/^[ \t]+|[ \t]+$/g, ''));
       const title = isListTaken ? decoded.replace(/\s+$/, '') : decoded;
       if (title) code.data = { ...code.data, figcaptionTitle: title };
     }
