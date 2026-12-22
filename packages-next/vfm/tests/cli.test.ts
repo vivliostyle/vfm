@@ -161,6 +161,25 @@ test('the last of the figcaption flag and its negation wins', () => {
   ).toBe(false);
 });
 
+test('boolean options take a `--no-` form', () => {
+  const { options } = parseConvert([
+    '--no-partial',
+    '--no-hard-line-breaks',
+    '--no-disable-math',
+    '--no-assign-id-to-figcaption',
+  ]);
+  expect(options).toEqual({
+    partial: false,
+    hardLineBreaks: false,
+    math: true,
+    assignIdToFigcaption: false,
+    parseFigcaptionAsInline: true,
+  });
+  expect(parseConvert(['--partial', '--no-partial']).options.partial).toBe(
+    false,
+  );
+});
+
 test('repeatable options take one value each', () => {
   const { filepath, options } = parseConvert([
     '-s',

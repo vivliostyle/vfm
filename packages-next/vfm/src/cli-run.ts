@@ -49,9 +49,8 @@ const optionsConfig = {
   'img-figcaption-order': { type: 'string' },
   'assign-id-to-figcaption': { type: 'boolean' },
   // The default. Declared so that the flag of the earlier versions is
-  // accepted. The last of this and its `no-` form on the command line wins.
+  // accepted and can be negated as `--no-parse-figcaption-as-inline`.
   'parse-figcaption-as-inline': { type: 'boolean' },
-  'no-parse-figcaption-as-inline': { type: 'boolean' },
   footnote: { type: 'string' },
   'table-cell': { type: 'string' },
   'rewrite-relative-href-extensions': { type: 'string', multiple: true },
@@ -86,11 +85,11 @@ export type CliStreams = {
  * @throws On an unknown option, a missing or invalid option value, or more than one file name.
  */
 export function parseCliArgs(args: string[]): CliCommand {
-  const { values, positionals, tokens } = parseArgs({
+  const { values, positionals } = parseArgs({
     args,
     options: optionsConfig,
     allowPositionals: true,
-    tokens: true,
+    allowNegative: true,
   });
   if (values.help) {
     return { type: 'help' };
@@ -105,15 +104,6 @@ export function parseCliArgs(args: string[]): CliCommand {
     );
   }
 
-  // `values` does not tell the order of `--parse-figcaption-as-inline` and
-  // `--no-parse-figcaption-as-inline`, so the last one is taken from the tokens.
-  const figcaptionOption = tokens.findLast(
-    (token) =>
-      token.kind === 'option' &&
-      (token.name === 'parse-figcaption-as-inline' ||
-        token.name === 'no-parse-figcaption-as-inline'),
-  );
-
   // `parseArgs` types the options that have choices as plain `string`, so
   // `v.parse` is needed to narrow them to their literal unions.
   const options = v.parse(StringifyMarkdownOptionsSchema, {
@@ -126,9 +116,7 @@ export function parseCliArgs(args: string[]): CliCommand {
     mathRenderer: values['math-renderer'],
     imgFigcaptionOrder: values['img-figcaption-order'],
     assignIdToFigcaption: values['assign-id-to-figcaption'],
-    parseFigcaptionAsInline:
-      figcaptionOption?.kind !== 'option' ||
-      figcaptionOption.name === 'parse-figcaption-as-inline',
+    parseFigcaptionAsInline: values['parse-figcaption-as-inline'] ?? true,
     footnote: values.footnote,
     table:
       values['table-cell'] === undefined
