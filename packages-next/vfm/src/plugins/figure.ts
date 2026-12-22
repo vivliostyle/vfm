@@ -150,11 +150,15 @@ const attachImageLabelContent: Plugin<[FigcaptionInlineOptions?], mdast.Root> =
     (data.fromMarkdownExtensions ??= []).push(imageLabelFromMarkdown());
 
     return (tree) => {
-      visit(tree, 'image', (image: ImageWithParsedCaption, _index, parent) => {
+      visit(tree, 'paragraph', (paragraph) => {
+        const lone = loneImageParagraph(paragraph);
+        if (!lone) return;
+        const image: ImageWithParsedCaption = lone.mdastImage;
         const children = takeImageLabelContent(image);
-        if (children && loneImageParagraph(parent)?.mdastImage === image) {
-          image.children = children;
-        }
+        if (children) image.children = children;
+      });
+      visit(tree, 'image', (image) => {
+        takeImageLabelContent(image);
       });
     };
   };
