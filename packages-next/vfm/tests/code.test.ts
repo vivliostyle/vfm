@@ -222,6 +222,19 @@ test(
 );
 
 test(
+  'parseFigcaptionAsInline disabled leaves out the attribute list that whitespace follows',
+  buildHtmlTestingCode(
+    stripIndent`
+    \`\`\`js:app.js {.b}&#32;
+    'Hello code'
+    \`\`\`
+    `,
+    `<figure class="language-js"><figcaption>app.js</figcaption><pre class="language-js"><code class="language-js b"><span class="token string">'Hello code'</span></code></pre></figure>`,
+    { parseFigcaptionAsInline: false },
+  ),
+);
+
+test(
   'code with id attribute',
   buildProcessorTestingCode(
     stripIndent`

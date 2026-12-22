@@ -48,7 +48,9 @@ const processAsHeading = (
     type: 'text',
     value: 'LANGUAGE_PLACEHOLDER',
   };
-  const last = content.at(-1);
+  const lastNonBlank = content.findLast(
+    (node) => node.type !== 'text' || node.value.trim() !== '',
+  );
   let tree: Root = {
     type: 'root',
     children: [
@@ -70,9 +72,9 @@ const processAsHeading = (
   const remaining = heading.children.filter(
     (child) => child !== languagePlaceholder,
   );
-  const lastStart = last?.position?.start.offset;
+  const lastStart = lastNonBlank?.position?.start.offset;
   const isLastTaken =
-    last?.type === 'attributeInline' &&
+    lastNonBlank?.type === 'attributeInline' &&
     !remaining.some((child) => child.position?.start.offset === lastStart);
   return {
     attributes: heading.data?.hProperties,
