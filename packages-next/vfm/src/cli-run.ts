@@ -62,14 +62,6 @@ const optionsConfig = {
   'captionless-image-policy': { type: 'string' },
 } as const;
 
-/** Values that the options with a fixed set of values accept. */
-const choices = {
-  'math-renderer': ['mathjax', 'mathml'],
-  'img-figcaption-order': ['img-figcaption', 'figcaption-img'],
-  footnote: ['pandoc', 'dpub', 'gcpm'],
-  'table-cell': ['align-attribute', 'align-class', 'align-style'],
-} as const;
-
 /** What the command line asks for. */
 export type CliCommand =
   | { type: 'help' }
@@ -113,18 +105,6 @@ export function parseCliArgs(args: string[]): CliCommand {
     );
   }
 
-  for (const [name, allowed] of Object.entries(choices)) {
-    const value = values[name as keyof typeof choices];
-    if (
-      value !== undefined &&
-      !(allowed as readonly string[]).includes(value)
-    ) {
-      throw new Error(
-        `Option '--${name}' must be one of ${allowed.join(', ')}, but got '${value}'.`,
-      );
-    }
-  }
-
   // `values` does not tell the order of `--parse-figcaption-as-inline` and
   // `--no-parse-figcaption-as-inline`, so the last one is taken from the tokens.
   const figcaptionOption = tokens.findLast(
@@ -150,7 +130,10 @@ export function parseCliArgs(args: string[]): CliCommand {
       figcaptionOption?.kind !== 'option' ||
       figcaptionOption.name === 'parse-figcaption-as-inline',
     footnote: values.footnote,
-    table: values['table-cell'] ? { cell: values['table-cell'] } : undefined,
+    table:
+      values['table-cell'] === undefined
+        ? undefined
+        : { cell: values['table-cell'] },
     rewriteRelativeHrefExtensions: values['rewrite-relative-href-extensions'],
   });
 

@@ -138,7 +138,7 @@ The current version of VFM (`packages/vfm`, remark-parse 8) parses the command l
 | Option name in camel case: `vfm --hardLineBreaks input.md` | Same as `--hard-line-breaks`. | Error, as an unknown option. |
 | Value for an option that takes none: `vfm --partial=false input.md` | Same as without `--partial`. | Error: `Option '-p, --partial' does not take an argument` |
 | Option without its value: `vfm input.md --title` | The option is ignored. | Error: `Option '--title <value>' argument missing` |
-| Value that is not one of the choices: `vfm --math-renderer foo input.md` | A stack trace. | Error: `Option '--math-renderer' must be one of mathjax, mathml, but got 'foo'.` |
+| Value that is not one of the choices: `vfm --math-renderer foo input.md` | A stack trace. | Error: `Invalid type: Expected ("mathjax" \| "mathml") but received "foo"` |
 | More than one file name: `vfm a.md b.md` | The second and later file names are ignored. | Error: `Too many arguments. Expected 1 file name but got 2.` |
 | File that cannot be read: `vfm none.md` | A stack trace on the standard output. The exit code is `0`. | Error: `ENOENT: no such file or directory, open 'none.md'` |
 | Error in the conversion, such as a malformed YAML frontmatter in `input.md`: `vfm input.md` | A stack trace on the standard output. The exit code is `0`. | Error that starts with `unexpected end of the stream within a flow collection (2:1)` |

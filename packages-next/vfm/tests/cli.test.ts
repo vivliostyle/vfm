@@ -209,14 +209,17 @@ test('value that is not one of the choices', async () => {
     '--footnote',
     '--table-cell',
   ]) {
-    expect(() => parseCliArgs([name, 'foo'])).toThrow(
-      `Option '${name}' must be one of`,
-    );
+    for (const value of ['foo', '']) {
+      expect(() => parseCliArgs([`${name}=${value}`])).toThrow(
+        expect.objectContaining({ name: 'ValiError' }),
+      );
+    }
   }
 
-  await expect(runCli(['--math-renderer', 'foo', file])).rejects.toThrow(
-    "Option '--math-renderer' must be one of mathjax, mathml, but got 'foo'.",
-  );
+  await expect(runCli(['--math-renderer', 'foo', file])).rejects.toMatchObject({
+    name: 'ValiError',
+    message: 'Invalid type: Expected ("mathjax" | "mathml") but received "foo"',
+  });
 });
 
 test('more than one file name', async () => {
