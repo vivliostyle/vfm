@@ -1,5 +1,8 @@
 import { test } from 'vitest';
 import { stripIndent } from 'common-tags';
+import type { Extension as FromMarkdownExtension } from 'mdast-util-from-markdown';
+import type { Processor } from 'unified';
+import { visit } from 'unist-util-visit';
 import { buildHtmlTestingCode, buildProcessorTestingCode } from './utils.js';
 
 test(
@@ -30,10 +33,9 @@ test(
     `,
     stripIndent`
     root[1]
-    └─0 code[1]
-        │ lang: "js"
-        │ meta: null
-        └─0 text "app.js"
+    └─0 code "'Hello code'"
+          lang: "js"
+          meta: null
     `,
     `<figure class="language-js"><figcaption>app.js</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
   ),
@@ -49,10 +51,9 @@ test(
     `,
     stripIndent`
     root[1]
-    └─0 code[1]
-        │ lang: "js"
-        │ meta: null
-        └─0 text "my app.js"
+    └─0 code "'Hello code'"
+          lang: "js"
+          meta: null
     `,
     `<figure class="language-js"><figcaption>my app.js</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
   ),
@@ -68,13 +69,9 @@ test(
     `,
     stripIndent`
     root[1]
-    └─0 code[1]
-        │ lang: "js"
-        │ meta: null
-        └─0 link[1]
-            │ title: null
-            │ url: "./link"
-            └─0 text "a"
+    └─0 code "'Hello code'"
+          lang: "js"
+          meta: null
     `,
     `<figure class="language-js"><figcaption><a href="#foobar">a</a></figcaption><pre class="language-js"><code data-comment="this is attr of code" class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
   ),
@@ -90,19 +87,9 @@ test(
     `,
     stripIndent`
     root[1]
-    └─0 code[1]
-        │ lang: "js"
-        │ meta: null
-        └─0 link[6]
-            │ title: null
-            │ url: "./foobar"
-            ├─0 emphasis[1]
-            │   └─0 text "l"
-            ├─1 text "i"
-            ├─2 html "<span>"
-            ├─3 text "n"
-            ├─4 html "</span>"
-            └─5 text "k"
+    └─0 code "'Hello code'"
+          lang: "js"
+          meta: null
     `,
     `<figure class="language-js"><figcaption><a href="./foobar"><em>l</em>i<span>n</span>k</a></figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
   ),
@@ -121,6 +108,38 @@ test(
     `<figure class="language-js"><figcaption><a href="./app.js">app.js</a></figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
   ),
 );
+
+test('a transform of a syntax extension is applied to the code title once, as to a heading', () => {
+  /**
+   * Register a syntax extension whose transform adds `!` to every text.
+   */
+  function exclaimText(this: Processor): void {
+    const data = this.data() as {
+      fromMarkdownExtensions?: FromMarkdownExtension[] | undefined;
+    };
+    (data.fromMarkdownExtensions ??= []).push({
+      transforms: [
+        (tree) => {
+          visit(tree, 'text', (text) => {
+            text.value += '!';
+          });
+        },
+      ],
+    });
+  }
+
+  buildHtmlTestingCode(
+    stripIndent`
+    # app.js
+
+    \`\`\`js:app.js
+    'Hello code'
+    \`\`\`
+    `,
+    `<section class="level1"><h1 id="appjs">app.js!</h1><figure class="language-js"><figcaption>app.js!</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure></section>`,
+    { plugins: { preMdast: [exclaimText] } },
+  )();
+});
 
 test(
   'code title in a list in a block quote',
@@ -150,10 +169,9 @@ test(
     `,
     stripIndent`
     root[1]
-    └─0 code[1]
-        │ lang: "py"
-        │ meta: null
-        └─0 text "__init__.py {.a}"
+    └─0 code "'Hello code'"
+          lang: "py"
+          meta: null
     `,
     `<figure class="language-py"><figcaption>__init__.py {.a}</figcaption><pre class="language-py"><code class="language-py"><span class="token string">'Hello code'</span></code></pre></figure>`,
   ),
@@ -181,10 +199,9 @@ test(
     `,
     stripIndent`
     root[4]
-    ├─0 code[1]
-    │   │ lang: "js"
-    │   │ meta: null
-    │   └─0 text "a:b"
+    ├─0 code "'Hello code'"
+    │     lang: "js"
+    │     meta: null
     ├─1 code "'Hello code'"
     │     lang: ":app.js"
     │     meta: null
@@ -290,10 +307,9 @@ test(
     `,
     stripIndent`
     root[1]
-    └─0 code[1]
-        │ lang: "js"
-        │ meta: null
-        └─0 text "app.js"
+    └─0 code "'Hello code'"
+          lang: "js"
+          meta: null
     `,
     `<figure class="language-js"><figcaption>app.js</figcaption><pre class="language-js"><code id="code-id" class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
   ),
@@ -342,11 +358,9 @@ test(
     `,
     stripIndent`
     root[1]
-    └─0 code[2]
-        │ lang: "js"
-        │ meta: null
-        ├─0 text "app.js "
-        └─1 text "{.a}"
+    └─0 code "'Hello code'"
+          lang: "js"
+          meta: null
     `,
     `<figure class="language-js"><figcaption>app.js {.a}</figcaption><pre class="language-js"><code class="language-js b"><span class="token string">'Hello code'</span></code></pre></figure>`,
   ),
@@ -450,12 +464,9 @@ test(
     `,
     stripIndent`
     root[1]
-    └─0 code[2]
-        │ lang: "js"
-        │ meta: null
-        ├─0 emphasis[1]
-        │   └─0 text "app"
-        └─1 text ".js"
+    └─0 code "'Hello code'"
+          lang: "js"
+          meta: null
     `,
     `<figure class="language-js"><figcaption id="code-id"><em>app</em>.js</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
     { assignIdToFigcaption: true },

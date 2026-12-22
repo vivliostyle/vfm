@@ -10,9 +10,14 @@ import { expandRaw } from '@vivliostyle/vfm-internal-utils-next';
 import type { Plugin } from 'unified';
 import type * as unist from 'unist';
 import { u } from 'unist-builder';
+import { visit } from 'unist-util-visit';
 import { visitParents } from 'unist-util-visit-parents';
 import * as v from 'valibot';
-import { codeFromMarkdown, type CodeWithTitle } from './code-mdast.js';
+import {
+  attachCodeTitle,
+  codeFromMarkdown,
+  type CodeWithTitle,
+} from './code-mdast.js';
 import { codeSyntax } from './code-syntax.js';
 import {
   DEFAULT_PARSE_FIGCAPTION_AS_INLINE,
@@ -48,19 +53,25 @@ const isCodeNode = (
  * the processor. The title is inline Markdown unless `parseFigcaptionAsInline`
  * is off, and the attribute list that ends the info string goes to the code.
  * @param options - Figcaption options.
+ * @returns Transformer that makes each title the `children` of its code.
  */
-export const mdast: Plugin<[FigcaptionInlineOptions?]> = function ({
-  parseFigcaptionAsInline = DEFAULT_PARSE_FIGCAPTION_AS_INLINE,
-}: FigcaptionInlineOptions = {}) {
-  const data = this.data() as {
-    micromarkExtensions?: MicromarkExtension[] | undefined;
-    fromMarkdownExtensions?: FromMarkdownExtension[] | undefined;
+export const mdast: Plugin<[FigcaptionInlineOptions?], mdastType.Root> =
+  function ({
+    parseFigcaptionAsInline = DEFAULT_PARSE_FIGCAPTION_AS_INLINE,
+  }: FigcaptionInlineOptions = {}) {
+    const data = this.data() as {
+      micromarkExtensions?: MicromarkExtension[] | undefined;
+      fromMarkdownExtensions?: FromMarkdownExtension[] | undefined;
+    };
+    (data.micromarkExtensions ??= []).push(codeSyntax());
+    (data.fromMarkdownExtensions ??= []).push(
+      codeFromMarkdown({ parseFigcaptionAsInline }),
+    );
+
+    return (tree) => {
+      visit(tree, 'code', attachCodeTitle);
+    };
   };
-  (data.micromarkExtensions ??= []).push(codeSyntax());
-  (data.fromMarkdownExtensions ??= []).push(
-    codeFromMarkdown({ parseFigcaptionAsInline }),
-  );
-};
 
 const LANGUAGE_CLASS_PREFIX = 'language-';
 

@@ -19,11 +19,16 @@ declare module 'mdast' {
   interface CodeData {
     /** Title of the code as plain text. */
     figcaptionTitle?: string | undefined;
+    /**
+     * Title of the code as inline Markdown, from the end of parsing until
+     * `attachCodeTitle` makes it `children` of the code.
+     */
+    figcaptionChildren?: PhrasingContent[] | undefined;
   }
 }
 
 export interface CodeFromMarkdownOptions {
-  /** Keep the title as inline Markdown (`children`), not as plain text. */
+  /** Keep the title as inline Markdown, not as plain text. */
   parseFigcaptionAsInline: boolean;
 }
 
@@ -104,7 +109,9 @@ const exitAfterLanguage = (
     if (kind === 'meta') {
       code.meta = decodeString(source);
     } else if (parseFigcaptionAsInline) {
-      if (content.length > 0) (code as CodeWithTitle).children = content;
+      if (content.length > 0) {
+        code.data = { ...code.data, figcaptionChildren: content };
+      }
     } else {
       const isListTaken = attributesStart !== undefined;
       const titleSource = isListTaken
@@ -121,9 +128,13 @@ const exitAfterLanguage = (
  * `codeSyntax` tokenizes.
  *
  * The attribute list that ends the info string becomes `data.hProperties` of
- * the code. The title becomes `children` of the code, or with
+ * the code. The title becomes `data.figcaptionChildren` of the code, or with
  * `parseFigcaptionAsInline` off its source text becomes
  * `data.figcaptionTitle`. `meta` is kept as written.
+ *
+ * The transforms of every registered syntax are already applied to
+ * `data.figcaptionChildren`. It stays out of `children` during parsing so that
+ * they are not applied again with the rest of the document.
  * @param options - Options.
  * @returns Extension to register on a remark processor
  *   (`fromMarkdownExtensions`).
@@ -141,3 +152,19 @@ export const codeFromMarkdown = (
     codeFencedFenceMeta: exitAfterLanguage('meta', options),
   },
 });
+
+/**
+ * Make the title that `codeFromMarkdown` left in `data.figcaptionChildren`
+ * the `children` of its code.
+ * @param code - Code.
+ */
+export const attachCodeTitle = (code: CodeWithTitle): void => {
+  const { figcaptionChildren, ...data } = code.data ?? {};
+  if (!figcaptionChildren) return;
+  code.children = figcaptionChildren;
+  if (Object.keys(data).length > 0) {
+    code.data = data;
+  } else {
+    delete code.data;
+  }
+};
