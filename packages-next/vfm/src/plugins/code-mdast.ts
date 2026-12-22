@@ -25,6 +25,14 @@ declare module 'mdast' {
      */
     figcaptionChildren?: PhrasingContent[] | undefined;
   }
+
+  interface TextData {
+    /**
+     * Marks the text that stands for the language while an info string is
+     * processed as a heading line. It never reaches the tree.
+     */
+    isCodeLanguagePlaceholder?: true | undefined;
+  }
 }
 
 export interface CodeFromMarkdownOptions {
@@ -52,6 +60,7 @@ const processAsHeading = (
   const languagePlaceholder: Text = {
     type: 'text',
     value: 'LANGUAGE_PLACEHOLDER',
+    data: { isCodeLanguagePlaceholder: true },
   };
   const lastNonBlank = content.findLast(
     (node) => node.type !== 'text' || node.value.trim() !== '',
@@ -75,7 +84,8 @@ const processAsHeading = (
   }
 
   const remaining = heading.children.filter(
-    (child) => child !== languagePlaceholder,
+    (child) =>
+      !(child.type === 'text' && child.data?.isCodeLanguagePlaceholder),
   );
   const lastStart = lastNonBlank?.position?.start.offset;
   const isLastTaken =

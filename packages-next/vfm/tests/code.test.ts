@@ -141,6 +141,30 @@ test('a transform of a syntax extension is applied to the code title once, as to
   )();
 });
 
+test('a transform of a syntax extension that returns a new tree leaves the code title as it is', () => {
+  /**
+   * Register a syntax extension whose transform returns a copy of the tree.
+   */
+  function copyTree(this: Processor): void {
+    const data = this.data() as {
+      fromMarkdownExtensions?: FromMarkdownExtension[] | undefined;
+    };
+    (data.fromMarkdownExtensions ??= []).push({
+      transforms: [(tree) => structuredClone(tree)],
+    });
+  }
+
+  buildHtmlTestingCode(
+    stripIndent`
+    \`\`\`js:*app*.js {.a}
+    'Hello code'
+    \`\`\`
+    `,
+    `<figure class="language-js"><figcaption><em>app</em>.js</figcaption><pre class="language-js"><code class="language-js a"><span class="token string">'Hello code'</span></code></pre></figure>`,
+    { plugins: { preMdast: [copyTree] } },
+  )();
+});
+
 test(
   'code title in a list in a block quote',
   buildHtmlTestingCode(
