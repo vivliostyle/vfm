@@ -10,7 +10,7 @@ import { visit } from 'unist-util-visit';
 import * as v from 'valibot';
 import {
   imageLabelFromMarkdown,
-  type ImageLabelContents,
+  takeImageLabelContent,
 } from './figure-mdast.js';
 
 // Expressed as `v.union` of `v.literal` so consumers' schema walkers
@@ -144,19 +144,17 @@ const attachImageLabelContent: Plugin<[FigcaptionInlineOptions?], mdast.Root> =
   }: FigcaptionInlineOptions = {}) {
     if (!parseFigcaptionAsInline) return;
 
-    const contents: ImageLabelContents = new WeakMap();
     const data = this.data() as {
       fromMarkdownExtensions?: FromMarkdownExtension[] | undefined;
     };
-    (data.fromMarkdownExtensions ??= []).push(imageLabelFromMarkdown(contents));
+    (data.fromMarkdownExtensions ??= []).push(imageLabelFromMarkdown());
 
     return (tree) => {
-      visit(tree, 'paragraph', (paragraph) => {
-        const lone = loneImageParagraph(paragraph);
-        if (!lone) return;
-        const image: ImageWithParsedCaption = lone.mdastImage;
-        const children = contents.get(image);
-        if (children?.length) image.children = children;
+      visit(tree, 'image', (image: ImageWithParsedCaption, _index, parent) => {
+        const children = takeImageLabelContent(image);
+        if (children && loneImageParagraph(parent)?.mdastImage === image) {
+          image.children = children;
+        }
       });
     };
   };

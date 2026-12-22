@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { stripIndent } from 'common-tags';
 import type { Root } from 'hast';
+import type { Extension as FromMarkdownExtension } from 'mdast-util-from-markdown';
+import type { Processor } from 'unified';
 import { visit } from 'unist-util-visit';
 import {
   readMetadata,
@@ -1194,3 +1196,32 @@ test(
     { parseFigcaptionAsInline: true },
   ),
 );
+
+test('parseFigcaptionAsInline works on a processor copied from one that was used', () => {
+  const input = '![**a** b](img.png)';
+  const expected = `<figure><img src="img.png" alt="a b"><figcaption aria-hidden="true"><strong>a</strong> b</figcaption></figure>`;
+  const processor = VFM({ partial: true, parseFigcaptionAsInline: true });
+
+  expect(String(processor.processSync(input))).toBe(expected);
+  expect(String(processor().processSync(input))).toBe(expected);
+});
+
+test('parseFigcaptionAsInline keeps the caption when a transform of a syntax extension returns a new tree', () => {
+  /**
+   * Register a syntax extension whose transform returns a copy of the tree.
+   */
+  function copyTree(this: Processor): void {
+    const data = this.data() as {
+      fromMarkdownExtensions?: FromMarkdownExtension[] | undefined;
+    };
+    (data.fromMarkdownExtensions ??= []).push({
+      transforms: [(tree) => structuredClone(tree)],
+    });
+  }
+
+  buildHtmlTestingCode(
+    '![**a** b](img.png)',
+    `<figure><img src="img.png" alt="a b"><figcaption aria-hidden="true"><strong>a</strong> b</figcaption></figure>`,
+    { parseFigcaptionAsInline: true, plugins: { preMdast: [copyTree] } },
+  )();
+});
