@@ -516,6 +516,9 @@ importers:
       github-slugger:
         specifier: ^2.0.0
         version: 2.0.0
+      hast-util-dom-attributes:
+        specifier: ^5.0.1
+        version: 5.0.1
       hast-util-find-and-replace:
         specifier: ^5.0.2
         version: 5.0.2

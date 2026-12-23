@@ -371,6 +371,18 @@ test(
 );
 
 test(
+  'the language class is written once when the attributes of a code repeat it',
+  buildHtmlTestingCode(
+    stripIndent`
+    \`\`\`js {.highlight .language-js}
+    'Hello code'
+    \`\`\`
+    `,
+    `<pre class="language-js"><code class="language-js highlight"><span class="token string">'Hello code'</span></code></pre>`,
+  ),
+);
+
+test(
   'code attributes are parsed and filtered as the attributes of a heading',
   buildHtmlTestingCode(
     stripIndent`
