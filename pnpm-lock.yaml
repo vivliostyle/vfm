@@ -549,9 +549,6 @@ importers:
       mdast-util-to-string:
         specifier: ^4.0.0
         version: 4.0.0
-      meow:
-        specifier: ^13.2.0
-        version: 13.2.0
       micromark-factory-space:
         specifier: ^2.1.0
         version: 2.1.0
