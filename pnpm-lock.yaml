@@ -195,6 +195,9 @@ importers:
       '@vivliostyle/vfm-internal-utils-next':
         specifier: workspace:*
         version: link:../vfm-internal-utils
+      hast-util-dom-attributes:
+        specifier: ^5.0.1
+        version: 5.0.1
       hast-util-select:
         specifier: ^6.0.4
         version: 6.0.4

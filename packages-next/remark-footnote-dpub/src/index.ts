@@ -15,6 +15,7 @@ import {
   HastPropertiesSchema,
 } from '@vivliostyle/vfm-internal-utils-next';
 import type * as hast from 'hast';
+import { getClassList } from 'hast-util-dom-attributes';
 import { selectAll } from 'hast-util-select';
 import { h } from 'hastscript';
 import type { FootnoteDefinition } from 'mdast';
@@ -458,14 +459,12 @@ const createReplaceDpubPlaceholders =
 
       aside.properties.id = `fn${newRefIndex}`;
 
-      const backlink = aside.children.find((c): c is hast.Element => {
-        if (c.type !== 'element' || c.tagName !== 'a') return false;
-        const className = c.properties?.className;
-        return (
-          Array.isArray(className) &&
-          (className as unknown[]).includes('footnote-back')
-        );
-      });
+      const backlink = aside.children.find(
+        (c): c is hast.Element =>
+          c.type === 'element' &&
+          c.tagName === 'a' &&
+          getClassList(c).includes('footnote-back'),
+      );
       if (backlink) {
         const oldHref = String(backlink.properties?.href ?? '');
         const backMatch = /^#fnref(\d+)(-\d+)?$/.exec(oldHref);
