@@ -54,6 +54,7 @@ export const reviveParse = (options: ReviveParseOptions): PluggableList => [
   remarkCjkFriendly,
   remarkCjkFriendlyGfmStrikethrough,
   partial(attachImageLabelContent, options),
+  partial(code, options),
   lineBreaks(options),
   partial(math, options),
   ruby,
@@ -61,7 +62,6 @@ export const reviveParse = (options: ReviveParseOptions): PluggableList => [
   attr,
   slug,
   section,
-  code,
   frontmatter,
   ...isolatePlugins(options.plugins?.postMdast),
 ];

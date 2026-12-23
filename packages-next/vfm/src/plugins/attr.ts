@@ -6,8 +6,9 @@ import { type AnyPlugin, partial } from '../utils.js';
  *
  * `scope: 'permissive'` keeps every attribute except DOM event handlers, and a
  * trailing list on a heading line applies to the heading, as remark-attr was
- * configured in VFM 2.x. Fenced code attributes are read from `code.meta` by
- * the code plugin instead.
+ * configured in VFM 2.x. The code plugin has the info string of fenced code
+ * processed as a heading line, so the list that ends it is applied the same
+ * way.
  */
 export const mdast: AnyPlugin = partial(attribute, {
   scope: 'permissive',

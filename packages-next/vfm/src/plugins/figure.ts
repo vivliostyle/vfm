@@ -54,7 +54,7 @@ export type FigcaptionInlineOptions = v.InferInput<
   typeof FigcaptionInlineOptionsSchema
 >;
 
-const DEFAULT_PARSE_FIGCAPTION_AS_INLINE = true;
+export const DEFAULT_PARSE_FIGCAPTION_AS_INLINE = true;
 
 /**
  * Whether a value is an mdast `image` node.
