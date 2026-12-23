@@ -1,4 +1,5 @@
 import type * as hast from 'hast';
+import { getClassList, setClassList } from 'hast-util-dom-attributes';
 import { h, type Child } from 'hastscript';
 import { u } from 'unist-builder';
 import type { VFile } from 'vfile';
@@ -87,6 +88,26 @@ const createHead = (data: Metadata, vfile: VFile): Child[] => {
 };
 
 /**
+ * Put the classes of the root `class` of the metadata before the classes of
+ * an element.
+ * @param element - `<html>` or `<body>`.
+ * @param metadata - Metadata.
+ * @returns The element.
+ */
+const prependRootClass = (
+  element: hast.Element,
+  metadata: Metadata,
+): hast.Element => {
+  if (typeof metadata.class === 'string') {
+    element.properties = setClassList(element, [
+      ...getClassList({ ...element, properties: { class: metadata.class } }),
+      ...getClassList(element),
+    ]);
+  }
+  return element;
+};
+
+/**
  * Create Markdown AST for `<body>`.
  * @param metadata - Metadata.
  * @param tree - Tree of Markdown AST.
@@ -101,16 +122,11 @@ const createBody = (metadata: Metadata, tree: hast.Root) => {
 
   contents.push(u('text', '\n'));
 
-  const props = createProperties(metadata.body);
-
   // <body class="root-class body-class1 body-class2 ...">
-  if (typeof metadata.class === 'string') {
-    props.class = props.class
-      ? `${metadata.class} ${props.class}`
-      : metadata.class;
-  }
-
-  return h('body', props, ...contents);
+  return prependRootClass(
+    h('body', createProperties(metadata.body), ...contents),
+    metadata,
+  );
 };
 
 /**
@@ -137,22 +153,18 @@ const createHTML = (metadata: Metadata, tree: hast.Root, vfile: VFile) => {
     props.dir = metadata.dir;
   }
 
-  // <html class="root-class html-class1 html-class2 ...">
-  if (typeof metadata.class === 'string') {
-    props.class = props.class
-      ? `${metadata.class} ${props.class}`
-      : metadata.class;
-  }
-
   // hastscript 9 reads a text node in the properties position as properties,
   // so children are always passed after an explicit properties object.
-  return h('html', props, [
+  const html = h('html', props, [
     u('text', '\n'),
     h('head', {}, ...createHead(metadata, vfile)),
     u('text', '\n'),
     createBody(metadata, tree),
     u('text', '\n'),
   ]);
+
+  // <html class="root-class html-class1 html-class2 ...">
+  return prependRootClass(html, metadata);
 };
 
 /**
