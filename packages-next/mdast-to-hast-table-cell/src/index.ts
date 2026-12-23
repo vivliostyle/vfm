@@ -1,6 +1,6 @@
 import type * as hast from 'hast';
+import { getClassList, setClassList } from 'hast-util-dom-attributes';
 import { getAttribute as getAttributeHast2 } from 'hast-util-get-attribute';
-import { getClassList as getClassListHast2 } from 'hast-util-get-class-list';
 import {
   type Handler as ToHastHandler,
   type State as ToHastState,
@@ -9,19 +9,16 @@ import { visit } from 'unist-util-visit';
 import * as v from 'valibot';
 
 /**
- * `hast-util-get-attribute` / `hast-util-get-class-list` 1.x are typed against
- * `@types/hast` 2. Their `Readonly<Element>` parameters reject `@types/hast` 3
- * elements under `exactOptionalPropertyTypes` only because of the
- * `| undefined` on `position`; the runtime shape is identical.
- * @todo Drop these casts once the utilities ship `@types/hast` 3 types.
+ * `hast-util-get-attribute` 1.x is typed against `@types/hast` 2. Its
+ * `Readonly<Element>` parameter rejects `@types/hast` 3 elements under
+ * `exactOptionalPropertyTypes` only because of the `| undefined` on
+ * `position`; the runtime shape is identical.
+ * @todo Drop this cast once `hast-util-get-attribute` ships `@types/hast` 3 types.
  */
 const getAttribute = getAttributeHast2 as unknown as (
   element: hast.Element,
   qualifiedName: string,
 ) => string | null;
-const getClassList = getClassListHast2 as unknown as (
-  element: hast.Element,
-) => string[];
 
 export type TableCellAlign = 'left' | 'center' | 'right';
 
@@ -72,13 +69,14 @@ export const alignByClass: TableCellHook =
   ({ node, align, properties, children }) => {
     const outputProperties = { ...properties };
     delete outputProperties.align;
+    const cell = { ...node, properties: outputProperties, children };
     if (align) {
-      outputProperties.className = [
-        ...getClassList({ ...node, properties: outputProperties }),
+      cell.properties = setClassList(cell, [
+        ...getClassList(cell),
         `table-align-${align}`,
-      ];
+      ]);
     }
-    return [{ ...node, properties: outputProperties, children }];
+    return [cell];
   };
 
 /**

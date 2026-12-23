@@ -55,12 +55,12 @@ importers:
       '@types/hast':
         specifier: ^3.0.5
         version: 3.0.5
+      hast-util-dom-attributes:
+        specifier: ^5.0.1
+        version: 5.0.1
       hast-util-get-attribute:
         specifier: ^1.1.1
         version: 1.1.1
-      hast-util-get-class-list:
-        specifier: ^1.0.0
-        version: 1.0.0
       mdast-util-to-hast:
         specifier: ^13.2.1
         version: 13.2.1
@@ -1917,6 +1917,9 @@ packages:
 
   hast-to-hyperscript@9.0.1:
     resolution: {integrity: sha512-zQgLKqF+O2F72S1aa4y2ivxzSlko3MAvxkwG8ehGmNiqd98BIN3JM1rAJPmplEyLmGLO2QZYJtIneOSZ2YbJuA==}
+
+  hast-util-dom-attributes@5.0.1:
+    resolution: {integrity: sha512-A/4b6VZVWamuZSJ9yZLwLIROmLJ5gNcLxDhOH0MfyK1iHhpwemBiA8VFAg5lvWK4FT1Q7gGt/viGajTWPem/FA==}
 
   hast-util-embedded@1.0.6:
     resolution: {integrity: sha512-JQMW+TJe0UAIXZMjCJ4Wf6ayDV9Yv3PBDPsHD4ExBpAspJ6MOcCX+nzVF+UJVv7OqPcg852WEMSHQPoRA+FVSw==}
@@ -4104,6 +4107,11 @@ snapshots:
       style-to-object: 0.3.0
       unist-util-is: 4.1.0
       web-namespaces: 1.1.4
+
+  hast-util-dom-attributes@5.0.1:
+    dependencies:
+      '@types/hast': 3.0.5
+      property-information: 7.2.0
 
   hast-util-embedded@1.0.6:
     dependencies:
