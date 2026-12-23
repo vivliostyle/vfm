@@ -68,13 +68,16 @@ test('the default processor parses every VFM syntax into its node', () => {
 test('attributes are attached as hProperties', () => {
   const tree = parse();
   const heading = tree.children.find((node) => node.type === 'heading');
-  expect(heading?.data?.hProperties).toStrictEqual({ id: 'id', class: 'cls' });
+  expect(heading?.data?.hProperties).toStrictEqual({
+    id: 'id',
+    className: ['cls'],
+  });
   const strong: Nodes[] = [];
   visit(tree, 'strong', (node) => {
     strong.push(node);
   });
   expect(strong).toHaveLength(1);
-  expect(strong[0]?.data?.hProperties).toStrictEqual({ class: 'x' });
+  expect(strong[0]?.data?.hProperties).toStrictEqual({ className: ['x'] });
 });
 
 test('math nodes are not produced when math is off', () => {

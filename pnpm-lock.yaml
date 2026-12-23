@@ -119,12 +119,18 @@ importers:
 
   packages-next/remark-attribute:
     dependencies:
+      '@types/hast':
+        specifier: ^3.0.5
+        version: 3.0.5
       '@types/mdast':
         specifier: ^4.0.0
         version: 4.0.4
       '@types/unist':
         specifier: ^3.0.0
         version: 3.0.3
+      hast-util-dom-attributes:
+        specifier: ^5.0.1
+        version: 5.0.1
       html-element-attributes:
         specifier: ^3.5.0
         version: 3.5.0

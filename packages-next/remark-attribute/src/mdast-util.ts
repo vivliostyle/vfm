@@ -1,3 +1,5 @@
+import type { Element } from 'hast';
+import { getClassList, setClassList } from 'hast-util-dom-attributes';
 import { htmlElementAttributes } from 'html-element-attributes';
 import type {
   Data,
@@ -136,10 +138,10 @@ function exitAttributeValue(this: CompileContext, token: Token): undefined {
  */
 const cleanAttributes = (list: Array<[string, string]>) =>
   list.reduce<Record<string, string>>((cleaned, [key, value]) => {
-    if (key === 'class' && cleaned.class) {
-      cleaned.class += ' ' + value;
-    } else if (!Object.hasOwn(cleaned, key)) {
+    if (!Object.hasOwn(cleaned, key)) {
       cleaned[key] = value;
+    } else if (key === 'class') {
+      cleaned.class = `${cleaned.class} ${value}`;
     }
     return cleaned;
   }, {});
@@ -467,6 +469,34 @@ function nameFilter(config: Config, nodeType: string): NameFilter {
 }
 
 /**
+ * Wrap properties in an element, which is what the attribute utilities of
+ * hast take.
+ * @param properties - Properties.
+ * @returns Element with these properties.
+ */
+const elementWith = (properties: HProperties): Element => ({
+  type: 'element',
+  tagName: 'div',
+  properties,
+  children: [],
+});
+
+/**
+ * Add the class names of a `class` attribute value to properties.
+ * @param properties - Properties.
+ * @param value - Value of a `class` attribute.
+ * @returns New properties whose `className` holds the class names that were
+ *   there, then the added ones, each once.
+ */
+const addClassNames = (properties: HProperties, value: string): HProperties => {
+  const element = elementWith(properties);
+  return setClassList(element, [
+    ...getClassList(element),
+    ...getClassList(elementWith({ class: value })),
+  ]);
+};
+
+/**
  * Write attributes to `data.hProperties` of a node, keeping only the names
  * the scope allows and merging classes.
  * @param node - Target node.
@@ -484,13 +514,13 @@ function assignAttributes(
     return;
   }
   const data = (node.data ??= {});
-  const properties: HProperties = { ...(data.hProperties ?? {}) };
+  let properties: HProperties = { ...(data.hProperties ?? {}) };
   for (const [name, value] of entries) {
-    const current = properties[name];
-    properties[name] =
-      name === 'class' && typeof current === 'string'
-        ? `${current} ${value}`
-        : value;
+    if (name === 'class') {
+      properties = addClassNames(properties, value);
+    } else {
+      properties[name] = value;
+    }
   }
   data.hProperties = properties;
 }
