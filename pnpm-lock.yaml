@@ -437,6 +437,9 @@ importers:
       '@types/unist':
         specifier: ^3.0.0
         version: 3.0.3
+      hast-util-dom-attributes:
+        specifier: ^5.0.1
+        version: 5.0.1
       mdast-util-to-hast:
         specifier: ^13.2.1
         version: 13.2.1

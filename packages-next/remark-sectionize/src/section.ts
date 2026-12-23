@@ -7,6 +7,7 @@
  */
 
 import type * as hast from 'hast';
+import { setClassList } from 'hast-util-dom-attributes';
 import type {
   BlockContent,
   Heading,
@@ -41,16 +42,19 @@ declare module 'mdast' {
 const MAX_HEADING_DEPTH = 6;
 
 /**
- * Create the attribute properties of a section.
+ * Set the `levelN` class of a section.
+ * @param properties - Properties of the section.
  * @param depth - Depth of heading elements that are sections.
- * @returns Properties.
+ * @returns New properties whose only class is `levelN`.
  */
-const createProperties = (depth: number): hast.Properties => {
-  const properties: hast.Properties = {
-    class: [`level${depth}`],
-  };
-  return properties;
-};
+const withLevelClass = (
+  properties: hast.Properties,
+  depth: number,
+): hast.Properties =>
+  setClassList(
+    { type: 'element', tagName: 'section', properties, children: [] },
+    [`level${depth}`],
+  );
 
 /**
  * Read the source line of a heading from the file through its position.
@@ -182,8 +186,6 @@ const sectionizeIfRequired = (
     endIndex > 0 ? endIndex : undefined,
   );
 
-  const hProperties = createProperties(depth);
-
   // {hidden} specifier
   if (node.data?.hProperties && 'hidden' in node.data.hProperties) {
     node.data.hProperties.hidden = 'hidden';
@@ -192,10 +194,7 @@ const sectionizeIfRequired = (
   const isDuplicated = parent.type === 'section';
   if (isDuplicated) {
     if (parent.data?.hProperties) {
-      parent.data.hProperties = {
-        ...parent.data.hProperties,
-        ...hProperties,
-      };
+      parent.data.hProperties = withLevelClass(parent.data.hProperties, depth);
     }
     return;
   }
@@ -204,7 +203,7 @@ const sectionizeIfRequired = (
     type: 'section',
     data: {
       hName: 'section',
-      hProperties,
+      hProperties: withLevelClass({}, depth),
     },
     depth,
     children: between as BlockContent[],

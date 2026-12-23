@@ -1,4 +1,8 @@
+import remarkParse from 'remark-parse';
+import { unified } from 'unified';
+import { VFile } from 'vfile';
 import { test, expect } from 'vitest';
+import { mdast as section } from '../src/section.js';
 import { stringify } from './utils.js';
 
 // This test always fails, `remark-attr` does not handle empty headings.
@@ -292,4 +296,29 @@ Depth 1 again`;
 </section>
 `;
   expect(received).toBe(expected);
+});
+
+test('Level class in the properties of a section', () => {
+  const file = new VFile('# Heading 1\n\n## Heading 2');
+  const tree = unified().use(remarkParse).parse(file);
+  section()(tree, file);
+  const level1 = tree.children[0];
+  expect(level1?.data?.hProperties).toEqual({ className: ['level1'] });
+  expect(
+    level1?.type === 'section' && level1.children[1]?.data?.hProperties,
+  ).toEqual({ className: ['level2'] });
+});
+
+test('Level class of a section that is sectionized again', () => {
+  const file = new VFile('# Heading 1');
+  const tree = unified().use(remarkParse).parse(file);
+  const sectionize = section();
+  sectionize(tree, file);
+  const level1 = tree.children[0];
+  if (level1?.data) level1.data.hProperties = { id: 'a', class: 'level1' };
+  sectionize(tree, file);
+  expect(Object.entries(level1?.data?.hProperties ?? {})).toEqual([
+    ['id', 'a'],
+    ['className', ['level1']],
+  ]);
 });
