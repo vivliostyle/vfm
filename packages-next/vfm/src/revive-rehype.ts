@@ -134,10 +134,7 @@ export const reviveRehype = (
       // Must run after `rehype-raw`: it reads the expanded figcaption.
       partial(deriveImgAltFromFigcaption, options),
       footnoteTransformer,
-      partial(lineBreaks, {
-        lineBreaks: options.lineBreaks,
-        lang: options.metadata.lang,
-      }),
+      partial(lineBreaks, options),
       highlightCode,
       partial(replace, options),
       partial(rewriteExtension, {

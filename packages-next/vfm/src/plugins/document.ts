@@ -9,7 +9,6 @@ import { h, type Child } from 'hastscript';
 import { u } from 'unist-builder';
 import type { VFile } from 'vfile';
 import * as v from 'valibot';
-import { applyToText, type LineBreaksOptions } from './line-breaks.js';
 import type { Attribute, Metadata } from './metadata.js';
 
 /**
@@ -34,24 +33,16 @@ const createProperties = (attributes?: Array<Attribute>): KeyValue => {
  * Create Markdown AST for `<head>`.
  * @param data - Metadata.
  * @param vfile - VFile.
- * @param lineBreaks - Line break options, applied to the title.
  * @returns AST of `<head>`.
  */
-const createHead = (
-  data: Metadata,
-  vfile: VFile,
-  { lineBreaks }: LineBreaksOptions,
-): Child[] => {
+const createHead = (data: Metadata, vfile: VFile): Child[] => {
   const head = [u('text', '\n'), h('meta', { charset: 'utf-8' })];
 
   // <title>...</title>
   {
     const title = typeof data.title === 'string' ? data.title : vfile.stem;
     if (typeof title === 'string') {
-      head.push(
-        u('text', '\n'),
-        h('title', [applyToText(title, { lineBreaks, lang: data.lang })]),
-      );
+      head.push(u('text', '\n'), h('title', [title]));
     }
   }
 
@@ -145,20 +136,14 @@ const createBody = (metadata: Metadata, tree: hast.Root) => {
  * @param metadata - Metadata.
  * @param tree - Tree of Markdown AST.
  * @param vfile - VFile.
- * @param lineBreaks - Line break options, applied to the title.
  * @returns AST of `<html>`.
  */
-const createHTML = (
-  metadata: Metadata,
-  tree: hast.Root,
-  vfile: VFile,
-  lineBreaks: LineBreaksOptions,
-) => {
+const createHTML = (metadata: Metadata, tree: hast.Root, vfile: VFile) => {
   // hastscript 9 reads a text node in the properties position as properties,
   // so children are always passed after an explicit properties object.
   const html = h('html', createProperties(metadata.html), [
     u('text', '\n'),
-    h('head', {}, ...createHead(metadata, vfile, lineBreaks)),
+    h('head', {}, ...createHead(metadata, vfile)),
     u('text', '\n'),
     createBody(metadata, tree),
     u('text', '\n'),
@@ -192,8 +177,7 @@ export const DocumentSerializableOptionsSchema = v.object({
 
 export type DocumentOptions = {
   metadata: Metadata;
-} & v.InferInput<typeof DocumentSerializableOptionsSchema> &
-  LineBreaksOptions;
+} & v.InferInput<typeof DocumentSerializableOptionsSchema>;
 
 /**
  * Put the content of `<body>` on its own lines in the output: a line break
@@ -218,9 +202,7 @@ export const formatBody = () => (tree: hast.Root) => {
  * @returns Transformer.
  */
 export const mdast = (
-  { metadata: data, partial = false, lineBreaks }: DocumentOptions = {
-    metadata: {},
-  },
+  { metadata: data, partial = false }: DocumentOptions = { metadata: {} },
 ) =>
   partial
     ? () => {}
@@ -231,7 +213,7 @@ export const mdast = (
             // hast 3 doctypes carry no name; `<!doctype html>` is implied.
             { type: 'doctype' },
             u('text', '\n'),
-            createHTML(data, tree, vfile, { lineBreaks }),
+            createHTML(data, tree, vfile),
             u('text', '\n'),
           ],
         };

@@ -46,7 +46,6 @@ const UNRENDERED_ELEMENTS = new Set([
   'base',
   'basefont',
   'datalist',
-  'head',
   'link',
   'meta',
   'noembed',
@@ -55,7 +54,6 @@ const UNRENDERED_ELEMENTS = new Set([
   'param',
   'rp',
   'template',
-  'title',
 ]);
 
 const BLOCK_LEVEL_ELEMENTS = new Set([
@@ -117,6 +115,11 @@ const BLOCK_LEVEL_ELEMENTS = new Set([
 ]);
 
 const INLINE_BLOCK_ELEMENTS = new Set(['button', 'marquee', 'textarea']);
+
+// `<head>` is not rendered, but the text of its `<title>` is the title of the
+// document, where white space collapses as in rendered text.
+// https://html.spec.whatwg.org/multipage/dom.html#document.title
+const HEAD_AND_TITLE = new Set(['head', 'title']);
 
 const ATOMIC_INLINE_ELEMENTS = new Set([
   'audio',
@@ -316,7 +319,8 @@ const langOf = (
  *
  * The characters around a line break are looked for through inline elements,
  * up to the nearest block-level element, replaced element or `<br>`. The
- * language is that of the nearest `lang` attribute. The contents of the
+ * language is that of the nearest `lang` attribute. The text of `<title>` is
+ * processed like that of a block. The contents of the
  * elements selected by `ignore`, of `<script>` and of `<style>` are kept as
  * they are. CSS is not read: an element that a style sheet or a `style`
  * attribute sets to preserve line breaks is kept only when `ignore` selects
@@ -378,7 +382,11 @@ export const discardEastAsianLineBreaks = (
       const isBlockLevel = BLOCK_LEVEL_ELEMENTS.has(tagName);
       if (tagName === 'rt' || (role === 'doc-footnote' && !isBlockLevel)) {
         visitInOwnRun(child, childLang);
-      } else if (isBlockLevel || INLINE_BLOCK_ELEMENTS.has(tagName)) {
+      } else if (
+        isBlockLevel ||
+        INLINE_BLOCK_ELEMENTS.has(tagName) ||
+        HEAD_AND_TITLE.has(tagName)
+      ) {
         closeRun();
         visitInOwnRun(child, childLang);
       } else {

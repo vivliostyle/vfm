@@ -1,6 +1,5 @@
 import {
   DEFAULT_IGNORE,
-  discardEastAsianLineBreaksInText,
   eastAsianLineBreaks,
   handlerInlineCode as eastAsianInlineCode,
 } from '@vivliostyle/rehype-east-asian-line-breaks-next';
@@ -85,31 +84,14 @@ export const handlerInlineCode = (
 
 /**
  * hast slot: rehype-east-asian-line-breaks when `lineBreaks` is
- * `'east-asian'`, otherwise a no-op.
- * @param options - Line break options, and the language of the document.
+ * `'east-asian'`, otherwise a no-op. The plugin takes the language from the
+ * `lang` attributes of the tree, those of `<html>` and `<body>` among them.
+ * @param options - Line break options.
  * @returns Transformer.
  */
-const lineBreaks = (
-  options: LineBreaksOptions & { lang?: string | undefined } = {},
-) =>
+const lineBreaks = (options: LineBreaksOptions = {}) =>
   modeOf(options) === 'east-asian'
-    ? eastAsianLineBreaks({ lang: options.lang, ignore: ignoreOf(options) })
+    ? eastAsianLineBreaks({ ignore: ignoreOf(options) })
     : () => {};
 
 export { lineBreaks as hast };
-
-/**
- * Apply `lineBreaks` to a text that is output outside the tree, such as the
- * one of `<title>`.
- * @param text - Text.
- * @param options - Line break options, and the language of the text.
- * @returns Text without the line breaks that `'east-asian'` discards, or
- *   `text` as it is for the other modes.
- */
-export const applyToText = (
-  text: string,
-  options: LineBreaksOptions & { lang?: string | undefined } = {},
-): string =>
-  modeOf(options) === 'east-asian'
-    ? discardEastAsianLineBreaksInText(text, options.lang)
-    : text;

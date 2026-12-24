@@ -242,7 +242,7 @@ test.each<[string, string, string]>([
     '<select>\n<option>選択\n肢</option>\n</select>',
     '<select>\n<option>選択\n肢</option>\n</select>',
   ],
-  ['title', '<title>題名\n続き</title>', '<title>題名\n続き</title>'],
+  ['title', '<title>題名\n続き</title>', '<title>題名続き</title>'],
   ['pre', '<pre>整形済み\nテキスト\n</pre>', '<pre>整形済み\nテキスト\n</pre>'],
   [
     'listing',
@@ -377,6 +377,48 @@ test('ignore: script and style are kept with any selector', () => {
 
 test('ignore: an invalid selector is an error', () => {
   expect(() => transform('<p>本文</p>', { ignore: 'pre,,' })).toThrow();
+});
+
+const transformDocument = (html: string) => {
+  const tree = fromHtml(html);
+  eastAsianLineBreaks()(tree);
+  return toHtml(tree);
+};
+
+test('document: the language of `<html>` is that of the title and the content', () => {
+  expect(
+    transformDocument(
+      '<!doctype html><html lang="ja"><head><title>見出し、\nHeading</title></head><body><p>日本語、\nEnglish</p></body></html>',
+    ),
+  ).toBe(
+    '<!doctype html><html lang="ja"><head><title>見出し、Heading</title></head><body><p>日本語、English</p></body></html>',
+  );
+});
+
+test('document: the language of `<body>` is that of the content alone', () => {
+  expect(
+    transformDocument(
+      '<!doctype html><html lang="ja"><head><title>見出し、\nHeading</title></head><body lang="en"><p>日本語、\nEnglish</p></body></html>',
+    ),
+  ).toBe(
+    '<!doctype html><html lang="ja"><head><title>見出し、Heading</title></head><body lang="en"><p>日本語、\nEnglish</p></body></html>',
+  );
+});
+
+test('document: the other contents of `<head>` are kept', () => {
+  const html =
+    '<!doctype html><html><head>\n<meta charset="utf-8">\n<script>\n// コメント\n変数 = 1;\n</script>\n<style>\n日本語\n日本語 {}\n</style>\n</head><body></body></html>';
+  expect(transformDocument(html)).toBe(html);
+});
+
+test('document: a selector of `ignore` can select `<body>`', () => {
+  const tree = fromHtml(
+    '<!doctype html><html><head><title>題名\n続き</title></head><body class="verse"><p>日本語\n日本語</p></body></html>',
+  );
+  eastAsianLineBreaks({ ignore: 'body.verse' })(tree);
+  expect(toHtml(tree)).toBe(
+    '<!doctype html><html><head><title>題名続き</title></head><body class="verse"><p>日本語\n日本語</p></body></html>',
+  );
 });
 
 test('the tree is changed in place', () => {

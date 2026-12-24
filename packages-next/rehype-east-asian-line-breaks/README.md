@@ -36,7 +36,7 @@ const html = String(
 
 - `eastAsianLineBreaks(options)`: rehype plugin.
 - `discardEastAsianLineBreaks(tree, options)`: the same on a hast root, changed in place.
-- `discardEastAsianLineBreaksInText(text, lang)`: the rule on a string, for a text that is output outside the tree, such as the one of `<title>`.
+- `discardEastAsianLineBreaksInText(text, lang)`: the rule on a string.
 - `handlerInlineCode`: `mdast-util-to-hast` handler of `inlineCode` that keeps the line breaks of a code span, where the default handler outputs spaces. Pass it to remark-rehype so that the plugin joins the lines of East Asian text in a code span as well.
 - `DEFAULT_IGNORE`: the default of `ignore`, `'pre, listing, plaintext, xmp, textarea'`.
 - `EastAsianLineBreaksOptionsSchema`, `EastAsianLineBreaksOptions`: [valibot](https://valibot.dev/) schema of the options and its type.
@@ -45,7 +45,7 @@ const html = String(
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `lang` | `string` | - | Language of the text outside every `lang` attribute, as a BCP 47 language tag. |
+| `lang` | `string` | - | Language of the text outside every `lang` attribute, as a BCP 47 language tag. For a fragment whose language the tree does not tell; a document tells it with `<html lang>`. |
 | `ignore` | `string` | `DEFAULT_IGNORE` | Selector list of the elements whose contents are kept as they are. A value replaces the default. An empty string selects no element. |
 
 ## Rule
@@ -70,7 +70,8 @@ The plugin does not read CSS, neither style sheets nor `style` attributes. It ta
 | `<script>`, `<style>` | Kept | Not looked for through it |
 | Replaced and atomic elements: `<img>`, `<picture>`, `<video>`, `<audio>`, `<canvas>`, `<embed>`, `<iframe>`, `<object>`, `<svg>`, `<math>`, `<br>`, `<input>`, `<select>`, `<meter>`, `<progress>` | Kept | Not looked for through it |
 | Block-level elements, `<button>`, `<marquee>`, `<textarea>` | Processed on their own | Not looked for through it |
-| Elements that are not rendered (`<rp>`, `<title>`, `<template>`, ...), elements with a `hidden` attribute other than `until-found`, `role="doc-noteref"` | Kept | Looked for as if the element were not there |
+| `<title>`, whose white space collapses in the [title of the document](https://html.spec.whatwg.org/multipage/dom.html#document.title) | Processed on its own | Not looked for through it |
+| Elements that are not rendered (`<rp>`, `<template>`, `<datalist>`, ...), elements with a `hidden` attribute other than `until-found`, `role="doc-noteref"` | Kept | Looked for as if the element were not there |
 | `<rt>`, an inline element with `role="doc-footnote"` | Processed on their own | Looked for as if the element were not there |
 | Every other element, such as `<strong>`, `<span>`, `<code>` and unknown elements | Processed | Looked for through it |
 

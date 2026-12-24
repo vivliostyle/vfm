@@ -33,10 +33,10 @@ test.each<[string, string, StringifyMarkdownOptions, string]>([
     '<p>日本語のテキストに、\nEnglish textを埋め込む。</p>',
   ],
   [
-    'punctuation, with the `language` option',
-    '日本語のテキストに、\nEnglish textを埋め込む。',
-    ja,
-    '<p>日本語のテキストに、English textを埋め込む。</p>',
+    'punctuation, in an element in Japanese',
+    '<div lang="ja">\n\n日本語のテキストに、\nEnglish textを埋め込む。\n\n</div>',
+    {},
+    '<div lang="ja">\n<p>日本語のテキストに、English textを埋め込む。</p>\n</div>',
   ],
   ['CRLF', '日本語\r\n日本語', {}, '<p>日本語日本語</p>'],
   ['character reference', '日本語&#10;日本語', {}, '<p>日本語日本語</p>'],
@@ -44,10 +44,56 @@ test.each<[string, string, StringifyMarkdownOptions, string]>([
   expect(convert(md, options)).toBe(expected);
 });
 
-test('paragraph: `lang` of the frontmatter', () => {
-  const md =
-    '---\nlang: ja\nvfm:\n  partial: true\n  lineBreaks: east-asian\n---\n\n日本語、\nEnglish';
-  expect(stringify(md)).toBe('<p>日本語、English</p>');
+const joinedTitle = '<title>見出し、Heading</title>';
+const joinedParagraph = '<p>日本語、English</p>';
+const documentWith = (frontmatter: string) =>
+  stringify(
+    `---\n${frontmatter}\nvfm:\n  lineBreaks: east-asian\n---\n\n見出し、\nHeading\n===\n\n日本語、\nEnglish`,
+  );
+
+test('language: the `language` option', () => {
+  const html = stringify('日本語、\nEnglish', {
+    lineBreaks: 'east-asian',
+    language: 'ja',
+  });
+  expect(html).toContain('<html lang="ja">');
+  expect(html).toContain(joinedParagraph);
+});
+
+test('language: `lang` of the frontmatter', () => {
+  const html = documentWith('lang: ja');
+  expect(html).toContain('<html lang="ja">');
+  expect(html).toContain(joinedTitle);
+  expect(html).toContain(joinedParagraph);
+});
+
+test('language: the `lang` attribute of `html` in the frontmatter', () => {
+  const html = documentWith('html:\n  lang: ja');
+  expect(html).toContain('<html lang="ja">');
+  expect(html).toContain(joinedTitle);
+  expect(html).toContain(joinedParagraph);
+});
+
+test('language: the `lang` attribute of `body` is that of the content, and not of the title', () => {
+  const japaneseBody = documentWith('body:\n  lang: ja');
+  expect(japaneseBody).toContain('<body lang="ja">');
+  expect(japaneseBody).not.toContain(joinedTitle);
+  expect(japaneseBody).toContain(joinedParagraph);
+
+  const englishBody = documentWith('lang: ja\nbody:\n  lang: en');
+  expect(englishBody).toContain('<html lang="ja">');
+  expect(englishBody).toContain('<body lang="en">');
+  expect(englishBody).toContain(joinedTitle);
+  expect(englishBody).not.toContain(joinedParagraph);
+});
+
+test('language: a fragment has no `<html>`, so the `language` option is not its language', () => {
+  expect(convert('日本語、\nEnglish', ja)).toBe('<p>日本語、\nEnglish</p>');
+  expect(
+    stringify(
+      '---\nlang: ja\nvfm:\n  partial: true\n  lineBreaks: east-asian\n---\n\n日本語、\nEnglish',
+    ),
+  ).toBe('<p>日本語、\nEnglish</p>');
 });
 
 test.each<[string, string, string]>([
@@ -133,9 +179,9 @@ test.each<[string, string, StringifyMarkdownOptions, string]>([
   ],
   [
     'indentation around the line break',
-    '<p>\n  インデントされた、\n  English\n</p>',
-    ja,
-    '<p>\n  インデントされた、English\n</p>',
+    '<p>\n  インデントされた\n  日本語\n</p>',
+    {},
+    '<p>\n  インデントされた日本語\n</p>',
   ],
   [
     'pre',
@@ -150,10 +196,10 @@ test.each<[string, string, StringifyMarkdownOptions, string]>([
     '<script>\n// コメント\n変数 = 1;\n</script>',
   ],
   [
-    '`lang` around Markdown paragraphs, in another language',
-    '<div lang="en">\n\n日本語、\nEnglish\n\n</div>',
-    ja,
-    '<div lang="en">\n<p>日本語、\nEnglish</p>\n</div>',
+    '`lang` around Markdown paragraphs, inside another language',
+    '<div lang="ja">\n<div lang="en">\n\n日本語、\nEnglish\n\n</div>\n</div>',
+    {},
+    '<div lang="ja">\n<div lang="en">\n<p>日本語、\nEnglish</p>\n</div>\n</div>',
   ],
   [
     '`lang` around Markdown paragraphs, in Japanese',

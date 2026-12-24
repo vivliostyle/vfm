@@ -915,7 +915,7 @@ VFM の現行バージョン (`packages/vfm`、remark-parse 8) では、この�
 
 それ以外の改行は、そのまま出力します。
 
-言語は、改行を囲む raw HTML のうち最も近い `lang` 属性の値です。どの `lang` 属性の中でもない箇所では、フロントマターの `lang` または `language` オプションの値で、`partial` のときも同じです。`ja`、`zh` と、`zh-Hant` のように `ja-` または `zh-` で始まるタグが、日本語と中国語です。
+言語は、出力の中で改行を囲む要素のうち、最も近い `lang` 属性の値です。raw HTML の `lang` 属性と、`<body>`・`<html>` の `lang` 属性が該当します。`<html>` にはフロントマターの `lang` または `language` オプションの値が付き、フロントマターの `html` と `body` でも属性を指定できます。`partial` の出力には `<html>` と `<body>` がないので、raw HTML の `lang` 属性だけが言語を決めます。`ja`、`zh` と、`zh-Hant` のように `ja-` または `zh-` で始まるタグが、日本語と中国語です。
 
 | VFM | 言語 | HTML |
 | --- | --- | --- |
@@ -988,7 +988,7 @@ vfm:
 <p>本文続き</p>
 ```
 
-セレクターは本文の要素と照合します。この時点の本文は `<html>` と `<body>` に囲まれていません。VFM が付けるクラスにも一致します。`span.math` を指定すると、`mathRenderer: 'mathjax'` の LaTeX ソースをそのまま出力します。
+セレクターは文書全体と照合します。`partial` では本文と照合します。VFM が付けるクラスにも一致します。`span.math` を指定すると、`mathRenderer: 'mathjax'` の LaTeX ソースをそのまま出力します。
 
 ## リンク (Link)
 

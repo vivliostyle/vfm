@@ -922,7 +922,7 @@ With `lineBreaks: 'east-asian'`, a line break is discarded together with the spa
 
 Every other line break is output as it is.
 
-The language is that of the nearest `lang` attribute of raw HTML around the line break. Outside every `lang` attribute it is `lang` of the frontmatter or the `language` option, also with `partial`. `ja`, `zh` and the tags that start with `ja-` or `zh-`, such as `zh-Hant`, are Japanese and Chinese.
+The language is that of the nearest `lang` attribute around the line break in the output: one of raw HTML, or the one of `<body>` or `<html>`. `<html>` takes `lang` of the frontmatter or the `language` option, and `html` and `body` of the frontmatter set the attribute as well. With `partial` the output has no `<html>` and `<body>`, so only the `lang` attributes of raw HTML give a language. `ja`, `zh` and the tags that start with `ja-` or `zh-`, such as `zh-Hant`, are Japanese and Chinese.
 
 | VFM | Language | HTML |
 | --- | --- | --- |
@@ -995,7 +995,7 @@ vfm:
 <p>本文続き</p>
 ```
 
-The selectors are matched against the content, which has no `<html>` and `<body>` around it at that point. A class that VFM gives matches as well: `span.math` keeps the LaTeX source of `mathRenderer: 'mathjax'`.
+The selectors are matched against the document, or with `partial` against the content. A class that VFM gives matches as well: `span.math` keeps the LaTeX source of `mathRenderer: 'mathjax'`.
 
 ## Link
 
