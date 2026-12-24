@@ -15,7 +15,11 @@ import {
   HastPropertiesSchema,
 } from '@vivliostyle/vfm-internal-utils-next';
 import type * as hast from 'hast';
-import { getClassList } from 'hast-util-dom-attributes';
+import {
+  getAttribute,
+  getClassList,
+  setAttribute,
+} from 'hast-util-dom-attributes';
 import { selectAll } from 'hast-util-select';
 import { h } from 'hastscript';
 import type { FootnoteDefinition } from 'mdast';
@@ -26,10 +30,6 @@ import { u } from 'unist-builder';
 import * as v from 'valibot';
 
 export type { ElementFactory as FootnoteFactory } from '@vivliostyle/vfm-internal-utils-next';
-
-type ElementWithProps = hast.Element & {
-  properties: NonNullable<hast.Element['properties']>;
-};
 
 // ---------------------------------------------------------------------------
 // DPUB-specific types and schemas
@@ -322,12 +322,11 @@ const createReplaceDpubPlaceholders =
     function walkAndReplace(parent: hast.Element | hast.Root) {
       const newChildren: (hast.RootContent | hast.ElementContent)[] = [];
       for (const child of parent.children) {
-        if (
-          child.type === 'element' &&
-          child.tagName === 'div' &&
-          child.properties?.dataFootnotePlaceholder
-        ) {
-          const id = String(child.properties.dataFootnotePlaceholder);
+        const id =
+          child.type === 'element' && child.tagName === 'div'
+            ? getAttribute(child, 'data-footnote-placeholder')
+            : null;
+        if (id) {
           const aside = pending.get(id);
           if (aside) {
             newChildren.push(aside);
@@ -362,9 +361,9 @@ const createReplaceDpubPlaceholders =
         if (remaining.size === 0 || node.type !== 'element') {
           return [];
         }
-        const id = node.properties?.id;
+        const id = getAttribute(node, 'id');
         return [
-          ...(typeof id === 'string' && remaining.has(id) ? [id] : []),
+          ...(id !== null && remaining.has(id) ? [id] : []),
           ...node.children.flatMap((child) => containsCall(child)),
         ];
       };
@@ -419,45 +418,44 @@ const createReplaceDpubPlaceholders =
     const oldToNewRefIndex = new Map<number, number>();
     let newCounter = 0;
 
-    (selectAll('a.footnote-ref', root) as ElementWithProps[]).forEach(
-      (anchor) => {
-        const callId = String(anchor.properties.id ?? '');
-        const match = /^fnref(\d+)(?:-(\d+))?$/.exec(callId);
-        if (!match) return;
-        const oldRefIndex = Number(match[1]);
-        const dupSuffix = match[2];
+    selectAll('a.footnote-ref', root).forEach((anchor) => {
+      const callId = getAttribute(anchor, 'id') ?? '';
+      const match = /^fnref(\d+)(?:-(\d+))?$/.exec(callId);
+      if (!match) return;
+      const oldRefIndex = Number(match[1]);
+      const dupSuffix = match[2];
 
-        if (!oldToNewRefIndex.has(oldRefIndex)) {
-          newCounter++;
-          oldToNewRefIndex.set(oldRefIndex, newCounter);
-        }
-        const newRefIndex = oldToNewRefIndex.get(oldRefIndex) as number;
+      if (!oldToNewRefIndex.has(oldRefIndex)) {
+        newCounter++;
+        oldToNewRefIndex.set(oldRefIndex, newCounter);
+      }
+      const newRefIndex = oldToNewRefIndex.get(oldRefIndex) as number;
 
-        anchor.properties.id =
-          dupSuffix === undefined
-            ? `fnref${newRefIndex}`
-            : `fnref${newRefIndex}-${dupSuffix}`;
-        anchor.properties.href = `#fn${newRefIndex}`;
-        const sup = anchor.children.find(
-          (c): c is hast.Element => c.type === 'element' && c.tagName === 'sup',
-        );
-        if (sup && sup.children[0]?.type === 'text') {
-          sup.children[0].value = String(newRefIndex);
-        }
-      },
-    );
+      anchor.properties = setAttribute(
+        anchor,
+        'id',
+        dupSuffix === undefined
+          ? `fnref${newRefIndex}`
+          : `fnref${newRefIndex}-${dupSuffix}`,
+      );
+      anchor.properties = setAttribute(anchor, 'href', `#fn${newRefIndex}`);
+      const sup = anchor.children.find(
+        (c): c is hast.Element => c.type === 'element' && c.tagName === 'sup',
+      );
+      if (sup && sup.children[0]?.type === 'text') {
+        sup.children[0].value = String(newRefIndex);
+      }
+    });
 
-    (
-      selectAll('aside[role="doc-footnote"]', root) as ElementWithProps[]
-    ).forEach((aside) => {
-      const id = String(aside.properties.id ?? '');
+    selectAll('aside[role="doc-footnote"]', root).forEach((aside) => {
+      const id = getAttribute(aside, 'id') ?? '';
       const match = /^fn(\d+)$/.exec(id);
       if (!match) return;
       const oldRefIndex = Number(match[1]);
       const newRefIndex = oldToNewRefIndex.get(oldRefIndex);
       if (newRefIndex === undefined) return;
 
-      aside.properties.id = `fn${newRefIndex}`;
+      aside.properties = setAttribute(aside, 'id', `fn${newRefIndex}`);
 
       const backlink = aside.children.find(
         (c): c is hast.Element =>
@@ -466,11 +464,15 @@ const createReplaceDpubPlaceholders =
           getClassList(c).includes('footnote-back'),
       );
       if (backlink) {
-        const oldHref = String(backlink.properties?.href ?? '');
+        const oldHref = getAttribute(backlink, 'href') ?? '';
         const backMatch = /^#fnref(\d+)(-\d+)?$/.exec(oldHref);
-        if (backMatch && backlink.properties) {
+        if (backMatch) {
           const suffix = backMatch[2] ?? '';
-          backlink.properties.href = `#fnref${newRefIndex}${suffix}`;
+          backlink.properties = setAttribute(
+            backlink,
+            'href',
+            `#fnref${newRefIndex}${suffix}`,
+          );
         }
         const backSup = backlink.children.find(
           (c): c is hast.Element => c.type === 'element' && c.tagName === 'sup',
