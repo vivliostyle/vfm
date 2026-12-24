@@ -266,9 +266,17 @@ const discardInRun = (run: Piece[]): void => {
     text += node.value;
   }
   const pieceAt = (offset: number): number => {
-    let index = run.length - 1;
-    while (index > 0 && (starts[index] ?? 0) > offset) index -= 1;
-    return index;
+    let low = 0;
+    let high = run.length - 1;
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2);
+      if ((starts[middle] ?? 0) <= offset) {
+        low = middle;
+      } else {
+        high = middle - 1;
+      }
+    }
+    return low;
   };
 
   const ranges = findDiscardedRanges(
@@ -276,7 +284,8 @@ const discardInRun = (run: Piece[]): void => {
     (offset) => run[pieceAt(offset)]?.lang,
   );
   for (const { start, end } of ranges.reverse()) {
-    for (let index = pieceAt(end - 1); index >= pieceAt(start); index -= 1) {
+    const first = pieceAt(start);
+    for (let index = pieceAt(end - 1); index >= first; index -= 1) {
       const piece = run[index];
       if (!piece) continue;
       const pieceStart = starts[index] ?? 0;
