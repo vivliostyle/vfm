@@ -37,6 +37,17 @@ test('Heading with hidden attribute', () => {
   expect(received).toBe(expected);
 });
 
+test('Heading with a value of the hidden attribute', () => {
+  const md = '# Heading {hidden=until-found}';
+  const received = stringify(md);
+  const expected = `
+<section class="level1">
+  <h1 hidden="until-found">Heading</h1>
+</section>
+`;
+  expect(received).toBe(expected);
+});
+
 test('Disable section with blockquote heading', () => {
   const md = '> # Not Sectionize';
   const received = stringify(md);

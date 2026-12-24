@@ -186,11 +186,6 @@ const sectionizeIfRequired = (
     endIndex > 0 ? endIndex : undefined,
   );
 
-  // {hidden} specifier
-  if (node.data?.hProperties && 'hidden' in node.data.hProperties) {
-    node.data.hProperties.hidden = 'hidden';
-  }
-
   const isDuplicated = parent.type === 'section';
   if (isDuplicated) {
     if (parent.data?.hProperties) {
