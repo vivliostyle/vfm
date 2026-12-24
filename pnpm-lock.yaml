@@ -523,6 +523,9 @@ importers:
       '@vivliostyle/mdast-to-hast-table-cell-next':
         specifier: workspace:*
         version: link:../mdast-to-hast-table-cell
+      '@vivliostyle/rehype-east-asian-line-breaks-next':
+        specifier: workspace:*
+        version: link:../rehype-east-asian-line-breaks
       '@vivliostyle/rehype-rewrite-extension-next':
         specifier: workspace:*
         version: link:../rehype-rewrite-extension

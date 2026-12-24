@@ -42,7 +42,7 @@ script:
 vfm:
   math: false
   partial: true
-  hardLineBreaks: true
+  lineBreaks: hard
   theme: 'theme.css'
 author: 'Author'
 other-meta1: 'other1'
@@ -119,7 +119,7 @@ other-meta2: 'other2'
     vfm: {
       math: false,
       partial: true,
-      hardLineBreaks: true,
+      lineBreaks: 'hard',
       toc: false,
       theme: 'theme.css',
       assignIdToFigcaption: false,
@@ -494,16 +494,16 @@ Text
   expect(received).toBe(expected);
 });
 
-test('vfm.hardLineBreaks: true', () => {
+test('vfm.lineBreaks: hard', () => {
   const md = `---
 vfm:
-  hardLineBreaks: true
+  lineBreaks: hard
 ---
 
 Text
 Text
 `;
-  const received = stringify(md, { hardLineBreaks: false });
+  const received = stringify(md, { lineBreaks: 'soft' });
   const expected = `<!doctype html>
 <html>
 <head>
@@ -517,6 +517,63 @@ Text</p>
 </html>
 `;
   expect(received).toBe(expected);
+});
+
+test('vfm.lineBreaks: the object form with `ignore`', () => {
+  const md = `---
+lang: ja
+vfm:
+  partial: true
+  lineBreaks:
+    mode: east-asian
+    ignore: .verse
+---
+
+<div class="verse">
+
+古池や
+蛙飛びこむ
+
+</div>
+
+本文
+続き
+`;
+  expect(readMetadata(md).vfm?.lineBreaks).toStrictEqual({
+    mode: 'east-asian',
+    ignore: '.verse',
+  });
+  expect(stringify(md)).toBe(
+    '<div class="verse">\n<p>古池や\n蛙飛びこむ</p>\n</div>\n<p>本文続き</p>',
+  );
+});
+
+test('vfm.lineBreaks: an invalid value is ignored', () => {
+  const md = `---
+vfm:
+  partial: true
+  lineBreaks: cjk
+---
+
+本文
+続き
+`;
+  expect(readMetadata(md).vfm).not.toHaveProperty('lineBreaks');
+  expect(stringify(md)).toBe('<p>本文\n続き</p>');
+});
+
+test('vfm.hardLineBreaks is removed and ignored', () => {
+  const md = `---
+vfm:
+  partial: true
+  hardLineBreaks: true
+---
+
+Text
+Text
+`;
+  expect(readMetadata(md).vfm).not.toHaveProperty('hardLineBreaks');
+  expect(stringify(md)).toBe('<p>Text\nText</p>');
 });
 
 test('vfm.disableFormatHtml is removed and ignored', () => {
@@ -636,13 +693,13 @@ test('vfm: per-entry fallback keeps unrelated valid options when one is invalid'
   // fields are well-formed. Expectation: the invalid field falls back to
   // its default (absent here, since `math` has no defaults entry), while
   // the valid fields still apply. Whole-object reject would discard
-  // `partial`, `hardLineBreaks`, and `theme` together with `math`, which
+  // `partial`, `lineBreaks`, and `theme` together with `math`, which
   // is a regression vs. the pre-schema hand-rolled `readSettings`.
   const received = readMetadata(`---
 vfm:
   math: "yes"
   partial: true
-  hardLineBreaks: true
+  lineBreaks: hard
   theme: "theme.css"
 ---
 `);
@@ -651,7 +708,7 @@ vfm:
     assignIdToFigcaption: false,
     footnote: undefined,
     partial: true,
-    hardLineBreaks: true,
+    lineBreaks: 'hard',
     theme: 'theme.css',
   };
   expect(received.vfm).toStrictEqual(expected);

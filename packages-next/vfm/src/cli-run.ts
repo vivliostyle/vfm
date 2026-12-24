@@ -18,7 +18,7 @@ const usage = `
     --partial, -p                Output markdown fragments
     --title                      Document title (ignored in partial mode)
     --language                   Document language (ignored in partial mode)
-    --hard-line-breaks           Add <br> at the position of hard line breaks, without needing spaces
+    --line-breaks                How a line break of the source is output (soft, hard, or east-asian)
     --disable-math               Disable math syntax
     --math-renderer              Math renderer (mathjax or mathml)
     --img-figcaption-order       Order of img and figcaption elements in figure (img-figcaption or figcaption-img)
@@ -43,7 +43,7 @@ const optionsConfig = {
   partial: { type: 'boolean', short: 'p' },
   title: { type: 'string' },
   language: { type: 'string' },
-  'hard-line-breaks': { type: 'boolean' },
+  'line-breaks': { type: 'string' },
   'disable-math': { type: 'boolean' },
   'math-renderer': { type: 'string' },
   'img-figcaption-order': { type: 'string' },
@@ -59,6 +59,7 @@ const optionsConfig = {
   // Removed options. They are accepted and ignored, and not in the help.
   'disable-format-html': { type: 'boolean' },
   'captionless-image-policy': { type: 'string' },
+  'hard-line-breaks': { type: 'boolean' },
 } as const;
 
 /** What the command line asks for. */
@@ -111,7 +112,7 @@ export function parseCliArgs(args: string[]): CliCommand {
     style: values.style,
     title: values.title,
     language: values.language,
-    hardLineBreaks: values['hard-line-breaks'],
+    lineBreaks: values['line-breaks'],
     math: !values['disable-math'],
     mathRenderer: values['math-renderer'],
     imgFigcaptionOrder: values['img-figcaption-order'],

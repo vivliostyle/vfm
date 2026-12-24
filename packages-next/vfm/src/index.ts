@@ -18,7 +18,10 @@ export * from './plugins/metadata.js';
 // (e.g. vivliostyle-cli's config schema) can compose VFM options through the
 // same source-of-truth schemas this package validates against internally.
 export {
+  DEFAULT_LINE_BREAKS_IGNORE,
+  LineBreaksModeSchema,
   LineBreaksOptionsSchema,
+  type LineBreaksMode,
   type LineBreaksOptions,
 } from './plugins/line-breaks.js';
 export {
@@ -196,7 +199,7 @@ export function VFM(
     title = undefined,
     language = undefined,
     replace,
-    hardLineBreaks,
+    lineBreaks,
     math,
     mathRenderer,
     imgFigcaptionOrder,
@@ -222,8 +225,8 @@ export function VFM(
     if (metadata.vfm.partial !== undefined) {
       partial = metadata.vfm.partial;
     }
-    if (metadata.vfm.hardLineBreaks !== undefined) {
-      hardLineBreaks = metadata.vfm.hardLineBreaks;
+    if (metadata.vfm.lineBreaks !== undefined) {
+      lineBreaks = metadata.vfm.lineBreaks;
     }
     if (metadata.vfm.imgFigcaptionOrder !== undefined) {
       imgFigcaptionOrder = metadata.vfm.imgFigcaptionOrder;
@@ -247,7 +250,7 @@ export function VFM(
   }
 
   const mdastPlugins = markdown({
-    hardLineBreaks,
+    lineBreaks,
     math,
     mathRenderer,
     parseFigcaptionAsInline,
@@ -258,6 +261,7 @@ export function VFM(
     assignIdToFigcaption,
     parseFigcaptionAsInline,
     footnote,
+    lineBreaks,
     replace,
     partial,
     metadata,

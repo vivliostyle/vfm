@@ -18,7 +18,7 @@ const options = v.parse(StringifyMarkdownOptionsSchema, userInput);
 | `StringifyMarkdownOptionsSchema` | `stringify` / `VFM` のオプション全体 (`editPlugins` と `replace` を含む)。次期バージョン (`packages-next/vfm`) では `editPlugins` を `plugins` に置き換え。[hooks.md](./hooks.md#plugins) の「Plugins」を参照。 |
 | `SerializablePluginOptionsSchema` | シリアライズ可能なデータとして表現できるプラグインオプション。プログラムからの入力と YAML フロントマターの共通コア。 |
 | `VFMSettingsSchema` | YAML フロントマターの `vfm:` フィールド。 |
-| `LineBreaksOptionsSchema` | `hardLineBreaks`。 |
+| `LineBreaksOptionsSchema` | `hardLineBreaks`。次期バージョン (`packages-next/vfm`) では `lineBreaks`。モードのスキーマは `LineBreaksModeSchema`。[vfm.md](./vfm.md#%E6%94%B9%E8%A1%8C-line-breaks) の「改行 (Line breaks)」を参照。 |
 | `MathOptionsSchema` / `MathRendererSchema` | `math` と `mathRenderer`。 |
 | `DocumentSerializableOptionsSchema` | `partial`。 |
 | `FormatOptionsSchema` | `disableFormatHtml`。次期バージョン (`packages-next/vfm`) では廃止。[vfm.md](./vfm.md#html-%E3%81%AE%E6%95%B4%E5%BD%A2-html-format) の「HTML の整形 (HTML format)」を参照。 |
