@@ -4,6 +4,9 @@ packages:
   # Workspace-only tooling for the remark 13 migration (never published).
   - 'tools/*'
 
+minimumReleaseAgeExclude:
+  - hast-util-dom-attributes
+
 # `@types/mdast` and `@types/hast` declare `@types/unist: "*"`. With both
 # remark generations in one workspace (`packages/` on unist 2, `packages-next/`
 # on unist 3) pnpm would resolve every `*` to the same version and silently
