@@ -26,8 +26,7 @@
   },
   "dependencies": {
     "@types/hast": "^3.0.5",
-    "hast-util-get-attribute": "^1.1.1",
-    "hast-util-get-class-list": "^1.0.0",
+    "hast-util-dom-attributes": "^5.0.1",
     "mdast-util-to-hast": "^13.2.1",
     "unist-util-visit": "^5.1.0",
     "valibot": "1.4.2"

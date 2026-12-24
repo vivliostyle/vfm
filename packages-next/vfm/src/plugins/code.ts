@@ -1,4 +1,11 @@
 import type * as hast from 'hast';
+import {
+  getAttribute,
+  getClassList,
+  removeAttribute,
+  setAttribute,
+  setClassList,
+} from 'hast-util-dom-attributes';
 import { toString } from 'hast-util-to-string';
 import type * as mdastType from 'mdast';
 import type { Extension as FromMarkdownExtension } from 'mdast-util-from-markdown';
@@ -75,15 +82,10 @@ export const mdast: Plugin<[FigcaptionInlineOptions?], mdastType.Root> =
 
 const LANGUAGE_CLASS_PREFIX = 'language-';
 
-const languageFromClassName = ({
-  className,
-}: hast.Properties): string | undefined => {
-  if (!Array.isArray(className)) return undefined;
-  return className
-    .map(String)
+const languageFromClassList = (code: hast.Element): string | undefined =>
+  getClassList(code)
     .find((name) => name.startsWith(LANGUAGE_CLASS_PREFIX))
     ?.slice(LANGUAGE_CLASS_PREFIX.length);
-};
 
 const isPre = (node: hast.Parents): boolean =>
   node.type === 'element' && node.tagName === 'pre';
@@ -97,7 +99,7 @@ const highlight = () => (tree: unist.Node) => {
   visitParents(tree as hast.Root, 'element', (node, ancestors) => {
     if (node.tagName !== 'code' || !ancestors.some(isPre)) return;
 
-    const lang = languageFromClassName(node.properties);
+    const lang = languageFromClassList(node);
     if (!lang || !refractor.registered(lang)) return;
 
     node.children = refractor.highlight(toString(node), lang)
@@ -147,37 +149,27 @@ export const handler =
       : title
         ? [u('text', title)]
         : [];
-    const hProps: hast.Properties = { ...(node.data?.hProperties ?? {}) };
-
-    // Merge language-* class with hProperties.class if present. `hProps.class`
-    // can theoretically be any `Properties[key]` value; coerce every token to
-    // string so the resulting className stays `string[]`.
-    const hClass = hProps.class;
-    const className: string[] = hClass
-      ? [langClass, ...(Array.isArray(hClass) ? hClass : [hClass]).map(String)]
-      : [langClass];
-
-    const preProps: hast.Properties = { className: [langClass] };
-    const codeProps: hast.Properties = { ...hProps, className };
     const children = node.data?.hChildren ?? [u('text', value)];
 
-    const code = element('code', codeProps, children);
+    const code = element('code', node.data?.hProperties ?? {}, children);
+    code.properties = setClassList(code, [langClass, ...getClassList(code)]);
     state.patch(node, code);
-    const pre = element('pre', preProps, [code]);
+    const pre = element('pre', { className: [langClass] }, [code]);
     state.patch(node, pre);
 
     if (figcaptionChildren.length === 0) {
       return pre;
     }
 
-    const figcaptionProps: hast.Properties = {};
-    if (assignIdToFigcaption && codeProps.id) {
-      figcaptionProps.id = codeProps.id;
-      delete codeProps.id;
+    const figcaption = element('figcaption', {}, figcaptionChildren);
+    const codeId = getAttribute(code, 'id');
+    if (assignIdToFigcaption && codeId) {
+      figcaption.properties = setAttribute(figcaption, 'id', codeId);
+      code.properties = removeAttribute(code, 'id');
     }
 
     const figure = element('figure', { className: [langClass] }, [
-      element('figcaption', figcaptionProps, figcaptionChildren),
+      figcaption,
       pre,
     ]);
     state.patch(node, figure);

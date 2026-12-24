@@ -1,4 +1,5 @@
 import type * as hast from 'hast';
+import { removeAttribute } from 'hast-util-dom-attributes';
 import * as v from 'valibot';
 import {
   alignByAttribute,
@@ -54,18 +55,14 @@ const tableCellPresetHooks = {
 const adaptTableCellHook =
   (hook: TableCellHook): RemarkTableCellHook =>
   () =>
-  ({ tagName, align, properties, children }) => {
-    const outputProperties = { ...properties };
-    delete outputProperties.align;
-    return [
-      buildElement(
-        tagName,
-        outputProperties,
-        children,
-        hook({ tagName, align: align ?? undefined }),
-      ),
-    ];
-  };
+  ({ node, tagName, align, properties, children }) => [
+    buildElement(
+      tagName,
+      removeAttribute({ ...node, properties }, 'align'),
+      children,
+      hook({ tagName, align: align ?? undefined }),
+    ),
+  ];
 
 /**
  * Resolve the `table.cell` option to a `mdast-to-hast-table-cell` hook.

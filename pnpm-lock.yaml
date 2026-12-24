@@ -55,12 +55,9 @@ importers:
       '@types/hast':
         specifier: ^3.0.5
         version: 3.0.5
-      hast-util-get-attribute:
-        specifier: ^1.1.1
-        version: 1.1.1
-      hast-util-get-class-list:
-        specifier: ^1.0.0
-        version: 1.0.0
+      hast-util-dom-attributes:
+        specifier: ^5.0.1
+        version: 5.0.1
       mdast-util-to-hast:
         specifier: ^13.2.1
         version: 13.2.1
@@ -101,9 +98,9 @@ importers:
       '@types/unist':
         specifier: ^3.0.0
         version: 3.0.3
-      hast-util-get-attribute:
-        specifier: ^1.1.1
-        version: 1.1.1
+      hast-util-dom-attributes:
+        specifier: ^5.0.1
+        version: 5.0.1
       hast-util-select:
         specifier: ^6.0.4
         version: 6.0.4
@@ -119,12 +116,18 @@ importers:
 
   packages-next/remark-attribute:
     dependencies:
+      '@types/hast':
+        specifier: ^3.0.5
+        version: 3.0.5
       '@types/mdast':
         specifier: ^4.0.0
         version: 4.0.4
       '@types/unist':
         specifier: ^3.0.0
         version: 3.0.3
+      hast-util-dom-attributes:
+        specifier: ^5.0.1
+        version: 5.0.1
       html-element-attributes:
         specifier: ^3.5.0
         version: 3.5.0
@@ -189,6 +192,9 @@ importers:
       '@vivliostyle/vfm-internal-utils-next':
         specifier: workspace:*
         version: link:../vfm-internal-utils
+      hast-util-dom-attributes:
+        specifier: ^5.0.1
+        version: 5.0.1
       hast-util-select:
         specifier: ^6.0.4
         version: 6.0.4
@@ -431,6 +437,9 @@ importers:
       '@types/unist':
         specifier: ^3.0.0
         version: 3.0.3
+      hast-util-dom-attributes:
+        specifier: ^5.0.1
+        version: 5.0.1
       mdast-util-to-hast:
         specifier: ^13.2.1
         version: 13.2.1
@@ -516,6 +525,9 @@ importers:
       github-slugger:
         specifier: ^2.0.0
         version: 2.0.0
+      hast-util-dom-attributes:
+        specifier: ^5.0.1
+        version: 5.0.1
       hast-util-find-and-replace:
         specifier: ^5.0.2
         version: 5.0.2
@@ -1917,6 +1929,9 @@ packages:
 
   hast-to-hyperscript@9.0.1:
     resolution: {integrity: sha512-zQgLKqF+O2F72S1aa4y2ivxzSlko3MAvxkwG8ehGmNiqd98BIN3JM1rAJPmplEyLmGLO2QZYJtIneOSZ2YbJuA==}
+
+  hast-util-dom-attributes@5.0.1:
+    resolution: {integrity: sha512-A/4b6VZVWamuZSJ9yZLwLIROmLJ5gNcLxDhOH0MfyK1iHhpwemBiA8VFAg5lvWK4FT1Q7gGt/viGajTWPem/FA==}
 
   hast-util-embedded@1.0.6:
     resolution: {integrity: sha512-JQMW+TJe0UAIXZMjCJ4Wf6ayDV9Yv3PBDPsHD4ExBpAspJ6MOcCX+nzVF+UJVv7OqPcg852WEMSHQPoRA+FVSw==}
@@ -4104,6 +4119,11 @@ snapshots:
       style-to-object: 0.3.0
       unist-util-is: 4.1.0
       web-namespaces: 1.1.4
+
+  hast-util-dom-attributes@5.0.1:
+    dependencies:
+      '@types/hast': 3.0.5
+      property-information: 7.2.0
 
   hast-util-embedded@1.0.6:
     dependencies:

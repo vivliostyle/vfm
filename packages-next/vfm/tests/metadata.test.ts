@@ -567,6 +567,31 @@ body:
   expect(received).toBe(expected);
 });
 
+test('Merge `class` properties that share classes', () => {
+  const md = `---
+class: "root shared"
+html:
+  data-a: "a"
+  class: "shared html root"
+  data-b: "b"
+body:
+  class: "foo  foo shared"
+---
+`;
+  const received = stringify(md);
+  const expected = `<!doctype html>
+<html data-a="a" class="root shared html" data-b="b">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+</head>
+<body class="root shared foo">
+</body>
+</html>
+`;
+  expect(received).toBe(expected);
+});
+
 test('Excludes key', () => {
   const md = `---
 title: "Title"

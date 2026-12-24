@@ -1,3 +1,10 @@
+import type { Element } from 'hast';
+import {
+  getClassList,
+  hasAttribute,
+  setAttribute,
+  setClassList,
+} from 'hast-util-dom-attributes';
 import { htmlElementAttributes } from 'html-element-attributes';
 import type {
   Data,
@@ -29,8 +36,8 @@ declare module 'mdast-util-from-markdown' {
 /** Attribute list written inline, before it is attached to its target. */
 export interface AttributeInline extends MdastNode {
   type: 'attributeInline';
-  /** Parsed attributes. Classes are joined with a space. */
-  attributes: Record<string, string>;
+  /** Parsed attributes as pairs of a name and a value, in source order. */
+  attributes: Array<[string, string]>;
   /** Source text of the list, used when it attaches to nothing. */
   raw: string;
 }
@@ -80,7 +87,7 @@ interface Config {
  */
 function enterAttributes(this: CompileContext, token: Token): undefined {
   this.data.attributeList = [];
-  this.enter({ type: 'attributeInline', attributes: {}, raw: '' }, token);
+  this.enter({ type: 'attributeInline', attributes: [], raw: '' }, token);
 }
 
 /**
@@ -129,22 +136,6 @@ function exitAttributeValue(this: CompileContext, token: Token): undefined {
 }
 
 /**
- * Turn the recorded attribute pairs into a map, joining classes with a space
- * and keeping the first value of any other repeated name.
- * @param list - Attribute pairs in source order.
- * @returns Attribute map.
- */
-const cleanAttributes = (list: Array<[string, string]>) =>
-  list.reduce<Record<string, string>>((cleaned, [key, value]) => {
-    if (key === 'class' && cleaned.class) {
-      cleaned.class += ' ' + value;
-    } else if (!Object.hasOwn(cleaned, key)) {
-      cleaned[key] = value;
-    }
-    return cleaned;
-  }, {});
-
-/**
  * Store the attributes and the source text of an inline attribute list, then
  * close its node.
  * @param token - The attribute list token.
@@ -154,7 +145,7 @@ function exitAttributes(this: CompileContext, token: Token): undefined {
   this.data.attributeList = undefined;
   const node = this.stack[this.stack.length - 1];
   if (node && node.type === 'attributeInline') {
-    node.attributes = cleanAttributes(list ?? []);
+    node.attributes = list ?? [];
     node.raw = this.sliceSerialize(token);
   }
   this.exit(token);
@@ -467,30 +458,85 @@ function nameFilter(config: Config, nodeType: string): NameFilter {
 }
 
 /**
+ * Wrap properties in an element, which is what the attribute utilities of
+ * hast take.
+ * @param properties - Properties.
+ * @returns Element with these properties.
+ */
+const elementWith = (properties: HProperties): Element => ({
+  type: 'element',
+  tagName: 'div',
+  properties,
+  children: [],
+});
+
+/**
+ * Add the class names of a `class` attribute value to properties.
+ * @param properties - Properties.
+ * @param value - Value of a `class` attribute.
+ * @returns New properties whose `className` holds the class names that were
+ *   there, then the added ones, each once.
+ */
+const addClassNames = (properties: HProperties, value: string): HProperties => {
+  const element = elementWith(properties);
+  return setClassList(element, [
+    ...getClassList(element),
+    ...getClassList(elementWith({ class: value })),
+  ]);
+};
+
+/**
+ * Whether a name written in an attribute list is the `class` attribute.
+ * @param name - Attribute name.
+ * @returns `true` for `class` and the other names hast reads as `class`.
+ */
+const isClass = (name: string): boolean =>
+  hasAttribute(elementWith({ [name]: '' }), 'class');
+
+/**
+ * Whether property-information resolves an attribute name. `find` lowercases
+ * the name and looks it up with the `in` operator, which also matches the
+ * members inherited from `Object.prototype`. For those it returns `undefined`,
+ * and hast-util-dom-attributes and hast-util-to-html throw a `TypeError`.
+ * @see https://github.com/wooorm/property-information/pull/28
+ * @param name - Attribute name.
+ * @returns `false` for `constructor` and `__proto__` in any letter case.
+ */
+const isResolvable = (name: string): boolean =>
+  !['constructor', '__proto__'].includes(name.toLowerCase());
+
+/**
  * Write attributes to `data.hProperties` of a node, keeping only the names
- * the scope allows and merging classes.
+ * the scope allows and property-information resolves. Classes are merged in
+ * source order. Any other attribute keeps the first value written for it,
+ * under one name or under names that are the same attribute in HTML, such as
+ * `title` and `TITLE`.
  * @param node - Target node.
- * @param attributes - Attributes to write.
+ * @param attributes - Pairs of a name and a value to write, in source order.
  * @param config - Resolved options.
  */
 function assignAttributes(
   node: Nodes,
-  attributes: Record<string, string>,
+  attributes: Array<[string, string]>,
   config: Config,
 ): void {
   const allowed = nameFilter(config, node.type);
-  const entries = Object.entries(attributes).filter(([name]) => allowed(name));
+  const entries = attributes.filter(
+    ([name]) => allowed(name) && isResolvable(name),
+  );
   if (entries.length === 0) {
     return;
   }
   const data = (node.data ??= {});
-  const properties: HProperties = { ...(data.hProperties ?? {}) };
+  let properties: HProperties = data.hProperties ?? {};
+  let written: HProperties = {};
   for (const [name, value] of entries) {
-    const current = properties[name];
-    properties[name] =
-      name === 'class' && typeof current === 'string'
-        ? `${current} ${value}`
-        : value;
+    if (isClass(name)) {
+      properties = addClassNames(properties, value);
+    } else if (!hasAttribute(elementWith(written), name)) {
+      written = setAttribute(elementWith(written), name, value);
+      properties = setAttribute(elementWith(properties), name, value);
+    }
   }
   data.hProperties = properties;
 }

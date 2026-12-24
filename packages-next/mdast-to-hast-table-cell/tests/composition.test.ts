@@ -211,6 +211,28 @@ test('transforms a cell returned at the top level', () => {
   });
 });
 
+test('adds the alignment class to classes given as a `class` string', () => {
+  const handler = (() => ({
+    type: 'element',
+    tagName: 'td',
+    properties: { align: 'center', class: 'a b  a' },
+    children: [{ type: 'text', value: 'x' }],
+  })) as ToHastHandler;
+  const result = withTableCellTransform(alignByClass)(handler)(
+    undefined as never,
+    undefined,
+    undefined,
+  );
+  expect(result).toEqual({
+    type: 'element',
+    tagName: 'td',
+    properties: {
+      className: ['a', 'b', 'table-align-center'],
+    },
+    children: [{ type: 'text', value: 'x' }],
+  });
+});
+
 test('accepts a function handler as the customization foundation', () => {
   const markdown = ['| A |', '| :-: |', '| x |'].join('\n');
   const received = stringify(markdown, {

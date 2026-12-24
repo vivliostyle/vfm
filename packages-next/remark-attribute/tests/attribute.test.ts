@@ -65,7 +65,9 @@ describe('inline', () => {
     const p = first(parse('**bold**{.myclass}'), 'paragraph');
     expect(p.children).toHaveLength(1);
     expect(p.children[0]?.type).toBe('strong');
-    expect(p.children[0]?.data?.hProperties).toEqual({ class: 'myclass' });
+    expect(p.children[0]?.data?.hProperties).toEqual({
+      className: ['myclass'],
+    });
   });
 
   test('attaches {#id} to emphasis', () => {
@@ -84,11 +86,11 @@ describe('inline', () => {
       parse('**bold**{#id .class style="color:red"}'),
       'paragraph',
     );
-    expect(p.children[0]?.data?.hProperties).toEqual({
-      id: 'id',
-      class: 'class',
-      style: 'color:red',
-    });
+    expect(Object.entries(p.children[0]?.data?.hProperties ?? {})).toEqual([
+      ['id', 'id'],
+      ['className', ['class']],
+      ['style', 'color:red'],
+    ]);
   });
 
   test('joins class shortcuts and merges with an id shortcut', () => {
@@ -106,6 +108,129 @@ describe('inline', () => {
     expect(render('**s**{.a class=b .c}')).toBe(
       '<p><strong class="a b c">s</strong></p>',
     );
+  });
+
+  test('joins the values of class into a set of class names', () => {
+    expect(render('**s**{.a .b .a}')).toBe(
+      '<p><strong class="a b">s</strong></p>',
+    );
+    expect(render('**s**{.a class="b a" .c}')).toBe(
+      '<p><strong class="a b c">s</strong></p>',
+    );
+    expect(render('**s**{class=" a&#9;b  c "}')).toBe(
+      '<p><strong class="a b c">s</strong></p>',
+    );
+    expect(render('**s**{class="a&nbsp;b"}')).toBe(
+      '<p><strong class="a\u00A0b">s</strong></p>',
+    );
+  });
+
+  test('joins the classes that follow an empty class', () => {
+    expect(render('**s**{class="" .a}')).toBe(
+      '<p><strong class="a">s</strong></p>',
+    );
+    expect(render('**s**{class .a}')).toBe(
+      '<p><strong class="a">s</strong></p>',
+    );
+    expect(render('**s**{class=""}')).toBe(
+      '<p><strong class="">s</strong></p>',
+    );
+  });
+
+  test('keeps class where it is first written among the other names', () => {
+    expect(render('**s**{#i .a title=t .b}')).toBe(
+      '<p><strong id="i" class="a b" title="t">s</strong></p>',
+    );
+  });
+
+  test('adds classes to the ones the node already has', () => {
+    const tree = fromMarkdown('**s**{.a .x #i}', {
+      extensions: [attributeSyntax()],
+      mdastExtensions: [
+        {
+          transforms: [
+            (root) => {
+              const strong = first(root, 'paragraph').children[0];
+              if (strong) strong.data = { hProperties: { class: 'x  y' } };
+            },
+          ],
+        },
+        attributeFromMarkdown(),
+      ],
+    });
+    expect(first(tree, 'paragraph').children[0]?.data?.hProperties).toEqual({
+      className: ['x', 'y', 'a'],
+      id: 'i',
+    });
+  });
+
+  test('writes attributes under their hast property names', () => {
+    const p = first(
+      parse('**s**{data-foo-bar=x aria-hidden=true disabled key=value}', {
+        scope: 'permissive',
+      }),
+      'paragraph',
+    );
+    expect(Object.entries(p.children[0]?.data?.hProperties ?? {})).toEqual([
+      ['dataFooBar', 'x'],
+      ['ariaHidden', 'true'],
+      ['disabled', true],
+      ['key', 'value'],
+    ]);
+  });
+
+  test('keeps a boolean attribute written without a value', () => {
+    expect(render('**s**{disabled}')).toBe(
+      '<p><strong disabled>s</strong></p>',
+    );
+    expect(render('**s**{hidden}')).toBe('<p><strong hidden>s</strong></p>');
+  });
+
+  test('keeps the first value of names that are one attribute in HTML', () => {
+    expect(render('**s**{TITLE=a title=b}')).toBe(
+      '<p><strong title="a">s</strong></p>',
+    );
+    expect(render('**s**{ID=a #b}')).toBe('<p><strong id="a">s</strong></p>');
+    expect(render('**s**{.a CLASS=b}')).toBe(
+      '<p><strong class="a b">s</strong></p>',
+    );
+  });
+
+  test('merges classes written under other names in source order', () => {
+    expect(render('**s**{CLASS=a CLASS=b}')).toBe(
+      '<p><strong class="a b">s</strong></p>',
+    );
+    expect(render('**s**{.a CLASS=b .c}')).toBe(
+      '<p><strong class="a b c">s</strong></p>',
+    );
+  });
+
+  test('drops the names that property-information does not resolve', () => {
+    expect(render('**s**{__proto__=x}')).toBe('<p><strong>s</strong></p>');
+    expect(render('**s**{constructor=x}')).toBe('<p><strong>s</strong></p>');
+    expect(render('**s**{.a __PROTO__=x #i Constructor=y toString=z}')).toBe(
+      '<p><strong class="a" id="i" tostring="z">s</strong></p>',
+    );
+  });
+
+  test('replaces an attribute the node already has under another name', () => {
+    const tree = fromMarkdown('**s**{data-x=2}', {
+      extensions: [attributeSyntax()],
+      mdastExtensions: [
+        {
+          transforms: [
+            (root) => {
+              const strong = first(root, 'paragraph').children[0];
+              if (strong) strong.data = { hProperties: { 'data-x': '1' } };
+            },
+          ],
+        },
+        attributeFromMarkdown(),
+      ],
+    });
+    expect(first(tree, 'paragraph').children[0]?.data?.hProperties).toEqual({
+      dataX: '2',
+    });
   });
 
   test('attaches to image, link and link reference', () => {
@@ -176,7 +301,7 @@ describe('inline', () => {
 describe('heading', () => {
   test('attaches a trailing list to the heading and trims the text', () => {
     const heading = first(parse('# Title {.class}'), 'heading');
-    expect(heading.data?.hProperties).toEqual({ class: 'class' });
+    expect(heading.data?.hProperties).toEqual({ className: ['class'] });
     expect(heading.children).toEqual([
       expect.objectContaining({ type: 'text', value: 'Title' }),
     ]);
