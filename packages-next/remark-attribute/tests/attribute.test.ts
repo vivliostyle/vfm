@@ -205,6 +205,14 @@ describe('inline', () => {
     );
   });
 
+  test('drops the names that property-information does not resolve', () => {
+    expect(render('**s**{__proto__=x}')).toBe('<p><strong>s</strong></p>');
+    expect(render('**s**{constructor=x}')).toBe('<p><strong>s</strong></p>');
+    expect(render('**s**{.a __PROTO__=x #i Constructor=y toString=z}')).toBe(
+      '<p><strong class="a" id="i" tostring="z">s</strong></p>',
+    );
+  });
+
   test('replaces an attribute the node already has under another name', () => {
     const tree = fromMarkdown('**s**{data-x=2}', {
       extensions: [attributeSyntax()],

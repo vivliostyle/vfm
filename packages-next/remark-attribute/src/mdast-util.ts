@@ -494,10 +494,23 @@ const isClass = (name: string): boolean =>
   hasAttribute(elementWith({ [name]: '' }), 'class');
 
 /**
+ * Whether property-information resolves an attribute name. `find` lowercases
+ * the name and looks it up with the `in` operator, which also matches the
+ * members inherited from `Object.prototype`. For those it returns `undefined`,
+ * and hast-util-dom-attributes and hast-util-to-html throw a `TypeError`.
+ * @see https://github.com/wooorm/property-information/pull/28
+ * @param name - Attribute name.
+ * @returns `false` for `constructor` and `__proto__` in any letter case.
+ */
+const isResolvable = (name: string): boolean =>
+  !['constructor', '__proto__'].includes(name.toLowerCase());
+
+/**
  * Write attributes to `data.hProperties` of a node, keeping only the names
- * the scope allows. Classes are merged in source order. Any other attribute
- * keeps the first value written for it, under one name or under names that
- * are the same attribute in HTML, such as `title` and `TITLE`.
+ * the scope allows and property-information resolves. Classes are merged in
+ * source order. Any other attribute keeps the first value written for it,
+ * under one name or under names that are the same attribute in HTML, such as
+ * `title` and `TITLE`.
  * @param node - Target node.
  * @param attributes - Pairs of a name and a value to write, in source order.
  * @param config - Resolved options.
@@ -508,7 +521,9 @@ function assignAttributes(
   config: Config,
 ): void {
   const allowed = nameFilter(config, node.type);
-  const entries = attributes.filter(([name]) => allowed(name));
+  const entries = attributes.filter(
+    ([name]) => allowed(name) && isResolvable(name),
+  );
   if (entries.length === 0) {
     return;
   }

@@ -33,6 +33,15 @@ test('Attribute names that are one attribute in HTML', () => {
   expect(received).toBe(expected);
 });
 
+test('Attribute names inherited from Object.prototype', () => {
+  const received = stringify(
+    '# Heading {__proto__=x constructor=y .a}\n\n**bold**{__proto__=x}',
+    { partial: true },
+  );
+  const expected = `<section class="level1"><h1 class="a" id="heading">Heading</h1><p><strong>bold</strong></p></section>`;
+  expect(received).toBe(expected);
+});
+
 test('Attribute list on the line after a heading', () => {
   const received = stringify('# Heading\n{#foo}', {
     partial: true,
