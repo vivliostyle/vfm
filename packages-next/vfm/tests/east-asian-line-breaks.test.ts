@@ -294,10 +294,10 @@ test('ignore: an invalid selector is an error', () => {
 
 test('title: the line break of a heading', () => {
   const md = '見出し\n続き\n===\n\n本文';
-  expect(stringify(md, { lineBreaks: 'east-asian' })).toContain(
-    '<title>見出し続き</title>',
+  expect(stringify(md)).toContain('<title>見出し続き</title>');
+  expect(stringify(md, { lineBreaks: 'soft' })).toContain(
+    '<title>見出し\n続き</title>',
   );
-  expect(stringify(md)).toContain('<title>見出し\n続き</title>');
 });
 
 test('title: the punctuation rule takes the language of the document', () => {

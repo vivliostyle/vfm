@@ -864,15 +864,15 @@ With `parseFigcaptionAsInline: true` the `<figcaption>` is rendered as inline Ma
 
 ## Line breaks
 
-A line break inside a paragraph is output as a line break, and a browser renders it as a space. A language that separates words with spaces needs that space. Japanese and Chinese are written without spaces between words, so a paragraph written on several lines gets a space at each line break.
+A browser renders a line break of the HTML source as a space. A language that separates words with spaces needs that space. Japanese and Chinese are written without spaces between words, so a paragraph written on several lines gets a space at each line break that is output.
 
 The next version of VFM (`packages-next/vfm`, remark 13 generation) chooses how a line break is output with the `lineBreaks` option: `--line-breaks` in the CLI, `vfm.lineBreaks` in the frontmatter.
 
 | Value | Output of a line break |
 | --- | --- |
-| `'soft'` (default) | The line break. |
+| `'east-asian'` (default) | Nothing for a line break between East Asian characters, and the line break for any other. |
+| `'soft'` | The line break. |
 | `'hard'` | `<br>` and the line break, for a line break inside a Markdown paragraph. Refer to [Hard new line](#hard-new-line). |
-| `'east-asian'` | Nothing for a line break between East Asian characters, and the line break for any other. |
 
 **VFM**
 
@@ -886,7 +886,12 @@ English text
 **HTML**
 
 ```html
-<!-- lineBreaks: 'soft' (Default) -->
+<!-- lineBreaks: 'east-asian' (Default) -->
+<p>日本語の文章を書くときに、適当に改行を入れながら
+English text
+を埋め込む。</p>
+
+<!-- lineBreaks: 'soft' -->
 <p>日本語の文章を書くときに、
 適当に改行を入れながら
 English text
@@ -897,11 +902,6 @@ English text
 適当に改行を入れながら<br>
 English text<br>
 を埋め込む。</p>
-
-<!-- lineBreaks: 'east-asian' -->
-<p>日本語の文章を書くときに、適当に改行を入れながら
-English text
-を埋め込む。</p>
 ```
 
 The current version of VFM (`packages/vfm`, remark-parse 8) has `hardLineBreaks` in place of this option.
@@ -910,11 +910,12 @@ The current version of VFM (`packages/vfm`, remark-parse 8) has `hardLineBreaks`
 | --- | --- | --- |
 | `<br>` at each line break of a paragraph | `hardLineBreaks: true`, `--hard-line-breaks`, `vfm.hardLineBreaks: true` | `lineBreaks: 'hard'`, `--line-breaks hard`, `vfm.lineBreaks: hard` |
 | `hardLineBreaks`, `--hard-line-breaks`, `vfm.hardLineBreaks` | They work. | They are accepted and ignored. |
-| Line breaks between East Asian characters | They are output. | `lineBreaks: 'east-asian'` discards them. |
+| Line breaks between East Asian characters | They are output. | They are discarded. `lineBreaks: 'soft'` outputs them. |
+| Line breaks of a code span | They are output as spaces. | They are output as line breaks, and those between East Asian characters are discarded. `lineBreaks: 'soft'` outputs them as spaces. |
 
 ### East Asian line breaks
 
-With `lineBreaks: 'east-asian'`, a line break is discarded together with the spaces and tabs around it when one of these holds.
+With `lineBreaks: 'east-asian'`, the default, a line break is discarded together with the spaces and tabs around it when one of these holds.
 
 - Both characters around it are East Asian: their [East Asian Width](https://www.unicode.org/reports/tr11/) is Wide, Fullwidth or Halfwidth. Hangul and emoji do not count.
 - The language is Japanese or Chinese, and one of the two characters is East Asian punctuation, a fullwidth tilde (U+FF5E) or an ideographic space (U+3000).

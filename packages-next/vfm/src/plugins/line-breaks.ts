@@ -18,10 +18,10 @@ export const LineBreaksModeSchema = v.union([
 /**
  * How a line break of the source is output.
  *
+ * - `'east-asian'`: as nothing when it stands between East Asian characters,
+ *   and as a line break otherwise. The default.
  * - `'soft'`: as a line break, which a browser renders as a space.
  * - `'hard'`: as `<br>`, for a line break inside a Markdown paragraph.
- * - `'east-asian'`: as nothing when it stands between East Asian characters,
- *   and as a line break otherwise.
  */
 export type LineBreaksMode = v.InferInput<typeof LineBreaksModeSchema>;
 
@@ -47,7 +47,7 @@ export const LineBreaksOptionsSchema = v.object({
         ]),
       ]),
       v.description(
-        "How a line break of the source is output. `'soft'` (default): as a line break. `'hard'`: as `<br>`, for a line break inside a Markdown paragraph. `'east-asian'`: as nothing when it stands between East Asian characters.",
+        "How a line break of the source is output. `'east-asian'` (default): as nothing when it stands between East Asian characters. `'soft'`: as a line break. `'hard'`: as `<br>`, for a line break inside a Markdown paragraph.",
       ),
     ),
   ),
@@ -55,7 +55,9 @@ export const LineBreaksOptionsSchema = v.object({
 
 export type LineBreaksOptions = v.InferInput<typeof LineBreaksOptionsSchema>;
 
-const modeOf = ({ lineBreaks = 'soft' }: LineBreaksOptions): LineBreaksMode =>
+const modeOf = ({
+  lineBreaks = 'east-asian',
+}: LineBreaksOptions): LineBreaksMode =>
   typeof lineBreaks === 'string' ? lineBreaks : lineBreaks.mode;
 
 const ignoreOf = ({ lineBreaks }: LineBreaksOptions): string | undefined =>
@@ -73,7 +75,7 @@ export const mdast = (options: LineBreaksOptions = {}) =>
 
 /**
  * Handler of `inlineCode`: the one of rehype-east-asian-line-breaks when
- * `lineBreaks` is `'east-asian'`.
+ * `lineBreaks` is `'east-asian'`, which is the default.
  * @param options - Line break options.
  * @returns Handler, or `undefined` for the default one.
  */
@@ -84,8 +86,9 @@ export const handlerInlineCode = (
 
 /**
  * hast slot: rehype-east-asian-line-breaks when `lineBreaks` is
- * `'east-asian'`, otherwise a no-op. The plugin takes the language from the
- * `lang` attributes of the tree, those of `<html>` and `<body>` among them.
+ * `'east-asian'`, which is the default, otherwise a no-op. The plugin takes
+ * the language from the `lang` attributes of the tree, those of `<html>` and
+ * `<body>` among them.
  * @param options - Line break options.
  * @returns Transformer.
  */

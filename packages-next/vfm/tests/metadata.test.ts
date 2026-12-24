@@ -559,7 +559,8 @@ vfm:
 続き
 `;
   expect(readMetadata(md).vfm).not.toHaveProperty('lineBreaks');
-  expect(stringify(md)).toBe('<p>本文\n続き</p>');
+  expect(stringify(md)).toBe('<p>本文続き</p>');
+  expect(stringify(md, { lineBreaks: 'soft' })).toBe('<p>本文\n続き</p>');
 });
 
 test('vfm.hardLineBreaks is removed and ignored', () => {

@@ -857,15 +857,15 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `capti
 
 ## 改行 (Line breaks)
 
-段落の中の改行は改行のまま出力され、ブラウザーはそれをスペースとして描画します。単語をスペースで区切る言語では、このスペースが必要です。日本語と中国語は単語の間にスペースを入れないので、段落を複数行に分けて書くと、改行のたびにスペースが入ります。
+ブラウザーは、HTML のソースにある改行をスペースとして描画します。単語をスペースで区切る言語では、このスペースが必要です。日本語と中国語は単語の間にスペースを入れないので、段落を複数行に分けて書くと、出力された改行のたびにスペースが入ります。
 
 VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) は、改行の出力を `lineBreaks` オプションで選びます。CLI は `--line-breaks`、フロントマターは `vfm.lineBreaks` です。
 
 | 値 | 改行の出力 |
 | --- | --- |
-| `'soft'` (既定) | 改行。 |
+| `'east-asian'` (既定) | 東アジアの文字の間の改行は出力しない。それ以外の改行は改行。 |
+| `'soft'` | 改行。 |
 | `'hard'` | Markdown の段落の中の改行は、`<br>` と改行。[強制改行（オプション） (Hard new line (optional))](#%E5%BC%B7%E5%88%B6%E6%94%B9%E8%A1%8C%E3%82%AA%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3-hard-new-line-optional) を参照。 |
-| `'east-asian'` | 東アジアの文字の間の改行は出力しない。それ以外の改行は改行。 |
 
 **VFM**
 
@@ -879,7 +879,12 @@ English text
 **HTML**
 
 ```html
-<!-- lineBreaks: 'soft' (Default) -->
+<!-- lineBreaks: 'east-asian' (Default) -->
+<p>日本語の文章を書くときに、適当に改行を入れながら
+English text
+を埋め込む。</p>
+
+<!-- lineBreaks: 'soft' -->
 <p>日本語の文章を書くときに、
 適当に改行を入れながら
 English text
@@ -890,11 +895,6 @@ English text
 適当に改行を入れながら<br>
 English text<br>
 を埋め込む。</p>
-
-<!-- lineBreaks: 'east-asian' -->
-<p>日本語の文章を書くときに、適当に改行を入れながら
-English text
-を埋め込む。</p>
 ```
 
 VFM の現行バージョン (`packages/vfm`、remark-parse 8) では、このオプションの代わりに `hardLineBreaks` があります。
@@ -903,11 +903,12 @@ VFM の現行バージョン (`packages/vfm`、remark-parse 8) では、この�
 | --- | --- | --- |
 | 段落の改行ごとに `<br>` を出力 | `hardLineBreaks: true`、`--hard-line-breaks`、`vfm.hardLineBreaks: true` | `lineBreaks: 'hard'`、`--line-breaks hard`、`vfm.lineBreaks: hard` |
 | `hardLineBreaks`、`--hard-line-breaks`、`vfm.hardLineBreaks` | 機能します。 | 指定しても無視されます。 |
-| 東アジアの文字の間の改行 | 出力されます。 | `lineBreaks: 'east-asian'` で出力されなくなります。 |
+| 東アジアの文字の間の改行 | 出力されます。 | 出力されません。`lineBreaks: 'soft'` で出力されます。 |
+| コードスパンの中の改行 | スペースとして出力されます。 | 改行として出力され、東アジアの文字の間の改行は出力されません。`lineBreaks: 'soft'` ではスペースとして出力されます。 |
 
 ### 東アジアの文字の間の改行 (East Asian line breaks)
 
-`lineBreaks: 'east-asian'` では、次のいずれかに当てはまる改行を、前後のスペースとタブとともに出力しません。
+既定値の `lineBreaks: 'east-asian'` では、次のいずれかに当てはまる改行を、前後のスペースとタブとともに出力しません。
 
 - 前後の文字がどちらも東アジアの文字である。[East Asian Width](https://www.unicode.org/reports/tr11/) が Wide、Fullwidth、Halfwidth のいずれかの文字です。ハングルと絵文字は含みません。
 - 言語が日本語か中国語で、前後の文字の一方が東アジアの約物、全角チルダ (U+FF5E)、全角スペース (U+3000) のいずれかである。

@@ -18,7 +18,7 @@ const usage = `
     --partial, -p                Output markdown fragments
     --title                      Document title (ignored in partial mode)
     --language                   Document language (ignored in partial mode)
-    --line-breaks                How a line break of the source is output (soft, hard, or east-asian)
+    --line-breaks                How a line break of the source is output (east-asian, soft, or hard)
     --disable-math               Disable math syntax
     --math-renderer              Math renderer (mathjax or mathml)
     --img-figcaption-order       Order of img and figcaption elements in figure (img-figcaption or figcaption-img)

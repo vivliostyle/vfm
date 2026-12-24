@@ -106,12 +106,28 @@ test(
   }),
 );
 
-test.each(['soft', { mode: 'soft' }] as const)(
-  'soft is the default: %j',
+test.each(['east-asian', { mode: 'east-asian' }] as const)(
+  'east-asian is the default: %j',
   (lineBreaks) => {
-    expect(String(VFM({ partial: true, lineBreaks }).processSync('a\nb'))).toBe(
-      String(VFM({ partial: true }).processSync('a\nb')),
+    const md = '日本語\n日本語\nEnglish';
+    const received = String(VFM({ partial: true }).processSync(md));
+    expect(received).toBe('<p>日本語日本語\nEnglish</p>');
+    expect(String(VFM({ partial: true, lineBreaks }).processSync(md))).toBe(
+      received,
     );
+  },
+);
+
+test.each(['soft', { mode: 'soft' }] as const)(
+  'soft outputs every line break: %j',
+  (lineBreaks) => {
+    expect(
+      String(
+        VFM({ partial: true, lineBreaks }).processSync(
+          '日本語\n日本語\nEnglish',
+        ),
+      ),
+    ).toBe('<p>日本語\n日本語\nEnglish</p>');
   },
 );
 
