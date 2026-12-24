@@ -1,3 +1,4 @@
+import { bodyOrRoot } from '@vivliostyle/vfm-internal-utils-next';
 import type * as hast from 'hast';
 import type * as mdast from 'mdast';
 import type { Handler } from 'mdast-util-to-hast';
@@ -132,19 +133,59 @@ describe('insertion points', () => {
     );
   });
 
-  test('postHast runs before the content is wrapped in a document', () => {
-    const seen: string[] = [];
-    const html = stringify('text', { plugins: { postHast: [record(seen)] } });
-    expect(seen).toEqual(['root', 'p', 'text']);
-    expect(html).toContain('<body>');
+  test('preHast and postHast see the document, with the content in `<body>`', () => {
+    const pre: string[] = [];
+    const post: string[] = [];
+    stringify('text', {
+      plugins: { preHast: [record(pre)], postHast: [record(post)] },
+    });
+    for (const seen of [pre, post]) {
+      expect(seen.filter((type) => type !== 'text')).toEqual([
+        'root',
+        'doctype',
+        'html',
+        'head',
+        'meta',
+        'meta',
+        'body',
+        'p',
+      ]);
+    }
   });
 
-  test('a formula added in postHast loads MathJax', () => {
+  test('preHast and postHast see the attributes of `<html>` and `<body>`', () => {
+    const seen: (string | undefined)[] = [];
     /**
-     * hast plugin that adds a `<math>` element.
+     * hast plugin that records the `lang` of `<html>` and `<body>`.
+     */
+    const recordLang: Plugin = () => (tree) => {
+      visit(tree as hast.Root, 'element', (node) => {
+        if (node.tagName === 'html' || node.tagName === 'body') {
+          seen.push(String(node.properties.lang));
+        }
+      });
+    };
+    stringify('---\nlang: ja\nbody:\n  lang: en\n---\n\ntext', {
+      plugins: { preHast: [recordLang], postHast: [recordLang] },
+    });
+    expect(seen).toEqual(['ja', 'en', 'ja', 'en']);
+  });
+
+  test('with `partial`, preHast and postHast see the content alone', () => {
+    const pre: string[] = [];
+    const post: string[] = [];
+    render('text', { preHast: [record(pre)], postHast: [record(post)] });
+    for (const seen of [pre, post]) {
+      expect(seen).toEqual(['root', 'p', 'text']);
+    }
+  });
+
+  test('a formula added to `<body>` in postHast loads MathJax', () => {
+    /**
+     * hast plugin that adds a `<math>` element to the content.
      */
     const addMath: Plugin = () => (tree) => {
-      (tree as hast.Root).children.push({
+      bodyOrRoot(tree as hast.Root).children.push({
         type: 'element',
         tagName: 'math',
         properties: {},
@@ -152,8 +193,15 @@ describe('insertion points', () => {
       });
     };
     expect(stringify('text')).not.toContain('MathJax');
-    expect(stringify('text', { plugins: { postHast: [addMath] } })).toContain(
-      'MathJax',
+    const html = stringify('text', { plugins: { postHast: [addMath] } });
+    expect(html).toContain('MathJax');
+    expect(html).toContain('<p>text</p><math></math>\n</body>');
+  });
+
+  test('`replace` leaves the text outside `<body>` as it is', () => {
+    const replace = [{ test: /\n/, match: () => () => 'X' }];
+    expect(stringify('a\nb', { title: 'T', replace })).toBe(
+      stringify('a\nb', { title: 'T' }).replace('<p>a\nb</p>', '<p>aXb</p>'),
     );
   });
 

@@ -1,3 +1,4 @@
+import { bodyOrRoot } from '@vivliostyle/vfm-internal-utils-next';
 import type * as hast from 'hast';
 import {
   findAndReplace,
@@ -79,6 +80,6 @@ export function replace({ replace: rules = [] }: ReplaceOptions = {}) {
     ];
   });
   return (tree: Node) => {
-    findAndReplace(tree as hast.Root, search);
+    findAndReplace(bodyOrRoot(tree as hast.Root), search);
   };
 }

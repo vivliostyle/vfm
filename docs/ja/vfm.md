@@ -557,7 +557,7 @@ Text *em*
 | `FormatOptionsSchema` / `FormatOptions` | エクスポート | 削除しました。 |
 | `RehypeFormatPlugin` | `editPlugins` のスロット型 | `hastPlugins` 末尾のスロットとともに削除しました。 |
 
-次期バージョンでプロセッサーの中で HTML を整形するには、[rehype-format](https://github.com/rehypejs/rehype-format) などの整形プラグインをプロセッサーに連結します。`plugins.postHast` ([Plugins](./hooks.md#plugins) を参照) は文書化の前に実行されるため、`<head>` を整形できません。
+次期バージョンでプロセッサーの中で HTML を整形するには、[rehype-format](https://github.com/rehypejs/rehype-format) などの整形プラグインをプロセッサーに連結します。`plugins.postHast` ([Plugins](./hooks.md#plugins) を参照) は VFM が文書を仕上げる前に実行されます。MathJax のスクリプトと `<body>` の本文の前後の改行はその後に追加されるので、整形されません。
 
 ```js
 import rehypeFormat from 'rehype-format';

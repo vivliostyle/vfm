@@ -9,6 +9,7 @@
  */
 
 import {
+  bodyOrRoot,
   buildElement,
   type ElementFactory as FootnoteFactory,
   expandRaw,
@@ -396,12 +397,13 @@ const createReplaceDpubPlaceholders =
         parent.children = newChildren;
       };
 
-      processParent(root);
+      const content = bodyOrRoot(root);
+      processParent(content);
 
       for (const callId of remaining) {
         const aside = inlinePending.get(callId);
         if (aside) {
-          root.children.push(aside);
+          content.children.push(aside);
         }
       }
     }
