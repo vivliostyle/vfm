@@ -1,5 +1,10 @@
 import type { Element } from 'hast';
-import { getClassList, setClassList } from 'hast-util-dom-attributes';
+import {
+  getClassList,
+  hasAttribute,
+  setAttribute,
+  setClassList,
+} from 'hast-util-dom-attributes';
 import { htmlElementAttributes } from 'html-element-attributes';
 import type {
   Data,
@@ -497,8 +502,17 @@ const addClassNames = (properties: HProperties, value: string): HProperties => {
 };
 
 /**
+ * Whether a name written in an attribute list is the `class` attribute.
+ * @param name - Attribute name.
+ * @returns `true` for `class` and the other names hast reads as `class`.
+ */
+const isClass = (name: string): boolean =>
+  hasAttribute(elementWith({ [name]: '' }), 'class');
+
+/**
  * Write attributes to `data.hProperties` of a node, keeping only the names
- * the scope allows and merging classes.
+ * the scope allows and merging classes. Names that are the same attribute in
+ * HTML, such as `title` and `TITLE`, keep the first value.
  * @param node - Target node.
  * @param attributes - Attributes to write.
  * @param config - Resolved options.
@@ -514,12 +528,14 @@ function assignAttributes(
     return;
   }
   const data = (node.data ??= {});
-  let properties: HProperties = { ...(data.hProperties ?? {}) };
+  let properties: HProperties = data.hProperties ?? {};
+  let written: HProperties = {};
   for (const [name, value] of entries) {
-    if (name === 'class') {
+    if (isClass(name)) {
       properties = addClassNames(properties, value);
-    } else {
-      properties[name] = value;
+    } else if (!hasAttribute(elementWith(written), name)) {
+      written = setAttribute(elementWith(written), name, value);
+      properties = setAttribute(elementWith(properties), name, value);
     }
   }
   data.hProperties = properties;

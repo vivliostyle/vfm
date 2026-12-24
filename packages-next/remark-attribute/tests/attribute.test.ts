@@ -164,6 +164,58 @@ describe('inline', () => {
     });
   });
 
+  test('writes attributes under their hast property names', () => {
+    const p = first(
+      parse('**s**{data-foo-bar=x aria-hidden=true disabled key=value}', {
+        scope: 'permissive',
+      }),
+      'paragraph',
+    );
+    expect(Object.entries(p.children[0]?.data?.hProperties ?? {})).toEqual([
+      ['dataFooBar', 'x'],
+      ['ariaHidden', 'true'],
+      ['disabled', true],
+      ['key', 'value'],
+    ]);
+  });
+
+  test('keeps a boolean attribute written without a value', () => {
+    expect(render('**s**{disabled}')).toBe(
+      '<p><strong disabled>s</strong></p>',
+    );
+    expect(render('**s**{hidden}')).toBe('<p><strong hidden>s</strong></p>');
+  });
+
+  test('keeps the first value of names that are one attribute in HTML', () => {
+    expect(render('**s**{TITLE=a title=b}')).toBe(
+      '<p><strong title="a">s</strong></p>',
+    );
+    expect(render('**s**{ID=a #b}')).toBe('<p><strong id="a">s</strong></p>');
+    expect(render('**s**{.a CLASS=b}')).toBe(
+      '<p><strong class="a b">s</strong></p>',
+    );
+  });
+
+  test('replaces an attribute the node already has under another name', () => {
+    const tree = fromMarkdown('**s**{data-x=2}', {
+      extensions: [attributeSyntax()],
+      mdastExtensions: [
+        {
+          transforms: [
+            (root) => {
+              const strong = first(root, 'paragraph').children[0];
+              if (strong) strong.data = { hProperties: { 'data-x': '1' } };
+            },
+          ],
+        },
+        attributeFromMarkdown(),
+      ],
+    });
+    expect(first(tree, 'paragraph').children[0]?.data?.hProperties).toEqual({
+      dataX: '2',
+    });
+  });
+
   test('attaches to image, link and link reference', () => {
     expect(render('![alt](img.jpg){height=50}')).toBe(
       '<p><img src="img.jpg" alt="alt" height="50"></p>',

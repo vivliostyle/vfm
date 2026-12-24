@@ -17,6 +17,22 @@ test('Heading with several attribute lists', () => {
   expect(received).toBe(expected);
 });
 
+test('Boolean attribute without a value', () => {
+  const received = stringify('**bold**{disabled}', {
+    partial: true,
+  });
+  const expected = `<p><strong disabled>bold</strong></p>`;
+  expect(received).toBe(expected);
+});
+
+test('Attribute names that are one attribute in HTML', () => {
+  const received = stringify('# Heading {ID=foo #bar}', {
+    partial: true,
+  });
+  const expected = `<section class="level1"><h1 id="foo">Heading</h1></section>`;
+  expect(received).toBe(expected);
+});
+
 test('Attribute list on the line after a heading', () => {
   const received = stringify('# Heading\n{#foo}', {
     partial: true,

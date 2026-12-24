@@ -30,7 +30,7 @@ An attribute list is `{` … `}` on one line with any of:
 - `.class` (several may be given; they are joined)
 - `key`, `key=value`, `key="value"`, `key='value'`
 
-When a name other than `class` is given more than once, the first value is kept, as an HTML parser does with a repeated attribute. `#id` and `id=` are the same name. The values of `class`, written as `.class` or as `class=`, are joined into one set of class names: each class is kept once, in the order of its first appearance.
+When a name other than `class` is given more than once, the first value is kept, as an HTML parser does with a repeated attribute. `#id` and `id=` are the same name, and so are names that are one attribute in HTML, such as `title` and `TITLE`. The values of `class`, written as `.class` or as `class=`, are joined into one set of class names: each class is kept once, in the order of its first appearance.
 
 Where it is written decides what it applies to:
 
@@ -39,7 +39,7 @@ Where it is written decides what it applies to:
 
 Attribute lists that do not attach to anything stay in the text as written.
 
-Values are decoded for character references. Attributes are written to `data.hProperties`; `mdast-util-to-hast` turns them into HTML attributes. Classes are written as `className`, an array of class names, after the classes that `data.hProperties` already holds.
+Values are decoded for character references. Attributes are written to `data.hProperties` under their hast property names, such as `dataFoo` for `data-foo`, and replace a value that `data.hProperties` already holds for the attribute; `mdast-util-to-hast` turns them into HTML attributes. A boolean attribute written without a value, such as `{disabled}`, is `true`. Classes are written as `className`, an array of class names, after the classes that `data.hProperties` already holds.
 
 ## Options
 
