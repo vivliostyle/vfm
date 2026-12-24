@@ -29,6 +29,9 @@ VFM syntax and features are listed in ascending alphabetical (`A`-`Z`) order.
   - [Assign ID to figcaption](#assign-id-to-figcaption)
   - [Parse figcaption as inline markdown](#parse-figcaption-as-inline-markdown)
   - [Text of alt and figcaption](#text-of-alt-and-figcaption)
+- [Line breaks](#line-breaks)
+  - [East Asian line breaks](#east-asian-line-breaks)
+  - [Elements that keep their line breaks](#elements-that-keep-their-line-breaks)
 - [Link](#link)
   - [Rewrite relative href extensions](#rewrite-relative-href-extensions)
 - [Math equation](#math-equation)
@@ -142,7 +145,7 @@ The current version of VFM (`packages/vfm`, remark-parse 8) parses the command l
 | More than one file name: `vfm a.md b.md` | The second and later file names are ignored. | Error: `Too many arguments. Expected 1 file name but got 2.` |
 | File that cannot be read: `vfm none.md` | A stack trace on the standard output. The exit code is `0`. | Error: `ENOENT: no such file or directory, open 'none.md'` |
 | Error in the conversion, such as a malformed YAML frontmatter in `input.md`: `vfm input.md` | A stack trace on the standard output. The exit code is `0`. | Error that starts with `unexpected end of the stream within a flow collection (2:1)` |
-| Removed options: `--disable-format-html`, `--captionless-image-policy <value>` | They work. | Not in the help. They are accepted and ignored, and the file name is kept. |
+| Removed options: `--disable-format-html`, `--captionless-image-policy <value>`, `--hard-line-breaks` | They work. | Not in the help. They are accepted and ignored, and the file name is kept. |
 
 The help of the next version lists the same options as before, and adds `--help` and `--version`.
 
@@ -390,7 +393,7 @@ Text
 | `math`              | `Boolean` | `true`  | Enable math syntax. |
 | `mathRenderer`      | `String`  | `'mathjax'` | Math renderer, value is `'mathjax'` or `'mathml'`. Refer to [Math renderer](#math-renderer). |
 | `partial`           | `Boolean` | `false` | Output markdown fragments. |
-| `hardLineBreaks`    | `Boolean` | `false` | Add `<br>` at the position of hard line breaks, without needing spaces. |
+| `hardLineBreaks`    | `Boolean` | `false` | Add `<br>` at the position of hard line breaks, without needing spaces. Replaced by `lineBreaks` in the next version. Refer to [Line breaks](#line-breaks). |
 | `disableFormatHtml` | `Boolean` | `false` | Disable automatic HTML format. Removed in the next version. Refer to [HTML format](#html-format). |
 | `theme`             | `String`  | -       | Vivliostyle theme package or bare CSS file. |
 | `imgFigcaptionOrder` | `String` | `'img-figcaption'` | Order of `img` and `figcaption` elements in `figure`, value is `'img-figcaption'` or `'figcaption-img'`. Refer to [Order of img and figcaption](#order-of-img-and-figcaption). |
@@ -454,7 +457,7 @@ In this example, merged.
 - A newline puts `<br/>` to the end of a line.
 - Consecutive 2 newlines creates a new sentence block.
 
-This feature is optional. The Node.js API is enabled by specifying `hardLineBreaks: true` as an option and the CLI by specifying `--hard-line-breaks`.
+This feature is optional. The Node.js API is enabled by specifying `hardLineBreaks: true` as an option and the CLI by specifying `--hard-line-breaks`. In the next version of VFM (`packages-next/vfm`, remark 13 generation) it is `lineBreaks: 'hard'` and `--line-breaks hard`. Refer to [Line breaks](#line-breaks).
 
 **VFM**
 
@@ -858,6 +861,142 @@ The table compares the current version with the next version. `alt` and `<figcap
 | `![$x$ text](i.png)` (`math: true`) | `$x$ text` | Same |
 
 With `parseFigcaptionAsInline: true` the `<figcaption>` is rendered as inline Markdown and `alt` is derived from it in both versions. Specify it when the caption needs a rendered ruby, a footnote or a link. The outputs of the two versions differ in an [explicit `alt`](#parse-figcaption-as-inline-markdown) and in the `<rp>` of a ruby: for a ruby, `alt` is `Ruby (るび)` in the next version and `Rubyるび` in the current version. A mono ruby then has each character followed by its reading, `漢 (かん)字 (じ)`.
+
+## Line breaks
+
+A browser renders a line break of the HTML source as a space. A language that separates words with spaces needs that space. Japanese and Chinese are written without spaces between words, so a paragraph written on several lines gets a space at each line break that is output.
+
+The next version of VFM (`packages-next/vfm`, remark 13 generation) chooses how a line break is output with the `lineBreaks` option: `--line-breaks` in the CLI, `vfm.lineBreaks` in the frontmatter.
+
+| Value | Output of a line break |
+| --- | --- |
+| `'east-asian'` (default) | Nothing for a line break between East Asian characters, and the line break for any other. |
+| `'soft'` | The line break. |
+| `'hard'` | `<br>` and the line break, for a line break inside a Markdown paragraph. Refer to [Hard new line](#hard-new-line). |
+
+**VFM**
+
+```md
+日本語の文章を書くときに、
+適当に改行を入れながら
+English text
+を埋め込む。
+```
+
+**HTML**
+
+```html
+<!-- lineBreaks: 'east-asian' (Default) -->
+<p>日本語の文章を書くときに、適当に改行を入れながら
+English text
+を埋め込む。</p>
+
+<!-- lineBreaks: 'soft' -->
+<p>日本語の文章を書くときに、
+適当に改行を入れながら
+English text
+を埋め込む。</p>
+
+<!-- lineBreaks: 'hard' -->
+<p>日本語の文章を書くときに、<br>
+適当に改行を入れながら<br>
+English text<br>
+を埋め込む。</p>
+```
+
+The current version of VFM (`packages/vfm`, remark-parse 8) has `hardLineBreaks` in place of this option.
+
+| | Current version | Next version |
+| --- | --- | --- |
+| `<br>` at each line break of a paragraph | `hardLineBreaks: true`, `--hard-line-breaks`, `vfm.hardLineBreaks: true` | `lineBreaks: 'hard'`, `--line-breaks hard`, `vfm.lineBreaks: hard` |
+| `hardLineBreaks`, `--hard-line-breaks`, `vfm.hardLineBreaks` | They work. | They are accepted and ignored. |
+| Line breaks between East Asian characters | They are output. | They are discarded. `lineBreaks: 'soft'` outputs them. |
+| Line breaks of a code span | They are output as spaces. | They are output as line breaks, and those between East Asian characters are discarded. `lineBreaks: 'soft'` outputs them as spaces. |
+
+### East Asian line breaks
+
+With `lineBreaks: 'east-asian'`, the default, a line break is discarded together with the spaces and tabs around it when one of these holds.
+
+- Both characters around it are East Asian: their [East Asian Width](https://www.unicode.org/reports/tr11/) is Wide, Fullwidth or Halfwidth. Hangul and emoji do not count.
+- The language is Japanese or Chinese, and one of the two characters is East Asian punctuation, a fullwidth tilde (U+FF5E) or an ideographic space (U+3000).
+- A zero width space (U+200B) is next to it.
+
+Every other line break is output as it is.
+
+The language is that of the nearest `lang` attribute around the line break in the output: one of raw HTML, or the one of `<body>` or `<html>`. `<html>` takes `lang` of the frontmatter or the `language` option, and `html` and `body` of the frontmatter set the attribute as well. With `partial` the output has no `<html>` and `<body>`, so only the `lang` attributes of raw HTML give a language. `ja`, `zh` and the tags that start with `ja-` or `zh-`, such as `zh-Hant`, are Japanese and Chinese.
+
+| VFM | Language | HTML |
+| --- | --- | --- |
+| `日本語⏎日本語` | Any | `日本語日本語` |
+| `日本語、⏎English` | `ja` | `日本語、English` |
+| `日本語、⏎English` | None, or `en` | `日本語、⏎English` |
+| `日本語！　⏎English` (an ideographic space after `！`) | `ja` | `日本語！　English` |
+| `日本語⏎English` | `ja` | `日本語⏎English` |
+| `한국어⏎한국어` | `ko` | `한국어⏎한국어` |
+
+The rule applies to the line breaks of Markdown and of raw HTML alike.
+
+- The characters around a line break are looked for through inline elements: `**強調**⏎続き` is `<strong>強調</strong>続き`.
+- A block-level element, `<br>`, an image and a formula of `mathRenderer: 'mathml'` are not characters, and the line break next to one is output.
+- The call of a footnote and the ruby text of a ruby are passed over: `本文^[脚注]⏎続き` joins `本文` and `続き`.
+- A code span keeps its line breaks in the output, where the other values of `lineBreaks` output spaces, and the rule applies to them: `` `コード⏎スパン` `` is `<code>コードスパン</code>`.
+- The text of `<title>` follows the rule with the language of the document.
+
+These are output as they are.
+
+- The contents of `<pre>`, `<listing>`, `<plaintext>`, `<xmp>` and `<textarea>`, where a browser preserves line breaks. A fenced code block is a `<pre>`.
+- The contents of `<script>` and `<style>`.
+- Attribute values, such as `alt` of an image.
+
+### Elements that keep their line breaks
+
+The object form of the option takes `ignore`, a selector list of the elements whose contents are output as they are. Its default is `pre, listing, plaintext, xmp, textarea`, exported as `DEFAULT_LINE_BREAKS_IGNORE`. A value replaces the default, so write the default in it to add to it. `<script>` and `<style>` are kept with any value.
+
+VFM does not read CSS, neither style sheets nor `style` attributes. Give the selector of an element that CSS sets to preserve line breaks. An attribute selector selects the elements with such a `style` attribute: `[style*="white-space"]`.
+
+```js
+import { DEFAULT_LINE_BREAKS_IGNORE, stringify } from '@vivliostyle/vfm';
+
+stringify(markdown, {
+  lineBreaks: {
+    mode: 'east-asian',
+    ignore: `${DEFAULT_LINE_BREAKS_IGNORE}, .verse`,
+  },
+});
+```
+
+```yaml
+vfm:
+  lineBreaks:
+    mode: east-asian
+    ignore: 'pre, listing, plaintext, xmp, textarea, .verse'
+```
+
+**VFM**
+
+```md
+<div class="verse">
+
+古池や
+蛙飛びこむ
+
+</div>
+
+本文
+続き
+```
+
+**HTML**
+
+```html
+<div class="verse">
+<p>古池や
+蛙飛びこむ</p>
+</div>
+<p>本文続き</p>
+```
+
+The selectors are matched against the document, or with `partial` against the content. A class that VFM gives matches as well: `span.math` keeps the LaTeX source of `mathRenderer: 'mathjax'`.
 
 ## Link
 

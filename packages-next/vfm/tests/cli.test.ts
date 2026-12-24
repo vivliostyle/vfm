@@ -115,7 +115,8 @@ test('every option', () => {
     '--title',
     'Title',
     '--language=ja',
-    '--hard-line-breaks',
+    '--line-breaks',
+    'east-asian',
     '--disable-math',
     '--math-renderer',
     'mathml',
@@ -134,7 +135,7 @@ test('every option', () => {
     partial: true,
     title: 'Title',
     language: 'ja',
-    hardLineBreaks: true,
+    lineBreaks: 'east-asian',
     math: false,
     mathRenderer: 'mathml',
     imgFigcaptionOrder: 'figcaption-img',
@@ -164,13 +165,11 @@ test('the last of the figcaption flag and its negation wins', () => {
 test('boolean options take a `--no-` form', () => {
   const { options } = parseConvert([
     '--no-partial',
-    '--no-hard-line-breaks',
     '--no-disable-math',
     '--no-assign-id-to-figcaption',
   ]);
   expect(options).toEqual({
     partial: false,
-    hardLineBreaks: false,
     math: true,
     assignIdToFigcaption: false,
     parseFigcaptionAsInline: true,
@@ -202,9 +201,13 @@ test('removed options are ignored and keep the file name', () => {
     '--disable-format-html',
     '--captionless-image-policy',
     'figure',
+    '--hard-line-breaks',
     'input.md',
   ]);
   expect(command).toEqual(parseConvert(['input.md']));
+  expect(parseConvert(['--no-hard-line-breaks', 'input.md'])).toEqual(
+    parseConvert(['input.md']),
+  );
 });
 
 test('unknown option', async () => {
@@ -223,6 +226,7 @@ test('option without its value', () => {
 
 test('value that is not one of the choices', async () => {
   for (const name of [
+    '--line-breaks',
     '--math-renderer',
     '--img-figcaption-order',
     '--footnote',
@@ -252,6 +256,7 @@ test('--help', async () => {
   expect(stdout).toContain('$ vfm <filename>');
   expect(stdout).not.toContain('--disable-format-html');
   expect(stdout).not.toContain('--captionless-image-policy');
+  expect(stdout).not.toContain('--hard-line-breaks');
 });
 
 test('--version', async () => {

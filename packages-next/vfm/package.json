@@ -55,6 +55,7 @@
     "@types/mdast": "^4.0.0",
     "@types/unist": "^3.0.0",
     "@vivliostyle/mdast-to-hast-table-cell-next": "workspace:*",
+    "@vivliostyle/rehype-east-asian-line-breaks-next": "workspace:*",
     "@vivliostyle/rehype-rewrite-extension-next": "workspace:*",
     "@vivliostyle/remark-attribute-next": "workspace:*",
     "@vivliostyle/remark-footnote-dpub-next": "workspace:*",

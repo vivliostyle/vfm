@@ -25,6 +25,9 @@ VFM の記法と機能を見出しカッコ内のアルファベット昇順（`
   - [figcaption への ID 付与 (Assign ID to figcaption)](#figcaption-%E3%81%B8%E3%81%AE-id-%E4%BB%98%E4%B8%8E-assign-id-to-figcaption)
   - [キャプションのインライン Markdown 解析 (Parse figcaption as inline markdown)](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AE%E3%82%A4%E3%83%B3%E3%83%A9%E3%82%A4%E3%83%B3-markdown-%E8%A7%A3%E6%9E%90-parse-figcaption-as-inline-markdown)
   - [alt と figcaption の文字列 (Text of alt and figcaption)](#alt-%E3%81%A8-figcaption-%E3%81%AE%E6%96%87%E5%AD%97%E5%88%97-text-of-alt-and-figcaption)
+- [改行 (Line breaks)](#%E6%94%B9%E8%A1%8C-line-breaks)
+  - [東アジアの文字の間の改行 (East Asian line breaks)](#%E6%9D%B1%E3%82%A2%E3%82%B8%E3%82%A2%E3%81%AE%E6%96%87%E5%AD%97%E3%81%AE%E9%96%93%E3%81%AE%E6%94%B9%E8%A1%8C-east-asian-line-breaks)
+  - [改行を保持する要素 (Elements that keep their line breaks)](#%E6%94%B9%E8%A1%8C%E3%82%92%E4%BF%9D%E6%8C%81%E3%81%99%E3%82%8B%E8%A6%81%E7%B4%A0-elements-that-keep-their-line-breaks)
 - [リンク (Link)](#%E3%83%AA%E3%83%B3%E3%82%AF-link)
   - [相対リンク拡張子の書き換え (Rewrite relative href extensions)](#%E7%9B%B8%E5%AF%BE%E3%83%AA%E3%83%B3%E3%82%AF%E6%8B%A1%E5%BC%B5%E5%AD%90%E3%81%AE%E6%9B%B8%E3%81%8D%E6%8F%9B%E3%81%88-rewrite-relative-href-extensions)
 - [数式 (Math equation)](#%E6%95%B0%E5%BC%8F-math-equation)
@@ -136,7 +139,7 @@ VFM の現行バージョン (`packages/vfm`、remark-parse 8) は、コマン�
 | 複数のファイル名 : `vfm a.md b.md` | 2 つ目以降のファイル名は無視されます。 | エラー : `Too many arguments. Expected 1 file name but got 2.` |
 | 読めないファイル : `vfm none.md` | スタック トレースを標準出力へ表示します。終了コードは `0` です。 | エラー : `ENOENT: no such file or directory, open 'none.md'` |
 | 変換中のエラー (`input.md` の YAML フロントマターが不正など) : `vfm input.md` | スタック トレースを標準出力へ表示します。終了コードは `0` です。 | `unexpected end of the stream within a flow collection (2:1)` で始まるエラーになります。 |
-| 廃止したオプション : `--disable-format-html`、`--captionless-image-policy <value>` | 機能します。 | ヘルプに表示されません。指定しても無視され、ファイル名は失われません。 |
+| 廃止したオプション : `--disable-format-html`、`--captionless-image-policy <value>`、`--hard-line-breaks` | 機能します。 | ヘルプに表示されません。指定しても無視され、ファイル名は失われません。 |
 
 次期バージョンのヘルプは、これまでと同じオプションに加えて `--help` と `--version` を表示します。
 
@@ -384,7 +387,7 @@ author: 'Author'
 | `math`              | `Boolean` | `true`  | 数式を有効にする。 |
 | `mathRenderer`      | `String`  | `'mathjax'` | 数式レンダラー。指定可能な値は `'mathjax'` または `'mathml'`。[数式レンダラー (Math renderer)](#%E6%95%B0%E5%BC%8F%E3%83%AC%E3%83%B3%E3%83%80%E3%83%A9%E3%83%BC-math-renderer) を参照。 |
 | `partial`           | `Boolean` | `false` | Markdown 部分だけを HTML 化する。`<body>` 以上は出力されない。 |
-| `hardLineBreaks`    | `Boolean` | `false` | 空白を必要とせず強制改行の位置へ `<br>` を追加。 |
+| `hardLineBreaks`    | `Boolean` | `false` | 空白を必要とせず強制改行の位置へ `<br>` を追加。次期バージョンでは `lineBreaks` に置き換え。[改行 (Line breaks)](#%E6%94%B9%E8%A1%8C-line-breaks) を参照。 |
 | `disableFormatHtml` | `Boolean` | `false` | HTML の自動整形を無効にする。次期バージョンでは廃止。[HTML の整形 (HTML format)](#html-%E3%81%AE%E6%95%B4%E5%BD%A2-html-format) を参照。 |
 | `theme`             | `String`  | -       | Vivliostyle の theme パッケージか、CSS ファイルをそのまま指定する。 |
 | `imgFigcaptionOrder` | `String` | `'img-figcaption'` | `figure` 内の `img` と `figcaption` の順序。指定可能な値は `'img-figcaption'` または `'figcaption-img'`。[img と figcaption の順序 (Order of img and figcaption)](#img-%E3%81%A8-figcaption-%E3%81%AE%E9%A0%86%E5%BA%8F-order-of-img-and-figcaption) を参照。 |
@@ -447,7 +450,7 @@ body:
 - 改行すると行末へ `<br/>` が付きます
 - 2 行連続の改行は新しいブロックを生成します
 
-この機能はオプションです。Node.js API はオプションとして `hardLineBreaks: true`、CLI では `--hard-line-breaks` を指定することで有効化されます。
+この機能はオプションです。Node.js API はオプションとして `hardLineBreaks: true`、CLI では `--hard-line-breaks` を指定することで有効化されます。VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) では、`lineBreaks: 'hard'` と `--line-breaks hard` です。[改行 (Line breaks)](#%E6%94%B9%E8%A1%8C-line-breaks) を参照してください。
 
 **VFM**
 
@@ -851,6 +854,142 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `capti
 | `![$x$ text](i.png)` (`math: true`) | `$x$ text` | 同じ |
 
 `parseFigcaptionAsInline: true` を指定すると、どちらのバージョンでも `<figcaption>` はインライン Markdown として描画され、`alt` はそこから導出されます。キャプションにルビの描画、脚注、リンクが必要な場合は指定してください。両バージョンの出力は、[明示した `alt`](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AE%E3%82%A4%E3%83%B3%E3%83%A9%E3%82%A4%E3%83%B3-markdown-%E8%A7%A3%E6%9E%90-parse-figcaption-as-inline-markdown) の扱いとルビの `<rp>` が異なります。ルビの `alt` は次期バージョンで `Ruby (るび)`、現行バージョンで `Rubyるび` になります。このときモノルビは 1 文字ごとに読みが続き、`漢 (かん)字 (じ)` になります。
+
+## 改行 (Line breaks)
+
+ブラウザーは、HTML のソースにある改行をスペースとして描画します。単語をスペースで区切る言語では、このスペースが必要です。日本語と中国語は単語の間にスペースを入れないので、段落を複数行に分けて書くと、出力された改行のたびにスペースが入ります。
+
+VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) は、改行の出力を `lineBreaks` オプションで選びます。CLI は `--line-breaks`、フロントマターは `vfm.lineBreaks` です。
+
+| 値 | 改行の出力 |
+| --- | --- |
+| `'east-asian'` (既定) | 東アジアの文字の間の改行は出力しない。それ以外の改行は改行。 |
+| `'soft'` | 改行。 |
+| `'hard'` | Markdown の段落の中の改行は、`<br>` と改行。[強制改行（オプション） (Hard new line (optional))](#%E5%BC%B7%E5%88%B6%E6%94%B9%E8%A1%8C%E3%82%AA%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3-hard-new-line-optional) を参照。 |
+
+**VFM**
+
+```md
+日本語の文章を書くときに、
+適当に改行を入れながら
+English text
+を埋め込む。
+```
+
+**HTML**
+
+```html
+<!-- lineBreaks: 'east-asian' (Default) -->
+<p>日本語の文章を書くときに、適当に改行を入れながら
+English text
+を埋め込む。</p>
+
+<!-- lineBreaks: 'soft' -->
+<p>日本語の文章を書くときに、
+適当に改行を入れながら
+English text
+を埋め込む。</p>
+
+<!-- lineBreaks: 'hard' -->
+<p>日本語の文章を書くときに、<br>
+適当に改行を入れながら<br>
+English text<br>
+を埋め込む。</p>
+```
+
+VFM の現行バージョン (`packages/vfm`、remark-parse 8) では、このオプションの代わりに `hardLineBreaks` があります。
+
+| | 現行バージョン | 次期バージョン |
+| --- | --- | --- |
+| 段落の改行ごとに `<br>` を出力 | `hardLineBreaks: true`、`--hard-line-breaks`、`vfm.hardLineBreaks: true` | `lineBreaks: 'hard'`、`--line-breaks hard`、`vfm.lineBreaks: hard` |
+| `hardLineBreaks`、`--hard-line-breaks`、`vfm.hardLineBreaks` | 機能します。 | 指定しても無視されます。 |
+| 東アジアの文字の間の改行 | 出力されます。 | 出力されません。`lineBreaks: 'soft'` で出力されます。 |
+| コードスパンの中の改行 | スペースとして出力されます。 | 改行として出力され、東アジアの文字の間の改行は出力されません。`lineBreaks: 'soft'` ではスペースとして出力されます。 |
+
+### 東アジアの文字の間の改行 (East Asian line breaks)
+
+既定値の `lineBreaks: 'east-asian'` では、次のいずれかに当てはまる改行を、前後のスペースとタブとともに出力しません。
+
+- 前後の文字がどちらも東アジアの文字である。[East Asian Width](https://www.unicode.org/reports/tr11/) が Wide、Fullwidth、Halfwidth のいずれかの文字です。ハングルと絵文字は含みません。
+- 言語が日本語か中国語で、前後の文字の一方が東アジアの約物、全角チルダ (U+FF5E)、全角スペース (U+3000) のいずれかである。
+- ゼロ幅スペース (U+200B) が隣にある。
+
+それ以外の改行は、そのまま出力します。
+
+言語は、出力の中で改行を囲む要素のうち、最も近い `lang` 属性の値です。raw HTML の `lang` 属性と、`<body>`・`<html>` の `lang` 属性が該当します。`<html>` にはフロントマターの `lang` または `language` オプションの値が付き、フロントマターの `html` と `body` でも属性を指定できます。`partial` の出力には `<html>` と `<body>` がないので、raw HTML の `lang` 属性だけが言語を決めます。`ja`、`zh` と、`zh-Hant` のように `ja-` または `zh-` で始まるタグが、日本語と中国語です。
+
+| VFM | 言語 | HTML |
+| --- | --- | --- |
+| `日本語⏎日本語` | すべて | `日本語日本語` |
+| `日本語、⏎English` | `ja` | `日本語、English` |
+| `日本語、⏎English` | なし、または `en` | `日本語、⏎English` |
+| `日本語！　⏎English` (`！` の後に全角スペース) | `ja` | `日本語！　English` |
+| `日本語⏎English` | `ja` | `日本語⏎English` |
+| `한국어⏎한국어` | `ko` | `한국어⏎한국어` |
+
+この規則は、Markdown の改行と raw HTML の改行に同じように適用されます。
+
+- 前後の文字は、インライン要素の中まで含めて特定します。`**強調**⏎続き` は `<strong>強調</strong>続き` になります。
+- ブロックレベルの要素、`<br>`、画像、`mathRenderer: 'mathml'` の数式は文字として扱わず、これらに隣接する改行は出力します。
+- 脚注の呼び出しとルビのルビ文字は、前後の文字の特定では存在しないものとして扱います。`本文^[脚注]⏎続き` では `本文` と `続き` がつながります。
+- コードスパンの改行は、`lineBreaks` のほかの値ではスペースとして出力しますが、この値では改行のまま出力し、同じ規則を適用します。`` `コード⏎スパン` `` は `<code>コードスパン</code>` になります。
+- `<title>` の文字列にも、文書の言語でこの規則を適用します。
+
+次のものは、そのまま出力します。
+
+- `<pre>`、`<listing>`、`<plaintext>`、`<xmp>`、`<textarea>` の内容。ブラウザーが改行を保持する要素です。コードブロックは `<pre>` になります。
+- `<script>` と `<style>` の内容。
+- 画像の `alt` などの属性値。
+
+### 改行を保持する要素 (Elements that keep their line breaks)
+
+オプションをオブジェクトで指定すると、内容をそのまま出力する要素を `ignore` にセレクターのリストで指定できます。既定値は `pre, listing, plaintext, xmp, textarea` で、`DEFAULT_LINE_BREAKS_IGNORE` として export しています。指定した値は既定値と入れ替わるので、既定値に追加するときは既定値も含めて書きます。`<script>` と `<style>` は、どの値でもそのまま出力します。
+
+VFM は CSS を読みません。スタイルシートも `style` 属性も対象外です。CSS で改行を保持するようにした要素は、そのセレクターを指定してください。`style` 属性でそうした要素は、属性セレクター `[style*="white-space"]` で指定できます。
+
+```js
+import { DEFAULT_LINE_BREAKS_IGNORE, stringify } from '@vivliostyle/vfm';
+
+stringify(markdown, {
+  lineBreaks: {
+    mode: 'east-asian',
+    ignore: `${DEFAULT_LINE_BREAKS_IGNORE}, .verse`,
+  },
+});
+```
+
+```yaml
+vfm:
+  lineBreaks:
+    mode: east-asian
+    ignore: 'pre, listing, plaintext, xmp, textarea, .verse'
+```
+
+**VFM**
+
+```md
+<div class="verse">
+
+古池や
+蛙飛びこむ
+
+</div>
+
+本文
+続き
+```
+
+**HTML**
+
+```html
+<div class="verse">
+<p>古池や
+蛙飛びこむ</p>
+</div>
+<p>本文続き</p>
+```
+
+セレクターは文書全体と照合します。`partial` では本文と照合します。VFM が付けるクラスにも一致します。`span.math` を指定すると、`mathRenderer: 'mathjax'` の LaTeX ソースをそのまま出力します。
 
 ## リンク (Link)
 

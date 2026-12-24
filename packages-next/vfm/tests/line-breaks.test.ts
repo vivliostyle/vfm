@@ -1,5 +1,6 @@
-import { test } from 'vitest';
+import { expect, test } from 'vitest';
 import { stripIndent } from 'common-tags';
+import { type StringifyMarkdownOptions, VFM } from '../src/index.js';
 import { buildHtmlTestingCode, buildProcessorTestingCode } from './utils.js';
 
 test(
@@ -47,7 +48,7 @@ test(
     b<br>
     c</p>
     `,
-    { hardLineBreaks: true },
+    { lineBreaks: 'hard' },
   ),
 );
 
@@ -76,7 +77,7 @@ test(
   buildHtmlTestingCode(
     '　吾輩は猫である。名前はまだ無い。\n　どこで生れたかとんと見当がつかぬ。',
     '<p>　吾輩は猫である。名前はまだ無い。<br>\n　どこで生れたかとんと見当がつかぬ。</p>',
-    { hardLineBreaks: true },
+    { lineBreaks: 'hard' },
   ),
 );
 
@@ -85,7 +86,7 @@ test(
   buildHtmlTestingCode(
     'AAA\\\n&nbsp;BBB\n\nCCC\n\u00a0DDD',
     '<p>AAA<br>\n\u00a0BBB</p>\n<p>CCC<br>\n\u00a0DDD</p>',
-    { hardLineBreaks: true },
+    { lineBreaks: 'hard' },
   ),
 );
 
@@ -94,6 +95,48 @@ test(
   buildHtmlTestingCode(
     '`a\nb` $x\ny$',
     '<p><code>a b</code> <span class="math inline" data-math-typeset="true">\\(x\ny\\)</span></p>',
-    { hardLineBreaks: true, math: true },
+    { lineBreaks: 'hard', math: true },
   ),
 );
+
+test(
+  'optional: the object form sets the mode',
+  buildHtmlTestingCode('a\nb', '<p>a<br>\nb</p>', {
+    lineBreaks: { mode: 'hard' },
+  }),
+);
+
+test.each(['east-asian', { mode: 'east-asian' }] as const)(
+  'east-asian is the default: %j',
+  (lineBreaks) => {
+    const md = '日本語\n日本語\nEnglish';
+    const received = String(VFM({ partial: true }).processSync(md));
+    expect(received).toBe('<p>日本語日本語\nEnglish</p>');
+    expect(String(VFM({ partial: true, lineBreaks }).processSync(md))).toBe(
+      received,
+    );
+  },
+);
+
+test.each(['soft', { mode: 'soft' }] as const)(
+  'soft outputs every line break: %j',
+  (lineBreaks) => {
+    expect(
+      String(
+        VFM({ partial: true, lineBreaks }).processSync(
+          '日本語\n日本語\nEnglish',
+        ),
+      ),
+    ).toBe('<p>日本語\n日本語\nEnglish</p>');
+  },
+);
+
+test('the removed `hardLineBreaks` option is ignored', () => {
+  const options: Record<string, unknown> = {
+    partial: true,
+    hardLineBreaks: true,
+  };
+  expect(
+    String(VFM(options as StringifyMarkdownOptions).processSync('a\nb')),
+  ).toBe('<p>a\nb</p>');
+});

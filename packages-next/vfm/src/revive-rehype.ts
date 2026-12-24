@@ -22,6 +22,11 @@ import {
   type FootnoteOptions,
 } from './plugins/footnotes.js';
 import {
+  handlerInlineCode as inlineCode,
+  hast as lineBreaks,
+  type LineBreaksOptions,
+} from './plugins/line-breaks.js';
+import {
   hast as math,
   buildDisplayMath,
   handlerDisplayMath as displayMath,
@@ -51,6 +56,7 @@ export type ReviveRehypeOptions = FigureOptions &
   FigcaptionInlineOptions &
   CodeOptions &
   FootnoteOptions &
+  LineBreaksOptions &
   ReplaceOptions &
   DocumentOptions &
   MathOptions &
@@ -109,6 +115,7 @@ export const reviveRehype = (
         inlineMath: inlineMath(options),
         ruby,
         code: code(options),
+        inlineCode: inlineCode(options),
         paragraph: (state, node) =>
           buildDisplayMath(node, options) ??
           buildFigure(state, node, options) ??
@@ -127,6 +134,7 @@ export const reviveRehype = (
       // Must run after `rehype-raw`: it reads the expanded figcaption.
       partial(deriveImgAltFromFigcaption, options),
       footnoteTransformer,
+      partial(lineBreaks, options),
       highlightCode,
       partial(replace, options),
       partial(rewriteExtension, {

@@ -12,7 +12,8 @@ import { stringify as stringifyNext } from '@vivliostyle/vfm-next';
 /**
  * @typedef {object} Result
  * @property {string} id - Entry id.
- * @property {Options} options - Options passed to both `stringify`.
+ * @property {Options} options - Options of `packages/vfm`. `packages-next/vfm`
+ *   takes them as `nextOptionsOf` gives.
  * @property {Status} status - `same`: identical after whitespace
  *   normalization; `whitespace`: differs only in whitespace; `diff`: differs;
  *   `error`: one side threw (both throwing counts as `same`).
@@ -112,14 +113,25 @@ const attempt = (convert, markdown, options) => {
 };
 
 /**
+ * Options of `packages-next/vfm` that ask for what `options` asks of
+ * `packages/vfm`: `hardLineBreaks` is `lineBreaks` there.
+ * @param {Options} options - Options of `packages/vfm`.
+ * @returns {Options} Options of `packages-next/vfm`.
+ */
+export const nextOptionsOf = ({ hardLineBreaks, ...rest }) =>
+  hardLineBreaks === undefined
+    ? rest
+    : { ...rest, lineBreaks: hardLineBreaks ? 'hard' : 'soft' };
+
+/**
  * Compare one input under one option set.
  * @param {CorpusEntry} entry - Input.
- * @param {Options} options - Options.
+ * @param {Options} options - Options of `packages/vfm`.
  * @returns {Result} Result.
  */
 export const compare = (entry, options) => {
   const current = attempt(stringifyCurrent, entry.markdown, options);
-  const next = attempt(stringifyNext, entry.markdown, options);
+  const next = attempt(stringifyNext, entry.markdown, nextOptionsOf(options));
   /** @type {Status} */
   let status;
   if (current.error !== next.error) {

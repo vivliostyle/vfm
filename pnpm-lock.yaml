@@ -90,6 +90,37 @@ importers:
         specifier: ^11.0.5
         version: 11.0.5
 
+  packages-next/rehype-east-asian-line-breaks:
+    dependencies:
+      '@types/hast':
+        specifier: ^3.0.5
+        version: 3.0.5
+      '@types/mdast':
+        specifier: ^4.0.0
+        version: 4.0.4
+      '@types/unist':
+        specifier: ^3.0.0
+        version: 3.0.3
+      get-east-asian-width:
+        specifier: ^1.7.0
+        version: 1.7.0
+      hast-util-select:
+        specifier: ^6.0.4
+        version: 6.0.4
+      mdast-util-to-hast:
+        specifier: ^13.2.1
+        version: 13.2.1
+      valibot:
+        specifier: 1.4.2
+        version: 1.4.2(typescript@6.0.2)
+    devDependencies:
+      hast-util-from-html:
+        specifier: ^2.0.3
+        version: 2.0.3
+      hast-util-to-html:
+        specifier: ^9.0.5
+        version: 9.0.5
+
   packages-next/rehype-rewrite-extension:
     dependencies:
       '@types/hast':
@@ -492,6 +523,9 @@ importers:
       '@vivliostyle/mdast-to-hast-table-cell-next':
         specifier: workspace:*
         version: link:../mdast-to-hast-table-cell
+      '@vivliostyle/rehype-east-asian-line-breaks-next':
+        specifier: workspace:*
+        version: link:../rehype-east-asian-line-breaks
       '@vivliostyle/rehype-rewrite-extension-next':
         specifier: workspace:*
         version: link:../rehype-rewrite-extension
