@@ -205,15 +205,21 @@ const findDiscardedRanges = (
     const start = match.index;
     const end = start + match[0].length;
     const lineEnding = match[0].search(LINE_ENDING);
-    if (lineEnding === -1 || start === 0 || end === text.length) continue;
+    if (lineEnding === -1) continue;
+
+    if (
+      text[start - 1] === ZERO_WIDTH_SPACE ||
+      text[end] === ZERO_WIDTH_SPACE
+    ) {
+      ranges.push({ start, end });
+      continue;
+    }
 
     const before = characterBefore(text, start);
     const after = characterAfter(text, end);
     if (before === undefined || after === undefined) continue;
 
     if (
-      text[start - 1] === ZERO_WIDTH_SPACE ||
-      text[end] === ZERO_WIDTH_SPACE ||
       (joinsWithoutSpace(before) && joinsWithoutSpace(after)) ||
       (JAPANESE_OR_CHINESE.test(langAt(start + lineEnding) ?? '') &&
         (isEastAsianPunctuation(before) || isEastAsianPunctuation(after)))

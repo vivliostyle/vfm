@@ -82,7 +82,31 @@ test.each<[string, string, EastAsianLineBreaksOptions, string]>([
     { lang: 'jam' },
     '日本語、\nEnglish',
   ],
-  ['zero width space', 'English\u200B\nEnglish', {}, 'English\u200BEnglish'],
+  [
+    'zero width space before',
+    'English\u200B\nEnglish',
+    {},
+    'English\u200BEnglish',
+  ],
+  [
+    'zero width space after',
+    'English\n\u200BEnglish',
+    {},
+    'English\u200BEnglish',
+  ],
+  [
+    'zero width space before, with no other character before',
+    '\u200B\nEnglish',
+    {},
+    '\u200BEnglish',
+  ],
+  [
+    'zero width space after, with no other character after',
+    'English\n\u200B',
+    {},
+    'English\u200B',
+  ],
+  ['zero width space alone', '\u200B\n', {}, '\u200B'],
   [
     'variation selector before the line break',
     '葛\u{E0100}\n飾',
