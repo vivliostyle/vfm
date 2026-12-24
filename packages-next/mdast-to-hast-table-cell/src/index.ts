@@ -1,24 +1,17 @@
 import type * as hast from 'hast';
-import { getClassList, setClassList } from 'hast-util-dom-attributes';
-import { getAttribute as getAttributeHast2 } from 'hast-util-get-attribute';
+import {
+  getAttribute,
+  getClassList,
+  removeAttribute,
+  setAttribute,
+  setClassList,
+} from 'hast-util-dom-attributes';
 import {
   type Handler as ToHastHandler,
   type State as ToHastState,
 } from 'mdast-util-to-hast';
 import { visit } from 'unist-util-visit';
 import * as v from 'valibot';
-
-/**
- * `hast-util-get-attribute` 1.x is typed against `@types/hast` 2. Its
- * `Readonly<Element>` parameter rejects `@types/hast` 3 elements under
- * `exactOptionalPropertyTypes` only because of the `| undefined` on
- * `position`; the runtime shape is identical.
- * @todo Drop this cast once `hast-util-get-attribute` ships `@types/hast` 3 types.
- */
-const getAttribute = getAttributeHast2 as unknown as (
-  element: hast.Element,
-  qualifiedName: string,
-) => string | null;
 
 export type TableCellAlign = 'left' | 'center' | 'right';
 
@@ -47,16 +40,25 @@ export const TableCellHookSchema = v.pipe(
 );
 
 /**
+ * Copy an element without its `align` attribute.
+ * @param cell - Table cell.
+ * @returns New element.
+ */
+const withoutAlign = (cell: hast.Element): hast.Element => ({
+  ...cell,
+  properties: removeAttribute(cell, 'align'),
+});
+
+/**
  * Preset hook: emit the cell alignment as the HTML4 `align` attribute.
  * @returns Per-cell transform.
  */
 export const alignByAttribute: TableCellHook =
   () =>
   ({ node, align, properties, children }) => {
-    const outputProperties = { ...properties };
-    delete outputProperties.align;
-    if (align) outputProperties.align = align;
-    return [{ ...node, properties: outputProperties, children }];
+    const cell = withoutAlign({ ...node, properties, children });
+    if (align) cell.properties = setAttribute(cell, 'align', align);
+    return [cell];
   };
 
 /**
@@ -67,9 +69,7 @@ export const alignByAttribute: TableCellHook =
 export const alignByClass: TableCellHook =
   () =>
   ({ node, align, properties, children }) => {
-    const outputProperties = { ...properties };
-    delete outputProperties.align;
-    const cell = { ...node, properties: outputProperties, children };
+    const cell = withoutAlign({ ...node, properties, children });
     if (align) {
       cell.properties = setClassList(cell, [
         ...getClassList(cell),
@@ -87,27 +87,25 @@ export const alignByClass: TableCellHook =
 export const alignByStyle: TableCellHook =
   () =>
   ({ node, align, properties, children }) => {
-    const outputProperties = { ...properties };
-    delete outputProperties.align;
+    const cell = withoutAlign({ ...node, properties, children });
     if (align) {
       const existingStyle =
-        getAttribute(
-          { ...node, properties: outputProperties },
-          'style',
-        )?.replace(/;\s*$/, '') ?? '';
-      outputProperties.style = [existingStyle, `text-align: ${align}`]
-        .filter(Boolean)
-        .join('; ');
+        getAttribute(cell, 'style')?.replace(/;\s*$/, '') ?? '';
+      cell.properties = setAttribute(
+        cell,
+        'style',
+        [existingStyle, `text-align: ${align}`].filter(Boolean).join('; '),
+      );
     }
-    return [{ ...node, properties: outputProperties, children }];
+    return [cell];
   };
 
 /**
- * Whether a property value is one of the table alignments.
- * @param value - Value of the `align` property.
+ * Whether an attribute value is one of the table alignments.
+ * @param value - Value of the `align` attribute.
  * @returns `true` for `left`, `center` or `right`.
  */
-const isAlign = (value: hast.Properties[string]): value is TableCellAlign =>
+const isAlign = (value: string | null): value is TableCellAlign =>
   value === 'left' || value === 'center' || value === 'right';
 
 /**
@@ -158,7 +156,7 @@ export const withTableCellTransform =
     const transform = hook({ state });
     for (const { cell, index, parent } of cells.reverse()) {
       const tagName = cell.tagName;
-      const rawAlign = cell.properties?.align;
+      const rawAlign = getAttribute(cell, 'align');
       const align = isAlign(rawAlign) ? rawAlign : null;
       const properties = { ...cell.properties };
       parent.children.splice(
