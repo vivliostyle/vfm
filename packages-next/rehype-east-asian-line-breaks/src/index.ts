@@ -233,6 +233,17 @@ const findDiscardedRanges = (
   return ranges;
 };
 
+const withoutRanges = (text: string, ascendingRanges: Range[]): string => {
+  const kept: string[] = [];
+  let position = 0;
+  for (const { start, end } of ascendingRanges) {
+    kept.push(text.slice(position, start));
+    position = end;
+  }
+  kept.push(text.slice(position));
+  return kept.join('');
+};
+
 /**
  * Discard the line breaks of a text that stand between East Asian characters,
  * together with the spaces and tabs around them.
@@ -249,15 +260,11 @@ const findDiscardedRanges = (
 export const discardEastAsianLineBreaksInText = (
   text: string,
   lang?: string,
-): string => {
-  let result = '';
-  let position = 0;
-  for (const { start, end } of findDiscardedRanges(text, () => lang)) {
-    result += text.slice(position, start);
-    position = end;
-  }
-  return result + text.slice(position);
-};
+): string =>
+  withoutRanges(
+    text,
+    findDiscardedRanges(text, () => lang),
+  );
 
 type Piece = { node: hast.Text; lang: string | undefined };
 
@@ -282,22 +289,27 @@ const discardInRun = (run: Piece[]): void => {
     return low;
   };
 
+  const rangesOfPieces = run.map((): Range[] => []);
   const ranges = findDiscardedRanges(
     text,
     (offset) => run[pieceAt(offset)]?.lang,
   );
-  for (const { start, end } of ranges.reverse()) {
-    const first = pieceAt(start);
-    for (let index = pieceAt(end - 1); index >= first; index -= 1) {
-      const piece = run[index];
-      if (!piece) continue;
+  for (const { start, end } of ranges) {
+    const last = pieceAt(end - 1);
+    for (let index = pieceAt(start); index <= last; index += 1) {
       const pieceStart = starts[index] ?? 0;
-      const { value } = piece.node;
-      piece.node.value =
-        value.slice(0, Math.max(start - pieceStart, 0)) +
-        value.slice(Math.min(end - pieceStart, value.length));
+      rangesOfPieces[index]?.push({
+        start: Math.max(start - pieceStart, 0),
+        end: Math.min(end - pieceStart, run[index]?.node.value.length ?? 0),
+      });
     }
   }
+  run.forEach(({ node }, index) => {
+    const rangesOfPiece = rangesOfPieces[index] ?? [];
+    if (rangesOfPiece.length > 0) {
+      node.value = withoutRanges(node.value, rangesOfPiece);
+    }
+  });
 };
 
 const isHidden = ({ properties }: hast.Element): boolean =>
