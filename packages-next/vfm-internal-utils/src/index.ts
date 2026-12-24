@@ -1,3 +1,4 @@
+export { bodyOrRoot } from './body-or-root.js';
 export {
   applyElementFactory,
   buildElement,

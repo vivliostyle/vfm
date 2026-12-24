@@ -33,7 +33,7 @@
  * the latest as of 2026-03), though closer to the latter.
  */
 
-import { expandRaw } from '@vivliostyle/vfm-internal-utils-next';
+import { bodyOrRoot, expandRaw } from '@vivliostyle/vfm-internal-utils-next';
 import type * as hast from 'hast';
 import { h } from 'hastscript';
 import type { FootnoteDefinition } from 'mdast';
@@ -189,7 +189,7 @@ const createEndnoteAreaTransformer =
           ...backlinks,
         ]);
       });
-      root.children.push(
+      bodyOrRoot(root).children.push(
         h('section', { className: ['footnotes'], role: 'doc-endnotes' }, [
           h('hr'),
           h('ol', {}, items),
