@@ -7,6 +7,8 @@
  */
 
 import GithubSlugger from 'github-slugger';
+import type { Element } from 'hast';
+import { getAttribute, setAttribute } from 'hast-util-dom-attributes';
 import type { Heading } from 'mdast';
 import { toString } from 'mdast-util-to-string';
 import type { Node } from 'unist';
@@ -22,14 +24,27 @@ declare module 'mdast' {
 }
 
 /**
+ * Wrap the properties of a heading in an element, which is what the attribute
+ * utilities of hast take.
+ * @param heading - Heading.
+ * @returns Element with the properties of the heading.
+ */
+const elementOf = (heading: Heading): Element => ({
+  type: 'element',
+  tagName: `h${heading.depth}`,
+  properties: heading.data?.hProperties ?? {},
+  children: [],
+});
+
+/**
  * Create slug from `id` or heading children.
  * @param heading - Heading.
  * @param slugs - Slugger.
  * @returns
  */
 const createSlug = (heading: Heading, slugger: GithubSlugger) => {
-  const existingId = heading.data?.hProperties?.id;
-  if (typeof existingId === 'string' && existingId) {
+  const existingId = getAttribute(elementOf(heading), 'id');
+  if (existingId) {
     return slugger.slug(existingId, true);
   }
 
@@ -59,11 +74,7 @@ export const mdast = () => (tree: Node) => {
       heading.data = {};
     }
 
-    if (!heading.data.hProperties) {
-      heading.data.hProperties = {};
-    }
-
     heading.data.id = id;
-    heading.data.hProperties.id = id;
+    heading.data.hProperties = setAttribute(elementOf(heading), 'id', id);
   }
 };
