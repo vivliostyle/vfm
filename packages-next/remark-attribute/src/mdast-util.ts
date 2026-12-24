@@ -36,8 +36,8 @@ declare module 'mdast-util-from-markdown' {
 /** Attribute list written inline, before it is attached to its target. */
 export interface AttributeInline extends MdastNode {
   type: 'attributeInline';
-  /** Parsed attributes. Classes are joined with a space. */
-  attributes: Record<string, string>;
+  /** Parsed attributes as pairs of a name and a value, in source order. */
+  attributes: Array<[string, string]>;
   /** Source text of the list, used when it attaches to nothing. */
   raw: string;
 }
@@ -87,7 +87,7 @@ interface Config {
  */
 function enterAttributes(this: CompileContext, token: Token): undefined {
   this.data.attributeList = [];
-  this.enter({ type: 'attributeInline', attributes: {}, raw: '' }, token);
+  this.enter({ type: 'attributeInline', attributes: [], raw: '' }, token);
 }
 
 /**
@@ -136,22 +136,6 @@ function exitAttributeValue(this: CompileContext, token: Token): undefined {
 }
 
 /**
- * Turn the recorded attribute pairs into a map, joining classes with a space
- * and keeping the first value of any other repeated name.
- * @param list - Attribute pairs in source order.
- * @returns Attribute map.
- */
-const cleanAttributes = (list: Array<[string, string]>) =>
-  list.reduce<Record<string, string>>((cleaned, [key, value]) => {
-    if (!Object.hasOwn(cleaned, key)) {
-      cleaned[key] = value;
-    } else if (key === 'class') {
-      cleaned.class = `${cleaned.class} ${value}`;
-    }
-    return cleaned;
-  }, {});
-
-/**
  * Store the attributes and the source text of an inline attribute list, then
  * close its node.
  * @param token - The attribute list token.
@@ -161,7 +145,7 @@ function exitAttributes(this: CompileContext, token: Token): undefined {
   this.data.attributeList = undefined;
   const node = this.stack[this.stack.length - 1];
   if (node && node.type === 'attributeInline') {
-    node.attributes = cleanAttributes(list ?? []);
+    node.attributes = list ?? [];
     node.raw = this.sliceSerialize(token);
   }
   this.exit(token);
@@ -511,19 +495,20 @@ const isClass = (name: string): boolean =>
 
 /**
  * Write attributes to `data.hProperties` of a node, keeping only the names
- * the scope allows and merging classes. Names that are the same attribute in
- * HTML, such as `title` and `TITLE`, keep the first value.
+ * the scope allows. Classes are merged in source order. Any other attribute
+ * keeps the first value written for it, under one name or under names that
+ * are the same attribute in HTML, such as `title` and `TITLE`.
  * @param node - Target node.
- * @param attributes - Attributes to write.
+ * @param attributes - Pairs of a name and a value to write, in source order.
  * @param config - Resolved options.
  */
 function assignAttributes(
   node: Nodes,
-  attributes: Record<string, string>,
+  attributes: Array<[string, string]>,
   config: Config,
 ): void {
   const allowed = nameFilter(config, node.type);
-  const entries = Object.entries(attributes).filter(([name]) => allowed(name));
+  const entries = attributes.filter(([name]) => allowed(name));
   if (entries.length === 0) {
     return;
   }

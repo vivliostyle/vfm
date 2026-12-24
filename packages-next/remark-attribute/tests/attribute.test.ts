@@ -196,6 +196,15 @@ describe('inline', () => {
     );
   });
 
+  test('merges classes written under other names in source order', () => {
+    expect(render('**s**{CLASS=a CLASS=b}')).toBe(
+      '<p><strong class="a b">s</strong></p>',
+    );
+    expect(render('**s**{.a CLASS=b .c}')).toBe(
+      '<p><strong class="a b c">s</strong></p>',
+    );
+  });
+
   test('replaces an attribute the node already has under another name', () => {
     const tree = fromMarkdown('**s**{data-x=2}', {
       extensions: [attributeSyntax()],
