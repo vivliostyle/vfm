@@ -1,0 +1,383 @@
+import { fromHtml } from 'hast-util-from-html';
+import { toHtml } from 'hast-util-to-html';
+import { toHast } from 'mdast-util-to-hast';
+import * as v from 'valibot';
+import { expect, test } from 'vitest';
+import {
+  DEFAULT_IGNORE,
+  discardEastAsianLineBreaks,
+  discardEastAsianLineBreaksInText,
+  eastAsianLineBreaks,
+  type EastAsianLineBreaksOptions,
+  EastAsianLineBreaksOptionsSchema,
+  handlerInlineCode,
+} from '../src/index.js';
+
+const transform = (html: string, options?: EastAsianLineBreaksOptions) => {
+  const tree = fromHtml(html, { fragment: true });
+  eastAsianLineBreaks(options)(tree);
+  return toHtml(tree);
+};
+
+const ja = { lang: 'ja' };
+
+test.each<[string, string, EastAsianLineBreaksOptions, string]>([
+  [
+    'between East Asian characters',
+    '日本語の文章を書くときに、\n適当に改行を入れながら\n書けるようにしたい。',
+    {},
+    '日本語の文章を書くときに、適当に改行を入れながら書けるようにしたい。',
+  ],
+  ['halfwidth characters', 'ｶﾀｶﾅ\nｶﾀｶﾅ', {}, 'ｶﾀｶﾅｶﾀｶﾅ'],
+  ['East Asian and Latin characters', '日本語\nEnglish', ja, '日本語\nEnglish'],
+  [
+    'Latin characters',
+    'First sentence.\nSecond sentence.',
+    ja,
+    'First sentence.\nSecond sentence.',
+  ],
+  ['Hangul', '한국어\n한국어', { lang: 'ko' }, '한국어\n한국어'],
+  ['won sign', '₩\n日本語', {}, '₩\n日本語'],
+  ['emoji', '日本語😀\n日本語', ja, '日本語😀\n日本語'],
+  [
+    'punctuation before, without a language',
+    '日本語のテキストに、\nEnglish textを埋め込む。',
+    {},
+    '日本語のテキストに、\nEnglish textを埋め込む。',
+  ],
+  [
+    'punctuation before, in Japanese',
+    '日本語のテキストに、\nEnglish textを埋め込む。',
+    ja,
+    '日本語のテキストに、English textを埋め込む。',
+  ],
+  [
+    'punctuation after, in Japanese',
+    '日本語のテキストにEnglish text\n（英語のテキスト）\nを埋め込む。',
+    ja,
+    '日本語のテキストにEnglish text（英語のテキスト）を埋め込む。',
+  ],
+  ['fullwidth tilde, in Japanese', '10\n～\n20', ja, '10～20'],
+  [
+    'ideographic space before, in Japanese',
+    '日本語のテキスト！　\nEnglish textを埋め込む。',
+    ja,
+    '日本語のテキスト！　English textを埋め込む。',
+  ],
+  [
+    'punctuation before, in Chinese with a subtag',
+    '中文，\nEnglish',
+    { lang: 'zh-Hant' },
+    '中文，English',
+  ],
+  [
+    'punctuation before, in English',
+    '日本語、\nEnglish',
+    { lang: 'en' },
+    '日本語、\nEnglish',
+  ],
+  [
+    'a language that only starts with `ja`',
+    '日本語、\nEnglish',
+    { lang: 'jam' },
+    '日本語、\nEnglish',
+  ],
+  ['zero width space', 'English\u200B\nEnglish', {}, 'English\u200BEnglish'],
+  [
+    'variation selector before the line break',
+    '葛\u{E0100}\n飾',
+    {},
+    '葛\u{E0100}飾',
+  ],
+  ['CRLF', '日本語\r\n日本語', {}, '日本語日本語'],
+  ['lone CR', '日本語\r日本語', {}, '日本語日本語'],
+  [
+    'spaces and tabs around the line break',
+    '日本語 \t\n\t 日本語',
+    {},
+    '日本語日本語',
+  ],
+  ['consecutive line breaks', '日本語\n\n日本語', {}, '日本語日本語'],
+  ['spaces without a line break', '日本語 日本語', {}, '日本語 日本語'],
+  ['line breaks at the start and the end', '\n日本語\n', {}, '\n日本語\n'],
+])('rule: %s', (_, text, options, expected) => {
+  expect(transform(`<p>${text}</p>`, options)).toBe(`<p>${expected}</p>`);
+  expect(discardEastAsianLineBreaksInText(text, options.lang)).toBe(expected);
+});
+
+test.each<[string, string, string]>([
+  [
+    'inside an inline element',
+    '<p><strong>インライン\n要素</strong></p>',
+    '<p><strong>インライン要素</strong></p>',
+  ],
+  [
+    'after an inline element',
+    '<p><strong>インライン</strong>\n要素</p>',
+    '<p><strong>インライン</strong>要素</p>',
+  ],
+  [
+    'before an inline element',
+    '<p>要素\n<strong>インライン</strong></p>',
+    '<p>要素<strong>インライン</strong></p>',
+  ],
+  [
+    'between inline elements',
+    '<p><em>一</em>\n<em>二</em></p>',
+    '<p><em>一</em><em>二</em></p>',
+  ],
+  [
+    'white space that spans two text nodes',
+    '<p><em>一 </em>\n二</p>',
+    '<p><em>一</em>二</p>',
+  ],
+  [
+    'unknown element',
+    '<p><x-y>一\n二</x-y>\n三</p>',
+    '<p><x-y>一二</x-y>三</p>',
+  ],
+  [
+    'comment',
+    '<p>日本語<!-- c -->\n日本語</p>',
+    '<p>日本語<!-- c -->日本語</p>',
+  ],
+  [
+    'inline element that is not in a block',
+    '<span>\nインライン\n要素\n</span>',
+    '<span>\nインライン要素\n</span>',
+  ],
+  [
+    'between blocks',
+    '<ul>\n<li>項目</li>\n<li>項目</li>\n</ul>',
+    '<ul>\n<li>項目</li>\n<li>項目</li>\n</ul>',
+  ],
+  [
+    'block in an inline element',
+    '<span>一\n<div>二\n三</div>\n四</span>',
+    '<span>一\n<div>二三</div>\n四</span>',
+  ],
+  [
+    'table cell',
+    '<table><tbody><tr>\n<td>セル\n内容</td>\n<td>セル</td>\n</tr></tbody></table>',
+    '<table><tbody><tr>\n<td>セル内容</td>\n<td>セル</td>\n</tr></tbody></table>',
+  ],
+  ['br', '<p>日本語<br>\n日本語</p>', '<p>日本語<br>\n日本語</p>'],
+  [
+    'image',
+    '<p>文\n<img src="i.png" alt="a">文\n文</p>',
+    '<p>文\n<img src="i.png" alt="a">文文</p>',
+  ],
+  [
+    'MathML',
+    '<p>数式<math><mi>x</mi></math>\n続き</p>',
+    '<p>数式<math><mi>x</mi></math>\n続き</p>',
+  ],
+  [
+    'hidden element',
+    '<p>日本語<span hidden>隠し</span>\n日本語</p>',
+    '<p>日本語<span hidden>隠し</span>日本語</p>',
+  ],
+  [
+    'element hidden until found',
+    '<p>日本語<span hidden="until-found">English</span>\n日本語</p>',
+    '<p>日本語<span hidden="until-found">English</span>\n日本語</p>',
+  ],
+  [
+    'button',
+    '<p>前<button>ボタン\nラベル</button>\n後</p>',
+    '<p>前<button>ボタンラベル</button>\n後</p>',
+  ],
+  [
+    'ruby text and ruby base',
+    '<p><ruby>漢<rt>かん\nじ</rt>\n字<rt>じ</rt></ruby></p>',
+    '<p><ruby>漢<rt>かんじ</rt>字<rt>じ</rt></ruby></p>',
+  ],
+  [
+    'ruby parentheses',
+    '<p><ruby>漢字<rp> (</rp><rt>かんじ</rt><rp>)</rp></ruby>\n続き</p>',
+    '<p><ruby>漢字<rp> (</rp><rt>かんじ</rt><rp>)</rp></ruby>続き</p>',
+  ],
+  [
+    'footnote call',
+    '<p>本文<a role="doc-noteref" href="#fn1"><sup>1</sup></a>\n本文</p>',
+    '<p>本文<a role="doc-noteref" href="#fn1"><sup>1</sup></a>本文</p>',
+  ],
+  [
+    'inline footnote',
+    '<p>本文<span role="doc-footnote">note\n注</span>\n本文</p>',
+    '<p>本文<span role="doc-footnote">note\n注</span>本文</p>',
+  ],
+  [
+    'block footnote',
+    '<p>本文</p><aside role="doc-footnote">脚注\n続き</aside>',
+    '<p>本文</p><aside role="doc-footnote">脚注続き</aside>',
+  ],
+  ['nobr', '<nobr>日本語\n日本語</nobr>', '<nobr>日本語日本語</nobr>'],
+  [
+    'select',
+    '<select>\n<option>選択\n肢</option>\n</select>',
+    '<select>\n<option>選択\n肢</option>\n</select>',
+  ],
+  ['title', '<title>題名\n続き</title>', '<title>題名\n続き</title>'],
+  ['pre', '<pre>整形済み\nテキスト\n</pre>', '<pre>整形済み\nテキスト\n</pre>'],
+  [
+    'listing',
+    '<listing>整形済み\nテキスト\n</listing>',
+    '<listing>整形済み\nテキスト\n</listing>',
+  ],
+  [
+    'textarea',
+    '<textarea>日本語\n日本語</textarea>',
+    '<textarea>日本語\n日本語</textarea>',
+  ],
+  [
+    'script',
+    '<script>\n// コメント\n変数 = 1;\n</script>',
+    '<script>\n// コメント\n変数 = 1;\n</script>',
+  ],
+  [
+    'style',
+    '<style>\n/* 日本語 */\n日本語 { color: red }\n</style>',
+    '<style>\n/* 日本語 */\n日本語 { color: red }\n</style>',
+  ],
+  [
+    'style attribute that preserves line breaks',
+    '<p style="color: red; white-space: pre-line">日本語\n日本語</p>',
+    '<p style="color: red; white-space: pre-line">日本語\n日本語</p>',
+  ],
+  [
+    'style attribute that collapses line breaks',
+    '<p style="white-space: nowrap">日本語\n日本語</p>',
+    '<p style="white-space: nowrap">日本語日本語</p>',
+  ],
+])('element: %s', (_, html, expected) => {
+  expect(transform(html)).toBe(expected);
+});
+
+test.each<[string, string, EastAsianLineBreaksOptions, string]>([
+  [
+    'an element in another language does not take the punctuation rule',
+    '<div lang="en"><p>日本語、\nEnglish</p></div>',
+    ja,
+    '<div lang="en"><p>日本語、\nEnglish</p></div>',
+  ],
+  [
+    'the rule of two East Asian characters does not depend on the language',
+    '<div lang="en"><p>日本語\n日本語</p></div>',
+    ja,
+    '<div lang="en"><p>日本語日本語</p></div>',
+  ],
+  [
+    'an element in Japanese takes the punctuation rule',
+    '<div lang="ja"><p>日本語、\nEnglish</p></div>',
+    {},
+    '<div lang="ja"><p>日本語、English</p></div>',
+  ],
+  [
+    'an empty `lang` is an unknown language',
+    '<div lang=""><p>日本語、\nEnglish</p></div>',
+    ja,
+    '<div lang=""><p>日本語、\nEnglish</p></div>',
+  ],
+  [
+    'the language is that of the line break',
+    '<p>English<span lang="ja">、\n</span>English</p>',
+    {},
+    '<p>English<span lang="ja">、</span>English</p>',
+  ],
+  [
+    'the language of an inline element ends with it',
+    '<p>English<span lang="ja">、</span>\nEnglish</p>',
+    {},
+    '<p>English<span lang="ja">、</span>\nEnglish</p>',
+  ],
+])('language: %s', (_, html, options, expected) => {
+  expect(transform(html, options)).toBe(expected);
+});
+
+const verse =
+  '<div class="verse"><p>古池や\n蛙飛びこむ</p></div><pre>日本語\n日本語</pre>';
+
+test.each<[string, string | undefined, string]>([
+  [
+    'default',
+    undefined,
+    '<div class="verse"><p>古池や蛙飛びこむ</p></div><pre>日本語\n日本語</pre>',
+  ],
+  [
+    'the default with a class',
+    `${DEFAULT_IGNORE}, .verse`,
+    '<div class="verse"><p>古池や\n蛙飛びこむ</p></div><pre>日本語\n日本語</pre>',
+  ],
+  [
+    'a selector with a combinator',
+    `${DEFAULT_IGNORE}, .verse p`,
+    '<div class="verse"><p>古池や\n蛙飛びこむ</p></div><pre>日本語\n日本語</pre>',
+  ],
+  [
+    'a selector replaces the default',
+    '.verse',
+    '<div class="verse"><p>古池や\n蛙飛びこむ</p></div><pre>日本語日本語</pre>',
+  ],
+  [
+    'an empty string selects no element',
+    '',
+    '<div class="verse"><p>古池や蛙飛びこむ</p></div><pre>日本語日本語</pre>',
+  ],
+])('ignore: %s', (_, ignore, expected) => {
+  expect(transform(verse, ignore === undefined ? {} : { ignore })).toBe(
+    expected,
+  );
+});
+
+test('ignore: an ignored inline element is not a character', () => {
+  expect(
+    transform('<p>一<span class="x">二\n三</span>\n四</p>', { ignore: '.x' }),
+  ).toBe('<p>一<span class="x">二\n三</span>\n四</p>');
+});
+
+test('ignore: the default is the elements that preserve line breaks', () => {
+  expect(DEFAULT_IGNORE).toBe('pre, listing, plaintext, xmp, textarea');
+});
+
+test('ignore: script and style are kept with any selector', () => {
+  const html =
+    '<script>\n// コメント\n変数 = 1;\n</script><style>\n/* 日本語 */\n日本語 {}\n</style>';
+  expect(transform(html, { ignore: '' })).toBe(html);
+});
+
+test('ignore: an invalid selector is an error', () => {
+  expect(() => transform('<p>本文</p>', { ignore: 'pre,,' })).toThrow();
+});
+
+test('the tree is changed in place', () => {
+  const tree = fromHtml('<p>日本語\n日本語</p>', { fragment: true });
+  expect(discardEastAsianLineBreaks(tree)).toBeUndefined();
+  expect(toHtml(tree)).toBe('<p>日本語日本語</p>');
+});
+
+test('options schema', () => {
+  expect(
+    v.safeParse(EastAsianLineBreaksOptionsSchema, { lang: 'ja', ignore: 'pre' })
+      .success,
+  ).toBe(true);
+  expect(v.safeParse(EastAsianLineBreaksOptionsSchema, {}).success).toBe(true);
+  expect(
+    v.safeParse(EastAsianLineBreaksOptionsSchema, { ignore: ['pre'] }).success,
+  ).toBe(false);
+});
+
+test('handlerInlineCode keeps the line breaks of a code span', () => {
+  const paragraph = {
+    type: 'paragraph' as const,
+    children: [{ type: 'inlineCode' as const, value: 'コード\nスパン' }],
+  };
+  const withHandler = toHast(paragraph, {
+    handlers: { inlineCode: handlerInlineCode },
+  });
+  expect(toHtml(withHandler)).toBe('<p><code>コード\nスパン</code></p>');
+  expect(toHtml(toHast(paragraph))).toBe('<p><code>コード スパン</code></p>');
+
+  eastAsianLineBreaks()(withHandler);
+  expect(toHtml(withHandler)).toBe('<p><code>コードスパン</code></p>');
+});

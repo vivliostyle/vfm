@@ -1,0 +1,40 @@
+{
+  "name": "@vivliostyle/rehype-east-asian-line-breaks-next",
+  "private": true,
+  "version": "0.0.0",
+  "description": "rehype plugin to discard the line breaks between East Asian characters.",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">= 22"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vivliostyle/vfm.git",
+    "directory": "packages-next/rehype-east-asian-line-breaks"
+  },
+  "files": [
+    "lib"
+  ],
+  "scripts": {
+    "build": "shx rm -rf lib && tsc",
+    "test": "tsc --project tests/tsconfig.json && vitest run",
+    "format": "prettier --write --ignore-path ../../.gitignore --ignore-path ../../.prettierignore .",
+    "lint": "eslint --fix ."
+  },
+  "dependencies": {
+    "@types/hast": "^3.0.5",
+    "@types/mdast": "^4.0.0",
+    "@types/unist": "^3.0.0",
+    "get-east-asian-width": "^1.7.0",
+    "hast-util-select": "^6.0.4",
+    "mdast-util-to-hast": "^13.2.1",
+    "valibot": "1.4.2"
+  },
+  "devDependencies": {
+    "hast-util-from-html": "^2.0.3",
+    "hast-util-to-html": "^9.0.5"
+  }
+}
