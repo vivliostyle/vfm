@@ -129,6 +129,28 @@ describe('rewriteExtension: rules', () => {
     expect(tree.children[1]!.properties.src).toBe('./image.png');
   });
 
+  test('rewrites a property that the rule names as an attribute', () => {
+    const tree = {
+      type: 'root',
+      children: [
+        {
+          type: 'element',
+          tagName: 'a',
+          properties: { dataHref: './chapter.md' },
+          children: [],
+        },
+      ],
+    };
+    rewriteExtension({
+      rules: [
+        { selector: 'a', property: 'data-href', resolver: markdownToHtml },
+      ],
+    })(tree as unknown as unist.Node);
+    expect(tree.children[0]!.properties).toEqual({
+      dataHref: './chapter.html',
+    });
+  });
+
   test('rewrites matching elements nested inside other elements', () => {
     const tree = {
       type: 'root',
