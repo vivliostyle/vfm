@@ -1,5 +1,9 @@
 import type * as hast from 'hast';
-import { getClassList, setClassList } from 'hast-util-dom-attributes';
+import {
+  getClassList,
+  setAttribute,
+  setClassList,
+} from 'hast-util-dom-attributes';
 import { h, type Child } from 'hastscript';
 import { u } from 'unist-builder';
 import type { VFile } from 'vfile';
@@ -139,29 +143,27 @@ const createBody = (metadata: Metadata, tree: hast.Root) => {
  * @returns AST of `<html>`.
  */
 const createHTML = (metadata: Metadata, tree: hast.Root, vfile: VFile) => {
-  const props = createProperties(metadata.html);
-
-  if (typeof metadata.id === 'string') {
-    props.id = metadata.id;
-  }
-
-  if (typeof metadata.lang === 'string') {
-    props.lang = metadata.lang;
-  }
-
-  if (typeof metadata.dir === 'string') {
-    props.dir = metadata.dir;
-  }
-
   // hastscript 9 reads a text node in the properties position as properties,
   // so children are always passed after an explicit properties object.
-  const html = h('html', props, [
+  const html = h('html', createProperties(metadata.html), [
     u('text', '\n'),
     h('head', {}, ...createHead(metadata, vfile)),
     u('text', '\n'),
     createBody(metadata, tree),
     u('text', '\n'),
   ]);
+
+  if (typeof metadata.id === 'string') {
+    html.properties = setAttribute(html, 'id', metadata.id);
+  }
+
+  if (typeof metadata.lang === 'string') {
+    html.properties = setAttribute(html, 'lang', metadata.lang);
+  }
+
+  if (typeof metadata.dir === 'string') {
+    html.properties = setAttribute(html, 'dir', metadata.dir);
+  }
 
   // <html class="root-class html-class1 html-class2 ...">
   return prependRootClass(html, metadata);

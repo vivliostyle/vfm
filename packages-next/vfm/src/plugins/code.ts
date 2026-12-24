@@ -1,5 +1,11 @@
 import type * as hast from 'hast';
-import { getClassList, setClassList } from 'hast-util-dom-attributes';
+import {
+  getAttribute,
+  getClassList,
+  removeAttribute,
+  setAttribute,
+  setClassList,
+} from 'hast-util-dom-attributes';
 import { toString } from 'hast-util-to-string';
 import type * as mdastType from 'mdast';
 import type { Extension as FromMarkdownExtension } from 'mdast-util-from-markdown';
@@ -155,14 +161,15 @@ export const handler =
       return pre;
     }
 
-    const figcaptionProps: hast.Properties = {};
-    if (assignIdToFigcaption && code.properties.id) {
-      figcaptionProps.id = code.properties.id;
-      delete code.properties.id;
+    const figcaption = element('figcaption', {}, figcaptionChildren);
+    const codeId = getAttribute(code, 'id');
+    if (assignIdToFigcaption && codeId) {
+      figcaption.properties = setAttribute(figcaption, 'id', codeId);
+      code.properties = removeAttribute(code, 'id');
     }
 
     const figure = element('figure', { className: [langClass] }, [
-      element('figcaption', figcaptionProps, figcaptionChildren),
+      figcaption,
       pre,
     ]);
     state.patch(node, figure);

@@ -628,6 +628,14 @@ test(
 );
 
 test(
+  'alt leaves out the content of a caption that is hidden from assistive technology',
+  buildHtmlTestingCode(
+    '![a<span hidden>b</span><span hidden="until-found">c</span><span aria-hidden="true">d</span>e](i.png)',
+    `<figure><img src="i.png" alt="ae"><figcaption aria-hidden="true">a<span hidden>b</span><span hidden="until-found">c</span><span aria-hidden="true">d</span>e</figcaption></figure>`,
+  ),
+);
+
+test(
   'parseFigcaptionAsInline is enabled by default',
   buildHtmlTestingCode(
     '![**Figure** {V|ビ} $x$](./fig1.png)',

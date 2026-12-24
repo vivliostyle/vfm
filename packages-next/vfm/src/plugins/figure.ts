@@ -1,4 +1,10 @@
 import type * as hast from 'hast';
+import {
+  getAttribute,
+  hasAttribute,
+  removeAttribute,
+  setAttribute,
+} from 'hast-util-dom-attributes';
 import { raw } from 'hast-util-raw';
 import type * as mdast from 'mdast';
 import type { Extension as FromMarkdownExtension } from 'mdast-util-from-markdown';
@@ -240,15 +246,19 @@ export const buildFigure = (
   // jgm/pandoc#6782.
   // The empty figcaption of an image without a caption stays hidden even
   // with an explicit alt, to avoid accessibility-tree noise.
-  const explicitAlt = mdastImage.data?.hProperties?.alt;
+  const explicitAlt = getAttribute(
+    {
+      type: 'element',
+      tagName: 'img',
+      properties: mdastImage.data?.hProperties ?? {},
+      children: [],
+    },
+    'alt',
+  );
   const figcaptionProps: hast.Properties =
-    hasCaption && explicitAlt !== undefined && explicitAlt !== altText
+    hasCaption && explicitAlt !== null && explicitAlt !== altText
       ? {}
       : { ariaHidden: 'true' };
-  if (assignIdToFigcaption && hastImg.properties && hastImg.properties.id) {
-    figcaptionProps.id = hastImg.properties.id;
-    delete hastImg.properties.id;
-  }
 
   const hasInlineCaption = !!mdastImage.children?.length;
   // `Image.children` is VFM's own extension of the node (see
@@ -266,12 +276,21 @@ export const buildFigure = (
     properties: figcaptionProps,
     children: figcaptionChildren,
   };
+  const imgId = getAttribute(hastImg, 'id');
+  if (assignIdToFigcaption && imgId) {
+    figcaption.properties = setAttribute(figcaption, 'id', imgId);
+    hastImg.properties = removeAttribute(hastImg, 'id');
+  }
   if (
     hasInlineCaption &&
     figcaptionChildren.length > 0 &&
-    explicitAlt === undefined
+    explicitAlt === null
   ) {
-    (hastImg.properties ??= {}).alt = accessibleName(figcaption);
+    hastImg.properties = setAttribute(
+      hastImg,
+      'alt',
+      accessibleName(figcaption),
+    );
   }
 
   return figureOf(
@@ -282,16 +301,11 @@ export const buildFigure = (
 };
 
 /** Whether a node is exposed to assistive tech (not `aria-hidden`/`hidden`). */
-const isExposed = (node: hast.RootContent): boolean => {
-  if (node.type !== 'element') return true;
-  const props: hast.Properties = node.properties ?? {};
-  const ariaHidden = props.ariaHidden ?? props['aria-hidden'];
-  return !(
-    ariaHidden === true ||
-    ariaHidden === 'true' ||
-    props.hidden === true
+const isExposed = (node: hast.RootContent): boolean =>
+  node.type !== 'element' ||
+  !(
+    getAttribute(node, 'aria-hidden') === 'true' || hasAttribute(node, 'hidden')
   );
-};
 
 /**
  * A hast-level Accessible Name Computation that captures the essence rather
@@ -305,12 +319,9 @@ const isExposed = (node: hast.RootContent): boolean => {
  */
 const accessibleName = (node: hast.RootContent | hast.Root): string => {
   if (node.type === 'element') {
-    const props: hast.Properties = node.properties ?? {};
-    const ariaLabel = props.ariaLabel ?? props['aria-label'];
-    if (typeof ariaLabel === 'string' && ariaLabel) return ariaLabel;
-    if (node.tagName === 'img') {
-      return typeof props.alt === 'string' ? props.alt : '';
-    }
+    const ariaLabel = getAttribute(node, 'aria-label');
+    if (ariaLabel) return ariaLabel;
+    if (node.tagName === 'img') return getAttribute(node, 'alt') ?? '';
     return node.children.filter(isExposed).map(accessibleName).join('');
   }
   if (node.type === 'text') return node.value;
@@ -357,8 +368,17 @@ const deriveImgAltFromFigcaption: Plugin<
             );
           const img = child('img');
           const figcaption = child('figcaption');
-          if (img && figcaption && figcaption.children.length > 0) {
-            (img.properties ??= {}).alt ??= accessibleName(figcaption);
+          if (
+            img &&
+            figcaption &&
+            figcaption.children.length > 0 &&
+            !hasAttribute(img, 'alt')
+          ) {
+            img.properties = setAttribute(
+              img,
+              'alt',
+              accessibleName(figcaption),
+            );
           }
         });
       };
