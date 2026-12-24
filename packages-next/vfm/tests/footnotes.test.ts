@@ -116,3 +116,9 @@ test('Heading title and section id without inline footnotes text', () => {
 `;
   expect(received).toBe(expected);
 });
+
+test('DPUB footnote of a document is in `<body>`', () => {
+  expect(stringify('a^[n]\n\nb', { footnote: 'dpub' })).toContain(
+    '<body>\n<p>a<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></p><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>n</aside>\n<p>b</p>\n</body>',
+  );
+});

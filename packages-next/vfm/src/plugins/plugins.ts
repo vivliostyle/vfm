@@ -18,6 +18,9 @@ export type HandlerFactory = ({ base }: { base: Handler }) => Handler;
  *
  * Every insertion point is defined by the state of the tree, not by a position
  * in the list of built-in plugins. The list itself is internal.
+ *
+ * The hast has the structure of the output: the document (`<html>`, `<head>`
+ * and `<body>` with the content), or the content alone with `partial`.
  */
 export interface UserPlugins {
   /** Right after parsing, before the mdast transforms of VFM. */
@@ -28,10 +31,7 @@ export interface UserPlugins {
   handlers?: Record<string, HandlerFactory> | undefined;
   /** After raw HTML became elements, before the hast transforms of VFM. */
   preHast?: PluggableList | undefined;
-  /**
-   * After the hast transforms of VFM, before the content is wrapped in a
-   * document (`<html>`, `<head>` and `<body>`).
-   */
+  /** After the hast transforms of VFM. */
   postHast?: PluggableList | undefined;
 }
 
@@ -106,10 +106,10 @@ export const UserPluginsSchema: v.GenericSchema<UserPlugins> = v.object({
     ),
   ),
   preHast: pluggableListSchema(
-    'rehype plugins to run after raw HTML became elements, before the hast transforms of VFM.',
+    'rehype plugins to run after raw HTML became elements, before the hast transforms of VFM. The tree is the document, or the content alone with `partial`.',
   ),
   postHast: pluggableListSchema(
-    'rehype plugins to run after the hast transforms of VFM, before the content is wrapped in a document.',
+    'rehype plugins to run after the hast transforms of VFM. The tree is the document, or the content alone with `partial`.',
   ),
 });
 

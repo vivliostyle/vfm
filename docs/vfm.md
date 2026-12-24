@@ -564,7 +564,7 @@ The table lists what the next version removes.
 | `FormatOptionsSchema` / `FormatOptions` | Export | Removed. |
 | `RehypeFormatPlugin` | Slot type of `editPlugins` | Removed, with the slot at the end of `hastPlugins`. |
 
-To format the HTML inside the processor in the next version, chain a formatter such as [rehype-format](https://github.com/rehypejs/rehype-format) to the processor. `plugins.postHast` (see [Plugins](./hooks.md#plugins)) runs before the content is wrapped in a document, so it cannot format `<head>`.
+To format the HTML inside the processor in the next version, chain a formatter such as [rehype-format](https://github.com/rehypejs/rehype-format) to the processor. `plugins.postHast` (see [Plugins](./hooks.md#plugins)) runs before VFM finishes the document: the script of MathJax and the line breaks around the content of `<body>` are added after it, and would not be formatted.
 
 ```js
 import rehypeFormat from 'rehype-format';

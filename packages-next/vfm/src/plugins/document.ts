@@ -1,3 +1,4 @@
+import { bodyOrRoot } from '@vivliostyle/vfm-internal-utils-next';
 import type * as hast from 'hast';
 import {
   getClassList,
@@ -120,11 +121,6 @@ const prependRootClass = (
 const createBody = (metadata: Metadata, tree: hast.Root) => {
   // <body>...</body>
   const contents: Child[] = [...tree.children];
-  if (0 < contents.length) {
-    contents.unshift(u('text', '\n'));
-  }
-
-  contents.push(u('text', '\n'));
 
   // <body class="root-class body-class1 body-class2 ...">
   return prependRootClass(
@@ -184,7 +180,24 @@ export type DocumentOptions = {
 } & v.InferInput<typeof DocumentSerializableOptionsSchema>;
 
 /**
- * Process Markdown AST.
+ * Put the content of `<body>` on its own lines in the output: a line break
+ * after `<body>` when it has content, and one before `</body>`. A fragment
+ * has no `<body>` and is left as it is.
+ * @returns Transformer.
+ */
+export const formatBody = () => (tree: hast.Root) => {
+  const body = bodyOrRoot(tree);
+  if (body.type !== 'element') return;
+  if (body.children.length > 0) {
+    body.children.unshift(u('text', '\n'));
+  }
+  body.children.push(u('text', '\n'));
+};
+
+/**
+ * Build the document around the content: `<html>` with the attributes of the
+ * metadata, `<head>`, and `<body>` that holds the content. With `partial` the
+ * content is left as a fragment.
  * @param data - Options.
  * @returns Transformer.
  */

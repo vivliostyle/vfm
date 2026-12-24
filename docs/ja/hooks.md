@@ -117,11 +117,12 @@ const processor = VFM({
 | `postMdast` | `PluggableList` | VFM の変換を終えた mdast。hast への変換の直前。 |
 | `handlers` | `Record<string, ({ base }) => Handler>` | mdast から hast への変換中。 |
 | `preHast` | `PluggableList` | raw HTML を要素へ解決した hast。VFM の hast 変換 (脚注、`replace` など) より前。 |
-| `postHast` | `PluggableList` | VFM の変換を終えた hast。文書 (`<html>`、`<head>`、`<body>`) で包む前。 |
+| `postHast` | `PluggableList` | VFM の変換を終えた hast。 |
 
 `PluggableList` は [unified](https://github.com/unifiedjs/unified) の型で、プラグイン、`[plugin, options]` のタプル、プリセットの配列です。
 
-- `<head>` を含む文書全体を処理するには、`VFM()` が返すプロセッサーに `.use()` を連結します。`postHast` と文書化の後に実行されます。
+- `preHast` と `postHast` の hast は、出力と同じ構造です。`<html>`、`<head>`、`<body>` とその属性を持つ文書で、本文は `<body>` の中にあります。`partial` では本文だけです。どちらの場合にも本文へ追加するには、木に `<body>` があれば `<body>` に、なければ根に追加します。
+- `VFM()` が返すプロセッサーに `.use()` で連結したプラグインは、`postHast` の後、VFM が文書を仕上げた後に実行されます。MathJax のスクリプトが `<head>` に入り、`<body>` の本文の前後に改行が入った状態です。
 - `preMdast` と `postMdast` の順序は、プラグインの種類によって意味が異なります。
   - ツリーを変換するプラグインでは、実行順になります。
   - 構文を拡張するプラグインでは優先度になり、後から登録した側が優先されます。VFM の構文は `preMdast` より優先され、`postMdast` は VFM の構文より優先されます。
@@ -141,5 +142,5 @@ const processor = VFM({
 | `mdastPlugins` の末尾に追加 | `plugins.postMdast` |
 | `mdastToHastHandlers` の項目を置換 | `plugins.handlers` |
 | `hastPlugins` の先頭に追加 | `plugins.preHast`。raw HTML は要素へ解決済みです。 |
-| `hastPlugins` の末尾に追加 | `plugins.postHast`。文書全体を処理するならプロセッサーの `.use()`。 |
+| `hastPlugins` の末尾に追加 | `plugins.postHast`。VFM の処理がすべて済んだ後に実行するならプロセッサーの `.use()`。 |
 | 組み込みプラグインの削除、置換、並べ替え | できません。 |

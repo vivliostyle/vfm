@@ -6,7 +6,11 @@ import {
   hast as highlightCode,
   type CodeOptions,
 } from './plugins/code.js';
-import { mdast as doc, type DocumentOptions } from './plugins/document.js';
+import {
+  mdast as doc,
+  formatBody,
+  type DocumentOptions,
+} from './plugins/document.js';
 import {
   buildFigure,
   hast as deriveImgAltFromFigcaption,
@@ -83,9 +87,11 @@ const relativeHrefRules = (
  * `preHast` and `postHast` are defined by the state of the tree. When a
  * built-in plugin is added or moved, keep these guarantees:
  *
+ * - Both: the tree has the structure of the output. It is a document with the
+ *   content in `<body>` and the attributes of `<html>` and `<body>` set, or
+ *   with `partial` a fragment that is the content.
  * - `preHast`: raw HTML is resolved to elements, no hast transform of VFM ran.
- * - `postHast`: every transform of the content ran, the tree is not wrapped in
- *   a document yet.
+ * - `postHast`: every transform of the content ran.
  * @param options - Options for rehype transformers.
  * @returns Handlers and transformers.
  */
@@ -116,6 +122,7 @@ export const reviveRehype = (
     ),
     hastPlugins: [
       raw,
+      partial(doc, options),
       ...isolatePlugins(options.plugins?.preHast),
       // Must run after `rehype-raw`: it reads the expanded figcaption.
       partial(deriveImgAltFromFigcaption, options),
@@ -126,9 +133,9 @@ export const reviveRehype = (
         rules: relativeHrefRules(options.rewriteRelativeHrefExtensions),
       }),
       ...isolatePlugins(options.plugins?.postHast),
-      partial(doc, options),
       // Must be run after `rehype-document` to write to `<head>`
       partial(math, options),
+      formatBody,
     ],
   };
 };
