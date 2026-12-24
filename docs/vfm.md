@@ -945,14 +945,13 @@ These are output as they are.
 
 - The contents of `<pre>`, `<listing>`, `<plaintext>`, `<xmp>` and `<textarea>`, where a browser preserves line breaks. A fenced code block is a `<pre>`.
 - The contents of `<script>` and `<style>`.
-- The contents of an element whose `style` attribute sets `white-space` to `pre`, `pre-wrap`, `pre-line` or `break-spaces`.
 - Attribute values, such as `alt` of an image.
 
 ### Elements that keep their line breaks
 
-The object form of the option takes `ignore`, a selector list of the elements whose contents are output as they are. Its default is `pre, listing, plaintext, xmp, textarea`, exported as `DEFAULT_LINE_BREAKS_IGNORE`. A value replaces the default, so write the default in it to add to it. `<script>`, `<style>` and the `style` attribute are kept with any value.
+The object form of the option takes `ignore`, a selector list of the elements whose contents are output as they are. Its default is `pre, listing, plaintext, xmp, textarea`, exported as `DEFAULT_LINE_BREAKS_IGNORE`. A value replaces the default, so write the default in it to add to it. `<script>` and `<style>` are kept with any value.
 
-VFM does not read style sheets. Give the selector of an element that a style sheet sets to preserve line breaks.
+VFM does not read CSS, neither style sheets nor `style` attributes. Give the selector of an element that CSS sets to preserve line breaks. An attribute selector selects the elements with such a `style` attribute: `[style*="white-space"]`.
 
 ```js
 import { DEFAULT_LINE_BREAKS_IGNORE, stringify } from '@vivliostyle/vfm';

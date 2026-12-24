@@ -938,14 +938,13 @@ VFM の現行バージョン (`packages/vfm`、remark-parse 8) では、この�
 
 - `<pre>`、`<listing>`、`<plaintext>`、`<xmp>`、`<textarea>` の内容。ブラウザーが改行を保持する要素です。コードブロックは `<pre>` になります。
 - `<script>` と `<style>` の内容。
-- `style` 属性で `white-space` を `pre`、`pre-wrap`、`pre-line`、`break-spaces` のいずれかにした要素の内容。
 - 画像の `alt` などの属性値。
 
 ### 改行を保持する要素 (Elements that keep their line breaks)
 
-オプションをオブジェクトで指定すると、内容をそのまま出力する要素を `ignore` にセレクターのリストで指定できます。既定値は `pre, listing, plaintext, xmp, textarea` で、`DEFAULT_LINE_BREAKS_IGNORE` として export しています。指定した値は既定値と入れ替わるので、既定値に追加するときは既定値も含めて書きます。`<script>`、`<style>`、`style` 属性は、どの値でもそのまま出力します。
+オプションをオブジェクトで指定すると、内容をそのまま出力する要素を `ignore` にセレクターのリストで指定できます。既定値は `pre, listing, plaintext, xmp, textarea` で、`DEFAULT_LINE_BREAKS_IGNORE` として export しています。指定した値は既定値と入れ替わるので、既定値に追加するときは既定値も含めて書きます。`<script>` と `<style>` は、どの値でもそのまま出力します。
 
-VFM はスタイルシートを読みません。スタイルシートで改行を保持するようにした要素は、そのセレクターを指定してください。
+VFM は CSS を読みません。スタイルシートも `style` 属性も対象外です。CSS で改行を保持するようにした要素は、そのセレクターを指定してください。`style` 属性でそうした要素は、属性セレクター `[style*="white-space"]` で指定できます。
 
 ```js
 import { DEFAULT_LINE_BREAKS_IGNORE, stringify } from '@vivliostyle/vfm';

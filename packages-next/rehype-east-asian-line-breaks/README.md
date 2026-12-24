@@ -62,12 +62,12 @@ This is the segment break transformation of Firefox, which [CSS Text Level 3](ht
 
 ## Elements
 
-The plugin has no style sheet. It takes the `display` and the `white-space` of an element from the [user agent style sheet of HTML](https://html.spec.whatwg.org/multipage/rendering.html), and the language from the nearest `lang` attribute.
+The plugin does not read CSS, neither style sheets nor `style` attributes. It takes the `display` and the `white-space` of an element from the [user agent style sheet of HTML](https://html.spec.whatwg.org/multipage/rendering.html), and the language from the nearest `lang` attribute. Select an element that CSS sets to preserve line breaks with `ignore`; `[style*="white-space"]` selects the elements with such a `style` attribute.
 
 | Element | Contents | Characters around a line break outside it |
 | --- | --- | --- |
 | Elements selected by `ignore` | Kept | Not looked for through it |
-| `<script>`, `<style>`, an element whose `style` attribute sets `white-space` to `pre`, `pre-wrap`, `pre-line` or `break-spaces` | Kept | Not looked for through it |
+| `<script>`, `<style>` | Kept | Not looked for through it |
 | Replaced and atomic elements: `<img>`, `<picture>`, `<video>`, `<audio>`, `<canvas>`, `<embed>`, `<iframe>`, `<object>`, `<svg>`, `<math>`, `<br>`, `<input>`, `<select>`, `<meter>`, `<progress>` | Kept | Not looked for through it |
 | Block-level elements, `<button>`, `<marquee>`, `<textarea>` | Processed on their own | Not looked for through it |
 | Elements that are not rendered (`<rp>`, `<title>`, `<template>`, ...), elements with a `hidden` attribute other than `until-found`, `role="doc-noteref"` | Kept | Looked for as if the element were not there |

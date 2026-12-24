@@ -241,14 +241,9 @@ test.each<[string, string, string]>([
     '<style>\n/* 日本語 */\n日本語 { color: red }\n</style>',
   ],
   [
-    'style attribute that preserves line breaks',
-    '<p style="color: red; white-space: pre-line">日本語\n日本語</p>',
-    '<p style="color: red; white-space: pre-line">日本語\n日本語</p>',
-  ],
-  [
-    'style attribute that collapses line breaks',
-    '<p style="white-space: nowrap">日本語\n日本語</p>',
-    '<p style="white-space: nowrap">日本語日本語</p>',
+    'style attribute, which is not read',
+    '<p style="white-space: pre-line">日本語\n日本語</p>',
+    '<p style="white-space: pre-line">日本語日本語</p>',
   ],
 ])('element: %s', (_, html, expected) => {
   expect(transform(html)).toBe(expected);
@@ -334,6 +329,16 @@ test('ignore: an ignored inline element is not a character', () => {
   expect(
     transform('<p>一<span class="x">二\n三</span>\n四</p>', { ignore: '.x' }),
   ).toBe('<p>一<span class="x">二\n三</span>\n四</p>');
+});
+
+test('ignore: an attribute selector selects a style attribute', () => {
+  const html =
+    '<p style="white-space: pre-line">日本語\n日本語</p><p>日本語\n日本語</p>';
+  expect(
+    transform(html, { ignore: `${DEFAULT_IGNORE}, [style*="white-space"]` }),
+  ).toBe(
+    '<p style="white-space: pre-line">日本語\n日本語</p><p>日本語日本語</p>',
+  );
 });
 
 test('ignore: the default is the elements that preserve line breaks', () => {

@@ -136,9 +136,6 @@ const ATOMIC_INLINE_ELEMENTS = new Set([
   'video',
 ]);
 
-const PRESERVING_WHITE_SPACE_STYLE =
-  /(?:^|;)\s*white-space\s*:\s*(?:pre|pre-wrap|pre-line|break-spaces)\s*(?:!\s*important\s*)?(?:;|$)/i;
-
 const WHITE_SPACE_RUN = /[ \t\r\n]+/g;
 const LINE_ENDING = /[\r\n]/;
 const DEFAULT_IGNORABLE = /^\p{Default_Ignorable_Code_Point}$/u;
@@ -290,10 +287,6 @@ const isHidden = ({ properties }: hast.Element): boolean =>
   (typeof properties.hidden === 'string' &&
     properties.hidden.toLowerCase() !== 'until-found');
 
-const preservesWhiteSpaceByStyle = ({ properties }: hast.Element): boolean =>
-  typeof properties.style === 'string' &&
-  PRESERVING_WHITE_SPACE_STYLE.test(properties.style);
-
 const langOf = (
   { properties }: hast.Element,
   inherited: string | undefined,
@@ -309,9 +302,10 @@ const langOf = (
  * The characters around a line break are looked for through inline elements,
  * up to the nearest block-level element, replaced element or `<br>`. The
  * language is that of the nearest `lang` attribute. The contents of the
- * elements selected by `ignore`, of `<script>` and `<style>`, and of an
- * element whose `style` attribute sets a `white-space` that preserves line
- * breaks are kept as they are.
+ * elements selected by `ignore`, of `<script>` and of `<style>` are kept as
+ * they are. CSS is not read: an element that a style sheet or a `style`
+ * attribute sets to preserve line breaks is kept only when `ignore` selects
+ * it.
  * @param tree - Tree, changed in place.
  * @param options - Options.
  */
@@ -359,8 +353,7 @@ export const discardEastAsianLineBreaks = (
       if (
         ignored.has(child) ||
         SOURCE_TEXT_ELEMENTS.has(tagName) ||
-        ATOMIC_INLINE_ELEMENTS.has(tagName) ||
-        preservesWhiteSpaceByStyle(child)
+        ATOMIC_INLINE_ELEMENTS.has(tagName)
       ) {
         closeRun();
         continue;
