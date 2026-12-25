@@ -37,7 +37,7 @@ test(
           lang: "js"
           meta: null
     `,
-    `<figure class="language-js"><figcaption>app.js</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
+    `<figure><figcaption>app.js</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
   ),
 );
 
@@ -55,7 +55,7 @@ test(
           lang: "js"
           meta: null
     `,
-    `<figure class="language-js"><figcaption>my app.js</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
+    `<figure><figcaption>my app.js</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
   ),
 );
 
@@ -73,7 +73,7 @@ test(
           lang: "js"
           meta: null
     `,
-    `<figure class="language-js"><figcaption><a href="#foobar">a</a></figcaption><pre class="language-js"><code data-comment="this is attr of code" class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
+    `<figure><figcaption><a href="#foobar">a</a></figcaption><pre class="language-js"><code data-comment="this is attr of code" class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
   ),
 );
 
@@ -91,7 +91,7 @@ test(
           lang: "js"
           meta: null
     `,
-    `<figure class="language-js"><figcaption><a href="./foobar"><em>l</em>i<span>n</span>k</a></figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
+    `<figure><figcaption><a href="./foobar"><em>l</em>i<span>n</span>k</a></figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
   ),
 );
 
@@ -105,7 +105,7 @@ test(
 
     [app.js]: ./app.js
     `,
-    `<figure class="language-js"><figcaption><a href="./app.js">app.js</a></figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
+    `<figure><figcaption><a href="./app.js">app.js</a></figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
   ),
 );
 
@@ -136,7 +136,7 @@ test('a transform of a syntax extension is applied to the code title once, as to
     'Hello code'
     \`\`\`
     `,
-    `<section class="level1"><h1 id="appjs">app.js!</h1><figure class="language-js"><figcaption>app.js!</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure></section>`,
+    `<section class="level1"><h1 id="appjs">app.js!</h1><figure><figcaption>app.js!</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure></section>`,
     { plugins: { preMdast: [exclaimText] } },
   )();
 });
@@ -160,7 +160,7 @@ test('a transform of a syntax extension that returns a new tree leaves the code 
     'Hello code'
     \`\`\`
     `,
-    `<figure class="language-js"><figcaption><em>app</em>.js</figcaption><pre class="language-js"><code class="language-js a"><span class="token string">'Hello code'</span></code></pre></figure>`,
+    `<figure><figcaption><em>app</em>.js</figcaption><pre class="language-js"><code class="language-js a"><span class="token string">'Hello code'</span></code></pre></figure>`,
     { plugins: { preMdast: [copyTree] } },
   )();
 });
@@ -176,7 +176,7 @@ test(
     `<blockquote>
 <ul>
 <li>
-<figure class="language-js"><figcaption><em>app</em>.js</figcaption><pre class="language-js"><code class="language-js b"><span class="token string">'Hello code'</span></code></pre></figure>
+<figure><figcaption><em>app</em>.js</figcaption><pre class="language-js"><code class="language-js b"><span class="token string">'Hello code'</span></code></pre></figure>
 </li>
 </ul>
 </blockquote>`,
@@ -197,7 +197,7 @@ test(
           lang: "py"
           meta: null
     `,
-    `<figure class="language-py"><figcaption>__init__.py {.a}</figcaption><pre class="language-py"><code class="language-py"><span class="token string">'Hello code'</span></code></pre></figure>`,
+    `<figure><figcaption>__init__.py {.a}</figcaption><pre class="language-py"><code class="language-py"><span class="token string">'Hello code'</span></code></pre></figure>`,
   ),
 );
 
@@ -236,7 +236,7 @@ test(
           lang: "js"
           meta: "a:b"
     `,
-    `<figure class="language-js"><figcaption>a:b</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>
+    `<figure><figcaption>a:b</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>
 <pre class="language-:app.js"><code class="language-:app.js">'Hello code'</code></pre>
 <pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre>
 <pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre>`,
@@ -257,7 +257,7 @@ test(
           lang: "js"
           meta: null
     `,
-    `<figure class="language-js"><figcaption>**a** *b* &#x26; c</figcaption><pre class="language-js"><code class="language-js d"><span class="token string">'Hello code'</span></code></pre></figure>`,
+    `<figure><figcaption>**a** *b* &#x26; c</figcaption><pre class="language-js"><code class="language-js d"><span class="token string">'Hello code'</span></code></pre></figure>`,
     { parseFigcaptionAsInline: false },
   ),
 );
@@ -270,7 +270,7 @@ test(
     'Hello code'
     \`\`\`
     `,
-    `<figure class="language-js"><figcaption>\u00A0app\u00A0</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
+    `<figure><figcaption>\u00A0app\u00A0</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
     { parseFigcaptionAsInline: false },
   ),
 );
@@ -283,7 +283,7 @@ test(
     'Hello code'
     \`\`\`
     `,
-    `<figure class="language-js"><figcaption>\u3000app\u3000</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
+    `<figure><figcaption>\u3000app\u3000</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
     { parseFigcaptionAsInline: false },
   ),
 );
@@ -298,7 +298,7 @@ test(
     'Hello code'
     \`\`\`
     `,
-    `<section class="level1"><h1 class="b" id="app">\u00A0app</h1><figure class="language-js"><figcaption>\u00A0app</figcaption><pre class="language-js"><code class="language-js b"><span class="token string">'Hello code'</span></code></pre></figure></section>`,
+    `<section class="level1"><h1 class="b" id="app">\u00A0app</h1><figure><figcaption>\u00A0app</figcaption><pre class="language-js"><code class="language-js b"><span class="token string">'Hello code'</span></code></pre></figure></section>`,
     { parseFigcaptionAsInline: false },
   ),
 );
@@ -311,7 +311,7 @@ test(
     'Hello code'
     \`\`\`
     `,
-    `<figure class="language-js"><figcaption>app.js</figcaption><pre class="language-js"><code class="language-js b"><span class="token string">'Hello code'</span></code></pre></figure>`,
+    `<figure><figcaption>app.js</figcaption><pre class="language-js"><code class="language-js b"><span class="token string">'Hello code'</span></code></pre></figure>`,
     { parseFigcaptionAsInline: false },
   ),
 );
@@ -348,7 +348,7 @@ test(
           lang: "js"
           meta: null
     `,
-    `<figure class="language-js"><figcaption>app.js</figcaption><pre class="language-js"><code id="code-id" class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
+    `<figure><figcaption>app.js</figcaption><pre class="language-js"><code id="code-id" class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
   ),
 );
 
@@ -411,7 +411,7 @@ test(
           lang: "js"
           meta: null
     `,
-    `<figure class="language-js"><figcaption>app.js {.a}</figcaption><pre class="language-js"><code class="language-js b"><span class="token string">'Hello code'</span></code></pre></figure>`,
+    `<figure><figcaption>app.js {.a}</figcaption><pre class="language-js"><code class="language-js b"><span class="token string">'Hello code'</span></code></pre></figure>`,
   ),
 );
 
@@ -423,7 +423,7 @@ test(
     'Hello code'
     \`\`\`
     `,
-    `<figure class="language-js"><figcaption>app {.js}</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
+    `<figure><figcaption>app {.js}</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
   ),
 );
 
@@ -517,7 +517,7 @@ test(
           lang: "js"
           meta: null
     `,
-    `<figure class="language-js"><figcaption id="code-id"><em>app</em>.js</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
+    `<figure><figcaption id="code-id"><em>app</em>.js</figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
     { assignIdToFigcaption: true },
   ),
 );

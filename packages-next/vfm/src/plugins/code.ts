@@ -168,10 +168,7 @@ export const handler =
       code.properties = removeAttribute(code, 'id');
     }
 
-    const figure = element('figure', { className: [langClass] }, [
-      figcaption,
-      pre,
-    ]);
+    const figure = element('figure', {}, [figcaption, pre]);
     state.patch(node, figure);
     return figure;
   };
