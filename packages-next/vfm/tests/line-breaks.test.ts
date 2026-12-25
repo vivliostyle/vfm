@@ -94,7 +94,7 @@ test(
   'optional: does not touch line endings inside inline code and math',
   buildHtmlTestingCode(
     '`a\nb` $x\ny$',
-    '<p><code>a b</code> <span class="math inline" data-math-typeset="true">\\(x\ny\\)</span></p>',
+    '<p><code>a b</code> <math><mrow><mi>x</mi><mi>y</mi></mrow></math></p>',
     { lineBreaks: 'hard', math: true },
   ),
 );

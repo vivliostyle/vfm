@@ -20,7 +20,6 @@ const usage = `
     --language                   Document language (ignored in partial mode)
     --line-breaks                How a line break of the source is output (east-asian, soft, or hard)
     --disable-math               Disable math syntax
-    --math-renderer              Math renderer (mathjax or mathml)
     --img-figcaption-order       Order of img and figcaption elements in figure (img-figcaption or figcaption-img)
     --assign-id-to-figcaption    Assign ID to figcaption instead of img/code
     --no-parse-figcaption-as-inline   Output figcaption as plain text instead of inline markdown (math, ruby, footnotes, etc.)
@@ -45,7 +44,6 @@ const optionsConfig = {
   language: { type: 'string' },
   'line-breaks': { type: 'string' },
   'disable-math': { type: 'boolean' },
-  'math-renderer': { type: 'string' },
   'img-figcaption-order': { type: 'string' },
   'assign-id-to-figcaption': { type: 'boolean' },
   // The default. Declared so that the flag of the earlier versions is
@@ -60,6 +58,7 @@ const optionsConfig = {
   'disable-format-html': { type: 'boolean' },
   'captionless-image-policy': { type: 'string' },
   'hard-line-breaks': { type: 'boolean' },
+  'math-renderer': { type: 'string' },
 } as const;
 
 /** What the command line asks for. */
@@ -114,7 +113,6 @@ export function parseCliArgs(args: string[]): CliCommand {
     language: values.language,
     lineBreaks: values['line-breaks'],
     math: !values['disable-math'],
-    mathRenderer: values['math-renderer'],
     imgFigcaptionOrder: values['img-figcaption-order'],
     assignIdToFigcaption: values['assign-id-to-figcaption'],
     parseFigcaptionAsInline: values['parse-figcaption-as-inline'] ?? true,

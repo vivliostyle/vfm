@@ -165,11 +165,11 @@ The current version of VFM (`packages/vfm`, remark-parse 8) parses the command l
 | Option name in camel case: `vfm --hardLineBreaks input.md` | Same as `--hard-line-breaks`. | Error, as an unknown option. |
 | Value for an option that takes none: `vfm --partial=false input.md` | Same as without `--partial`. | Error: `Option '-p, --partial' does not take an argument` |
 | Option without its value: `vfm input.md --title` | The option is ignored. | Error: `Option '--title <value>' argument missing` |
-| Value that is not one of the choices: `vfm --math-renderer foo input.md` | A stack trace. | Error: `Invalid type: Expected ("mathjax" \| "mathml") but received "foo"` |
+| Value that is not one of the choices: `vfm --img-figcaption-order foo input.md` | A stack trace. | Error: `Invalid type: Expected ("img-figcaption" \| "figcaption-img") but received "foo"` |
 | More than one file name: `vfm a.md b.md` | The second and later file names are ignored. | Error: `Too many arguments. Expected 1 file name but got 2.` |
 | File that cannot be read: `vfm none.md` | A stack trace on the standard output. The exit code is `0`. | Error: `ENOENT: no such file or directory, open 'none.md'` |
 | Error in the conversion, such as a malformed YAML frontmatter in `input.md`: `vfm input.md` | A stack trace on the standard output. The exit code is `0`. | Error that starts with `unexpected end of the stream within a flow collection (2:1)` |
-| Removed options: `--disable-format-html`, `--captionless-image-policy <value>`, `--hard-line-breaks` | They work. | Not in the help. They are accepted and ignored, and the file name is kept. |
+| Removed options: `--disable-format-html`, `--captionless-image-policy <value>`, `--hard-line-breaks`, `--math-renderer <value>` | They work. | Not in the help. They are accepted and ignored, and the file name is kept. |
 
 The help of the next version lists the same options as before, and adds `--help` and `--version`.
 
@@ -415,7 +415,7 @@ Text
 | Property            | Type      | Default | Description |
 | ------------------: | :-------: | :-----: | --- |
 | `math`              | `Boolean` | `true`  | Enable math syntax. |
-| `mathRenderer`      | `String`  | `'mathjax'` | Math renderer, value is `'mathjax'` or `'mathml'`. Refer to [Math renderer](#math-renderer). |
+| `mathRenderer`      | `String`  | `'mathjax'` | Math renderer, value is `'mathjax'` or `'mathml'`. Removed in the next version. Refer to [Math renderer](#math-renderer). |
 | `partial`           | `Boolean` | `false` | Output markdown fragments. |
 | `hardLineBreaks`    | `Boolean` | `false` | Add `<br>` at the position of hard line breaks, without needing spaces. Replaced by `lineBreaks` in the next version. Refer to [Line breaks](#line-breaks). |
 | `disableFormatHtml` | `Boolean` | `false` | Disable automatic HTML format. Removed in the next version. Refer to [HTML format](#html-format). |
@@ -591,7 +591,7 @@ The table lists what the next version removes.
 | `FormatOptionsSchema` / `FormatOptions` | Export | Removed. |
 | `RehypeFormatPlugin` | Slot type of `editPlugins` | Removed, with the slot at the end of `hastPlugins`. |
 
-To format the HTML inside the processor in the next version, chain a formatter such as [rehype-format](https://github.com/rehypejs/rehype-format) to the processor. `plugins.postHast` (see [Plugins](./hooks.md#plugins)) runs before VFM finishes the document: the script of MathJax and the line breaks around the content of `<body>` are added after it, and would not be formatted.
+To format the HTML inside the processor in the next version, chain a formatter such as [rehype-format](https://github.com/rehypejs/rehype-format) to the processor. `plugins.postHast` (see [Plugins](./hooks.md#plugins)) runs before VFM finishes the document: the line breaks around the content of `<body>` are added after it, and would not be formatted.
 
 ```js
 import rehypeFormat from 'rehype-format';
@@ -824,7 +824,7 @@ If `parseFigcaptionAsInline: true` is specified, the caption text is re-parsed a
 </figure>
 ```
 
-In the next version the ruby has [`<rp>`](#ruby-parentheses), so the reading is in parentheses in `alt`: `alt="Figure V (ビ) \(x\)"`.
+In the next version the ruby has [`<rp>`](#ruby-parentheses), so the reading is in parentheses in `alt`, and the formula is [MathML](#math-renderer), with its LaTeX source in `alt`: `alt="Figure V (ビ) x"`.
 
 **HTML** (`parseFigcaptionAsInline: false`, default, current version)
 
@@ -870,7 +870,7 @@ When `parseFigcaptionAsInline` is not specified, the caption is not rendered as 
 - Next version
   - The plain text of the caption, as [CommonMark recommends](https://spec.commonmark.org/0.31.2/#images) for `alt`. Emphasis, links and code keep their text only, and a footnote (`[^1]` or `^[...]`) is dropped.
   - A ruby keeps its base followed by the ruby text in parentheses, which is the text of the `<ruby>` element with its [`<rp>`](#ruby-parentheses). The ruby texts of a [mono ruby](#mono-ruby) are joined: `![{漢字|かん|じ}](i.png)` is `漢字 (かんじ)`.
-  - Math (`math: true`) is the exception and stays as written, `$...$` included.
+  - A formula (`math: true`) keeps its LaTeX source, without the `$`.
 
 The table compares the current version with the next version. `alt` and `<figcaption>` always have the same text.
 
@@ -882,9 +882,9 @@ The table compares the current version with the next version. `alt` and `<figcap
 | `![graph[^1]](i.png)` | `graph[^1]` | `graph` |
 | `![graph^[note]](i.png)` | `graph^[note]` | `graph` |
 | `![Fig: [text](url)](i.png)` | `Fig: [text](url)` | `Fig: text` |
-| `![$x$ text](i.png)` (`math: true`) | `$x$ text` | Same |
+| `![$x$ text](i.png)` (`math: true`) | `$x$ text` | `x text` |
 
-With `parseFigcaptionAsInline: true` the `<figcaption>` is rendered as inline Markdown and `alt` is derived from it in both versions. Specify it when the caption needs a rendered ruby, a footnote or a link. The outputs of the two versions differ in an [explicit `alt`](#parse-figcaption-as-inline-markdown) and in the `<rp>` of a ruby: for a ruby, `alt` is `Ruby (るび)` in the next version and `Rubyるび` in the current version. A mono ruby then has each character followed by its reading, `漢 (かん)字 (じ)`.
+With `parseFigcaptionAsInline: true` the `<figcaption>` is rendered as inline Markdown and `alt` is derived from it in both versions. Specify it when the caption needs a rendered ruby, a footnote or a link. The outputs of the two versions differ in an [explicit `alt`](#parse-figcaption-as-inline-markdown), in the `<rp>` of a ruby and in a formula: for a ruby, `alt` is `Ruby (るび)` in the next version and `Rubyるび` in the current version. A mono ruby then has each character followed by its reading, `漢 (かん)字 (じ)`. For a formula, `alt` is its LaTeX source in the next version, `x = y` for `![$x = y$](i.png)`, and `\(x = y\)` in the current version.
 
 ## Line breaks
 
@@ -961,7 +961,7 @@ The language is that of the nearest `lang` attribute around the line break in th
 The rule applies to the line breaks of Markdown and of raw HTML alike.
 
 - The characters around a line break are looked for through inline elements: `**強調**⏎続き` is `<strong>強調</strong>続き`.
-- A block-level element, `<br>`, an image and a formula of `mathRenderer: 'mathml'` are not characters, and the line break next to one is output.
+- A block-level element, `<br>`, an image and a formula are not characters, and the line break next to one is output.
 - The call of a footnote and the ruby text of a ruby are passed over: `本文^[脚注]⏎続き` joins `本文` and `続き`.
 - A code span keeps its line breaks in the output, where the other values of `lineBreaks` output spaces, and the rule applies to them: `` `コード⏎スパン` `` is `<code>コードスパン</code>`.
 - The text of `<title>` follows the rule with the language of the document.
@@ -1020,7 +1020,7 @@ vfm:
 <p>本文続き</p>
 ```
 
-The selectors are matched against the document, or with `partial` against the content. A class that VFM gives matches as well: `span.math` keeps the LaTeX source of `mathRenderer: 'mathjax'`.
+The selectors are matched against the document, or with `partial` against the content.
 
 ## Link
 
@@ -1053,7 +1053,7 @@ Only `<a>` and `<area>` elements whose reference is relative (no scheme, no host
 
 ## Math equation
 
-Outputs HTML processed by [MathJax](https://www.mathjax.org/).
+Outputs HTML processed by [MathJax](https://www.mathjax.org/). The next version of VFM (`packages-next/vfm`, remark 13 generation) outputs MathML. Refer to [Math renderer](#math-renderer).
 
 It is Enabled by default. To disable it, specify the following.
 
@@ -1171,6 +1171,44 @@ math {
 math[display='block'] {
 }
 ```
+
+The next version of VFM (`packages-next/vfm`, remark 13 generation) has no `mathRenderer` option. It parses math with [remark-math](https://github.com/remarkjs/remark-math) and converts it to MathML with [rehype-mathml](https://github.com/Daiji256/rehype-mathml), which uses Temml.
+
+- An inline formula is between two runs of the same number of `$` in a paragraph: `$x = y$`, `$$x = y$$`.
+- A display equation is a block, like fenced code: a line of `$$`, the lines of the formula, and a line of `$$`. It ends the paragraph before it and may contain blank lines. Without the closing line it runs to the end of the block that contains it.
+- Fenced code of the language `math` is a display equation as well. With a title it is a `<figure>` with the title in `<figcaption>`.
+- An element of raw HTML with the class `language-math`, `math-inline` or `math-display` is converted to MathML.
+- No `<script>` of MathJax is output, for the math syntax and for a `<math>` of raw HTML alike.
+- CSS written for `.math.inline` and `.math.display` no longer applies, and CSS written for `math` and `math[display='block']` does.
+- `alt` of an image takes the LaTeX source of a formula in its caption.
+
+The table compares the default output of the current version with the next version. `⏎` is a line break. The MathML of `x = y` is `<math><mrow><mi>x</mi><mo>=</mo><mi>y</mi></mrow></math>`, and a display equation is `<math display="block" class="tml-display" style="display:block math;">`.
+
+| VFM | Current (default) | Next |
+| --- | --- | --- |
+| `$x = y$` | `<span class="math inline" data-math-typeset="true">\(x = y\)</span>` | Inline MathML of `x = y` |
+| `$$x = y$$` | `<span class="math display" data-math-typeset="true">$$x = y$$</span>` | Inline MathML of `x = y` |
+| `$$⏎x = y⏎$$` | `<p><span class="math display" data-math-typeset="true">$$⏎x = y⏎$$</span></p>` | Display equation of `x = y` |
+| `text⏎$$⏎x = y⏎$$` | One `<p>` with `text` and the `<span class="math display">` | `<p>text</p>` and the display equation of `x = y` |
+| `$$⏎x⏎⏎y⏎$$` | Two `<p>`, `$$⏎x` and `y⏎$$`, as written | Display equation of `x⏎⏎y` |
+| `$$x⏎y$$` | `<span class="math display" data-math-typeset="true">$$x⏎y$$</span>` | Display equation of `y$$`, which is an error of LaTeX. `x` is dropped. |
+| `$ x = y$`, `$x = y $` | As written | Inline MathML of `x = y` |
+| `$x = y$7` | As written | Inline MathML of `x = y` and `7` |
+| `There are $3 and $4 bread.` | As written | `There are`, the inline MathML of `3 and` and `4 bread.` Write `\$3 and \$4`. |
+| `$x = 5\$ + 4$` | `<span class="math inline" data-math-typeset="true">\(x = 5\$ + 4\)</span>` | The formula ends at the first `$` and is `x = 5\`, an error of LaTeX. Write `$$x = 5\$ + 4$$`. |
+| `$$$x = y$$$` | As written | Inline MathML of `x = y` |
+| ```` ```math⏎x = y⏎``` ```` | `<pre class="language-math"><code class="language-math">x = y</code></pre>` | Display equation of `x = y` |
+| `<math><mi>x</mi></math>` | As written, with the `<script>` of MathJax in `<head>` | As written, without a `<script>` |
+| `![$x = y$](i.png)` (`parseFigcaptionAsInline: true`) | `alt="\(x = y\)"` | `alt="x = y"` |
+
+The table lists what the next version removes.
+
+| Removed | Kind | In the next version |
+| --- | --- | --- |
+| `mathRenderer` | Option of `stringify` / `VFM` | Ignored, and `'mathjax'` gives MathML as well. It is not in the `StringifyMarkdownOptions` type, so TypeScript reports it. |
+| `vfm.mathRenderer` | Frontmatter | Ignored. `readMetadata` does not return it. |
+| `--math-renderer` | CLI | Not in the help. The flag and its value are ignored. |
+| `MathRendererSchema` / `MathRenderer` | Export | Removed. |
 
 ## Raw HTML
 

@@ -12,8 +12,9 @@ import { stringify as stringifyNext } from '@vivliostyle/vfm-next';
 /**
  * @typedef {object} Result
  * @property {string} id - Entry id.
- * @property {Options} options - Options of `packages/vfm`. `packages-next/vfm`
- *   takes them as `nextOptionsOf` gives.
+ * @property {Options} options - Options of `packages/vfm`. `packages/vfm`
+ *   takes them as `currentOptionsOf` gives and `packages-next/vfm` as
+ *   `nextOptionsOf` gives.
  * @property {Status} status - `same`: identical after whitespace
  *   normalization; `whitespace`: differs only in whitespace; `diff`: differs;
  *   `error`: one side threw (both throwing counts as `same`).
@@ -113,6 +114,17 @@ const attempt = (convert, markdown, options) => {
 };
 
 /**
+ * Options of `packages/vfm` for the comparison: math is rendered as MathML,
+ * as `packages-next/vfm` renders it, unless `options` names a renderer.
+ * @param {Options} options - Options of `packages/vfm`.
+ * @returns {Options} Options of `packages/vfm`.
+ */
+export const currentOptionsOf = (options) => ({
+  mathRenderer: 'mathml',
+  ...options,
+});
+
+/**
  * Options of `packages-next/vfm` that ask for what `options` asks of
  * `packages/vfm`: `hardLineBreaks` is `lineBreaks` there.
  * @param {Options} options - Options of `packages/vfm`.
@@ -130,7 +142,11 @@ export const nextOptionsOf = ({ hardLineBreaks, ...rest }) =>
  * @returns {Result} Result.
  */
 export const compare = (entry, options) => {
-  const current = attempt(stringifyCurrent, entry.markdown, options);
+  const current = attempt(
+    stringifyCurrent,
+    entry.markdown,
+    currentOptionsOf(options),
+  );
   const next = attempt(stringifyNext, entry.markdown, nextOptionsOf(options));
   /** @type {Status} */
   let status;

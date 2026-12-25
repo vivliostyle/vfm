@@ -24,12 +24,7 @@ export {
   type LineBreaksMode,
   type LineBreaksOptions,
 } from './plugins/line-breaks.js';
-export {
-  MathRendererSchema,
-  MathOptionsSchema,
-  type MathRenderer,
-  type MathOptions,
-} from './plugins/math.js';
+export { MathOptionsSchema, type MathOptions } from './plugins/math.js';
 export { CodeOptionsSchema, type CodeOptions } from './plugins/code.js';
 export {
   ImgFigcaptionOrderSchema,
@@ -201,7 +196,6 @@ export function VFM(
     replace,
     lineBreaks,
     math,
-    mathRenderer,
     imgFigcaptionOrder,
     assignIdToFigcaption,
     parseFigcaptionAsInline,
@@ -218,9 +212,6 @@ export function VFM(
   if (metadata.vfm) {
     if (metadata.vfm.math !== undefined) {
       math = metadata.vfm.math;
-    }
-    if (metadata.vfm.mathRenderer !== undefined) {
-      mathRenderer = metadata.vfm.mathRenderer;
     }
     if (metadata.vfm.partial !== undefined) {
       partial = metadata.vfm.partial;
@@ -252,7 +243,6 @@ export function VFM(
   const mdastPlugins = markdown({
     lineBreaks,
     math,
-    mathRenderer,
     parseFigcaptionAsInline,
     plugins,
   });
@@ -266,7 +256,6 @@ export function VFM(
     partial,
     metadata,
     math,
-    mathRenderer,
     rewriteRelativeHrefExtensions,
     table,
     plugins,

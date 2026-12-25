@@ -159,11 +159,11 @@ VFM の現行バージョン (`packages/vfm`、remark-parse 8) は、コマン�
 | キャメルケースのオプション名 : `vfm --hardLineBreaks input.md` | `--hard-line-breaks` と同じです。 | 未知のオプションとしてエラーになります。 |
 | 値を取らないオプションへの値 : `vfm --partial=false input.md` | `--partial` を指定しないときと同じです。 | エラー : `Option '-p, --partial' does not take an argument` |
 | 値のないオプション : `vfm input.md --title` | オプションは無視されます。 | エラー : `Option '--title <value>' argument missing` |
-| 選択肢にない値 : `vfm --math-renderer foo input.md` | スタック トレースを表示します。 | エラー : `Invalid type: Expected ("mathjax" \| "mathml") but received "foo"` |
+| 選択肢にない値 : `vfm --img-figcaption-order foo input.md` | スタック トレースを表示します。 | エラー : `Invalid type: Expected ("img-figcaption" \| "figcaption-img") but received "foo"` |
 | 複数のファイル名 : `vfm a.md b.md` | 2 つ目以降のファイル名は無視されます。 | エラー : `Too many arguments. Expected 1 file name but got 2.` |
 | 読めないファイル : `vfm none.md` | スタック トレースを標準出力へ表示します。終了コードは `0` です。 | エラー : `ENOENT: no such file or directory, open 'none.md'` |
 | 変換中のエラー (`input.md` の YAML フロントマターが不正など) : `vfm input.md` | スタック トレースを標準出力へ表示します。終了コードは `0` です。 | `unexpected end of the stream within a flow collection (2:1)` で始まるエラーになります。 |
-| 廃止したオプション : `--disable-format-html`、`--captionless-image-policy <value>`、`--hard-line-breaks` | 機能します。 | ヘルプに表示されません。指定しても無視され、ファイル名は失われません。 |
+| 廃止したオプション : `--disable-format-html`、`--captionless-image-policy <value>`、`--hard-line-breaks`、`--math-renderer <value>` | 機能します。 | ヘルプに表示されません。指定しても無視され、ファイル名は失われません。 |
 
 次期バージョンのヘルプは、これまでと同じオプションに加えて `--help` と `--version` を表示します。
 
@@ -409,7 +409,7 @@ author: 'Author'
 | プロパティ| データ型| 初期値 | 説明 |
 | ------------------: | :-------: | :-----: | --- |
 | `math`              | `Boolean` | `true`  | 数式を有効にする。 |
-| `mathRenderer`      | `String`  | `'mathjax'` | 数式レンダラー。指定可能な値は `'mathjax'` または `'mathml'`。[数式レンダラー (Math renderer)](#%E6%95%B0%E5%BC%8F%E3%83%AC%E3%83%B3%E3%83%80%E3%83%A9%E3%83%BC-math-renderer) を参照。 |
+| `mathRenderer`      | `String`  | `'mathjax'` | 数式レンダラー。指定可能な値は `'mathjax'` または `'mathml'`。次期バージョンでは廃止。[数式レンダラー (Math renderer)](#%E6%95%B0%E5%BC%8F%E3%83%AC%E3%83%B3%E3%83%80%E3%83%A9%E3%83%BC-math-renderer) を参照。 |
 | `partial`           | `Boolean` | `false` | Markdown 部分だけを HTML 化する。`<body>` 以上は出力されない。 |
 | `hardLineBreaks`    | `Boolean` | `false` | 空白を必要とせず強制改行の位置へ `<br>` を追加。次期バージョンでは `lineBreaks` に置き換え。[改行 (Line breaks)](#%E6%94%B9%E8%A1%8C-line-breaks) を参照。 |
 | `disableFormatHtml` | `Boolean` | `false` | HTML の自動整形を無効にする。次期バージョンでは廃止。[HTML の整形 (HTML format)](#html-%E3%81%AE%E6%95%B4%E5%BD%A2-html-format) を参照。 |
@@ -584,7 +584,7 @@ Text *em*
 | `FormatOptionsSchema` / `FormatOptions` | エクスポート | 削除しました。 |
 | `RehypeFormatPlugin` | `editPlugins` のスロット型 | `hastPlugins` 末尾のスロットとともに削除しました。 |
 
-次期バージョンでプロセッサーの中で HTML を整形するには、[rehype-format](https://github.com/rehypejs/rehype-format) などの整形プラグインをプロセッサーに連結します。`plugins.postHast` ([Plugins](./hooks.md#plugins) を参照) は VFM が文書を仕上げる前に実行されます。MathJax のスクリプトと `<body>` の本文の前後の改行はその後に追加されるので、整形されません。
+次期バージョンでプロセッサーの中で HTML を整形するには、[rehype-format](https://github.com/rehypejs/rehype-format) などの整形プラグインをプロセッサーに連結します。`plugins.postHast` ([Plugins](./hooks.md#plugins) を参照) は VFM が文書を仕上げる前に実行されます。`<body>` の本文の前後の改行はその後に追加されるので、整形されません。
 
 ```js
 import rehypeFormat from 'rehype-format';
@@ -817,7 +817,7 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `capti
 </figure>
 ```
 
-次期バージョンではルビに [`<rp>`](#%E3%83%AB%E3%83%93%E3%81%AE%E6%8B%AC%E5%BC%A7-ruby-parentheses) が付くため、`alt` の読みは括弧付きになります (`alt="Figure V (ビ) \(x\)"`)。
+次期バージョンではルビに [`<rp>`](#%E3%83%AB%E3%83%93%E3%81%AE%E6%8B%AC%E5%BC%A7-ruby-parentheses) が付くため、`alt` の読みは括弧付きになります。数式は [MathML](#%E6%95%B0%E5%BC%8F%E3%83%AC%E3%83%B3%E3%83%80%E3%83%A9%E3%83%BC-math-renderer) になり、その LaTeX ソースが `alt` に入ります (`alt="Figure V (ビ) x"`)。
 
 **HTML** (`parseFigcaptionAsInline: false`、既定、現行バージョン)
 
@@ -863,7 +863,7 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `capti
 - 次期バージョン
   - キャプションのプレーン テキストを出力します。`alt` に対する [CommonMark の推奨](https://spec.commonmark.org/0.31.2/#images)どおりです。強調、リンク、コードは文字列だけが残り、脚注 (`[^1]` と `^[...]`) は取り除かれます。
   - ルビは親文字の後ろに括弧付きのルビ文字が残ります。[`<rp>`](#%E3%83%AB%E3%83%93%E3%81%AE%E6%8B%AC%E5%BC%A7-ruby-parentheses) を含む `<ruby>` 要素の文字列と同じです。[モノルビ](#%E3%83%A2%E3%83%8E%E3%83%AB%E3%83%93-mono-ruby)のルビ文字は連結されます。`![{漢字|かん|じ}](i.png)` は `漢字 (かんじ)` になります。
-  - 数式 (`math: true`) は例外で、`$...$` を含め書いたとおりに残ります。
+  - 数式 (`math: true`) は、`$` を除いた LaTeX ソースが残ります。
 
 現行バージョンと次期バージョンの比較を表に示します。`alt` と `<figcaption>` は常に同じ文字列になります。
 
@@ -875,9 +875,9 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `capti
 | `![graph[^1]](i.png)` | `graph[^1]` | `graph` |
 | `![graph^[note]](i.png)` | `graph^[note]` | `graph` |
 | `![Fig: [text](url)](i.png)` | `Fig: [text](url)` | `Fig: text` |
-| `![$x$ text](i.png)` (`math: true`) | `$x$ text` | 同じ |
+| `![$x$ text](i.png)` (`math: true`) | `$x$ text` | `x text` |
 
-`parseFigcaptionAsInline: true` を指定すると、どちらのバージョンでも `<figcaption>` はインライン Markdown として描画され、`alt` はそこから導出されます。キャプションにルビの描画、脚注、リンクが必要な場合は指定してください。両バージョンの出力は、[明示した `alt`](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AE%E3%82%A4%E3%83%B3%E3%83%A9%E3%82%A4%E3%83%B3-markdown-%E8%A7%A3%E6%9E%90-parse-figcaption-as-inline-markdown) の扱いとルビの `<rp>` が異なります。ルビの `alt` は次期バージョンで `Ruby (るび)`、現行バージョンで `Rubyるび` になります。このときモノルビは 1 文字ごとに読みが続き、`漢 (かん)字 (じ)` になります。
+`parseFigcaptionAsInline: true` を指定すると、どちらのバージョンでも `<figcaption>` はインライン Markdown として描画され、`alt` はそこから導出されます。キャプションにルビの描画、脚注、リンクが必要な場合は指定してください。両バージョンの出力は、[明示した `alt`](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AE%E3%82%A4%E3%83%B3%E3%83%A9%E3%82%A4%E3%83%B3-markdown-%E8%A7%A3%E6%9E%90-parse-figcaption-as-inline-markdown) の扱い、ルビの `<rp>`、数式が異なります。ルビの `alt` は次期バージョンで `Ruby (るび)`、現行バージョンで `Rubyるび` になります。このときモノルビは 1 文字ごとに読みが続き、`漢 (かん)字 (じ)` になります。数式の `alt` は、次期バージョンでは LaTeX ソースになり、`![$x = y$](i.png)` は `x = y` です。現行バージョンでは `\(x = y\)` になります。
 
 ## 改行 (Line breaks)
 
@@ -954,7 +954,7 @@ VFM の現行バージョン (`packages/vfm`、remark-parse 8) では、この�
 この規則は、Markdown の改行と raw HTML の改行に同じように適用されます。
 
 - 前後の文字は、インライン要素の中まで含めて特定します。`**強調**⏎続き` は `<strong>強調</strong>続き` になります。
-- ブロックレベルの要素、`<br>`、画像、`mathRenderer: 'mathml'` の数式は文字として扱わず、これらに隣接する改行は出力します。
+- ブロックレベルの要素、`<br>`、画像、数式は文字として扱わず、これらに隣接する改行は出力します。
 - 脚注の呼び出しとルビのルビ文字は、前後の文字の特定では存在しないものとして扱います。`本文^[脚注]⏎続き` では `本文` と `続き` がつながります。
 - コードスパンの改行は、`lineBreaks` のほかの値ではスペースとして出力しますが、この値では改行のまま出力し、同じ規則を適用します。`` `コード⏎スパン` `` は `<code>コードスパン</code>` になります。
 - `<title>` の文字列にも、文書の言語でこの規則を適用します。
@@ -1013,7 +1013,7 @@ vfm:
 <p>本文続き</p>
 ```
 
-セレクターは文書全体と照合します。`partial` では本文と照合します。VFM が付けるクラスにも一致します。`span.math` を指定すると、`mathRenderer: 'mathjax'` の LaTeX ソースをそのまま出力します。
+セレクターは文書全体と照合します。`partial` では本文と照合します。
 
 ## リンク (Link)
 
@@ -1046,7 +1046,7 @@ vfm:
 
 ## 数式 (Math equation)
 
-[MathJax](https://www.mathjax.org/) により処理したHTMLを出力します。
+[MathJax](https://www.mathjax.org/) により処理したHTMLを出力します。VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) は MathML を出力します。[数式レンダラー (Math renderer)](#%E6%95%B0%E5%BC%8F%E3%83%AC%E3%83%B3%E3%83%80%E3%83%A9%E3%83%BC-math-renderer) を参照してください。
 
 数式は標準で有効化されています。無効にする場合は以下を指定してください。
 
@@ -1165,6 +1165,44 @@ math {
 math[display='block'] {
 }
 ```
+
+VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `mathRenderer` オプションはありません。数式は [remark-math](https://github.com/remarkjs/remark-math) で解析し、Temml を使う [rehype-mathml](https://github.com/Daiji256/rehype-mathml) で MathML へ変換します。
+
+- インライン数式は、段落の中で同じ個数の `$` に挟んで書きます。`$x = y$` と `$$x = y$$` はどちらもインライン数式です。
+- ディスプレイ数式は、フェンス コード ブロックと同じ形のブロックです。`$$` だけの行、数式の行、`$$` だけの行の順に書きます。直前の段落はそこで終わります。数式の中に空行を書けます。終了の `$$` の行がない場合は、その数式を含むブロックの終わりまでが数式になります。
+- 言語が `math` のフェンス コード ブロックもディスプレイ数式になります。タイトルがある場合は、タイトルを `<figcaption>` に持つ `<figure>` になります。
+- raw HTML の要素にクラス `language-math`、`math-inline`、`math-display` のいずれかがあると、その要素を MathML へ変換します。
+- MathJax の `<script>` は出力しません。数式記法でも、raw HTML の `<math>` でも同じです。
+- `.math.inline` と `.math.display` を前提にした CSS は適用されなくなり、`math` と `math[display='block']` 向けの CSS が適用されます。
+- 画像の `alt` には、キャプションにある数式の LaTeX ソースが入ります。
+
+現行バージョンの既定の出力と次期バージョンの比較を表に示します。`⏎` は改行です。`x = y` の MathML は `<math><mrow><mi>x</mi><mo>=</mo><mi>y</mi></mrow></math>`、ディスプレイ数式は `<math display="block" class="tml-display" style="display:block math;">` です。
+
+| VFM | 現行 (既定) | 次期 |
+| --- | --- | --- |
+| `$x = y$` | `<span class="math inline" data-math-typeset="true">\(x = y\)</span>` | `x = y` のインライン MathML |
+| `$$x = y$$` | `<span class="math display" data-math-typeset="true">$$x = y$$</span>` | `x = y` のインライン MathML |
+| `$$⏎x = y⏎$$` | `<p><span class="math display" data-math-typeset="true">$$⏎x = y⏎$$</span></p>` | `x = y` のディスプレイ数式 |
+| `text⏎$$⏎x = y⏎$$` | `text` と `<span class="math display">` を持つ 1 つの `<p>` | `<p>text</p>` と `x = y` のディスプレイ数式 |
+| `$$⏎x⏎⏎y⏎$$` | `$$⏎x` と `y⏎$$` をそのまま出力した 2 つの `<p>` | `x⏎⏎y` のディスプレイ数式 |
+| `$$x⏎y$$` | `<span class="math display" data-math-typeset="true">$$x⏎y$$</span>` | `y$$` のディスプレイ数式になり、LaTeX のエラーになります。`x` は出力されません。 |
+| `$ x = y$`、`$x = y $` | そのまま出力します。 | `x = y` のインライン MathML |
+| `$x = y$7` | そのまま出力します。 | `x = y` のインライン MathML と `7` |
+| `There are $3 and $4 bread.` | そのまま出力します。 | `There are`、`3 and` のインライン MathML、`4 bread.` になります。`\$3 and \$4` と書きます。 |
+| `$x = 5\$ + 4$` | `<span class="math inline" data-math-typeset="true">\(x = 5\$ + 4\)</span>` | 数式は最初の `$` で終わって `x = 5\` になり、LaTeX のエラーになります。`$$x = 5\$ + 4$$` と書きます。 |
+| `$$$x = y$$$` | そのまま出力します。 | `x = y` のインライン MathML |
+| ```` ```math⏎x = y⏎``` ```` | `<pre class="language-math"><code class="language-math">x = y</code></pre>` | `x = y` のディスプレイ数式 |
+| `<math><mi>x</mi></math>` | そのまま出力し、`<head>` に MathJax の `<script>` を追加します。 | そのまま出力します。`<script>` は追加しません。 |
+| `![$x = y$](i.png)` (`parseFigcaptionAsInline: true`) | `alt="\(x = y\)"` | `alt="x = y"` |
+
+次期バージョンで廃止するものを表に示します。
+
+| 廃止するもの | 種別 | 次期バージョンでの扱い |
+| --- | --- | --- |
+| `mathRenderer` | `stringify` / `VFM` のオプション | 無視されます。`'mathjax'` を指定しても MathML を出力します。`StringifyMarkdownOptions` 型に含まれないので、TypeScript ではエラーになります。 |
+| `vfm.mathRenderer` | フロントマター | 無視されます。`readMetadata` の結果にも含まれません。 |
+| `--math-renderer` | CLI | ヘルプに表示されません。フラグとその値は無視されます。 |
+| `MathRendererSchema` / `MathRenderer` | エクスポート | 削除しました。 |
 
 ## そのままのHTML (Raw HTML)
 

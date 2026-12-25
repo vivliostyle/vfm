@@ -118,8 +118,6 @@ test('every option', () => {
     '--line-breaks',
     'east-asian',
     '--disable-math',
-    '--math-renderer',
-    'mathml',
     '--img-figcaption-order',
     'figcaption-img',
     '--assign-id-to-figcaption',
@@ -137,7 +135,6 @@ test('every option', () => {
     language: 'ja',
     lineBreaks: 'east-asian',
     math: false,
-    mathRenderer: 'mathml',
     imgFigcaptionOrder: 'figcaption-img',
     assignIdToFigcaption: true,
     parseFigcaptionAsInline: false,
@@ -202,6 +199,8 @@ test('removed options are ignored and keep the file name', () => {
     '--captionless-image-policy',
     'figure',
     '--hard-line-breaks',
+    '--math-renderer',
+    'mathjax',
     'input.md',
   ]);
   expect(command).toEqual(parseConvert(['input.md']));
@@ -227,7 +226,6 @@ test('option without its value', () => {
 test('value that is not one of the choices', async () => {
   for (const name of [
     '--line-breaks',
-    '--math-renderer',
     '--img-figcaption-order',
     '--footnote',
     '--table-cell',
@@ -239,9 +237,12 @@ test('value that is not one of the choices', async () => {
     }
   }
 
-  await expect(runCli(['--math-renderer', 'foo', file])).rejects.toMatchObject({
+  await expect(
+    runCli(['--img-figcaption-order', 'foo', file]),
+  ).rejects.toMatchObject({
     name: 'ValiError',
-    message: 'Invalid type: Expected ("mathjax" | "mathml") but received "foo"',
+    message:
+      'Invalid type: Expected ("img-figcaption" | "figcaption-img") but received "foo"',
   });
 });
 
@@ -257,6 +258,7 @@ test('--help', async () => {
   expect(stdout).not.toContain('--disable-format-html');
   expect(stdout).not.toContain('--captionless-image-policy');
   expect(stdout).not.toContain('--hard-line-breaks');
+  expect(stdout).not.toContain('--math-renderer');
 });
 
 test('--version', async () => {

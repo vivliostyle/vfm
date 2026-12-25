@@ -26,13 +26,7 @@ import {
   hast as lineBreaks,
   type LineBreaksOptions,
 } from './plugins/line-breaks.js';
-import {
-  hast as math,
-  buildDisplayMath,
-  handlerDisplayMath as displayMath,
-  handlerInlineMath as inlineMath,
-  type MathOptions,
-} from './plugins/math.js';
+import { hast as mathml, type MathOptions } from './plugins/math.js';
 import {
   isolatePlugins,
   resolveHandlers,
@@ -96,7 +90,8 @@ const relativeHrefRules = (
  * - Both: the tree has the structure of the output. It is a document with the
  *   content in `<body>` and the attributes of `<html>` and `<body>` set, or
  *   with `partial` a fragment that is the content.
- * - `preHast`: raw HTML is resolved to elements, no hast transform of VFM ran.
+ * - `preHast`: raw HTML is resolved to elements and math is MathML, no other
+ *   hast transform of VFM ran.
  * - `postHast`: every transform of the content ran.
  * @param options - Options for rehype transformers.
  * @returns Handlers and transformers.
@@ -111,13 +106,10 @@ export const reviveRehype = (
   return {
     handlers: resolveHandlers(
       {
-        displayMath: displayMath(options),
-        inlineMath: inlineMath(options),
         ruby,
         code: code(options),
         inlineCode: inlineCode(options),
         paragraph: (state, node) =>
-          buildDisplayMath(node, options) ??
           buildFigure(state, node, options) ??
           defaultHandlers.paragraph(state, node),
         table: withTableCellTransform(
@@ -130,10 +122,14 @@ export const reviveRehype = (
     hastPlugins: [
       raw,
       partial(doc, options),
+      ...mathml(options),
       ...isolatePlugins(options.plugins?.preHast),
       // Must run after `rehype-raw`: it reads the expanded figcaption.
       partial(deriveImgAltFromFigcaption, options),
       footnoteTransformer,
+      // The footnote transformer adds the bodies of the footnotes to the
+      // tree, which were out of it when the math of the tree was converted.
+      ...mathml(options),
       partial(lineBreaks, options),
       highlightCode,
       partial(replace, options),
@@ -141,8 +137,6 @@ export const reviveRehype = (
         rules: relativeHrefRules(options.rewriteRelativeHrefExtensions),
       }),
       ...isolatePlugins(options.plugins?.postHast),
-      // Must be run after `rehype-document` to write to `<head>`
-      partial(math, options),
       formatBody,
     ],
   };

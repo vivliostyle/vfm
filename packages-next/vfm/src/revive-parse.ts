@@ -56,7 +56,7 @@ export const reviveParse = (options: ReviveParseOptions): PluggableList => [
   partial(attachImageLabelContent, options),
   partial(code, options),
   lineBreaks(options),
-  partial(math, options),
+  math(options),
   ruby,
   footnote,
   attr,

@@ -602,6 +602,17 @@ Text
   expect(received).toBe(expected);
 });
 
+test.each(['mathjax', 'mathml'])(
+  'vfm.mathRenderer is removed and ignored: %s',
+  (value) => {
+    const md = `---\nvfm:\n  partial: true\n  mathRenderer: ${value}\n---\n\n$x = y$\n`;
+    expect(readMetadata(md).vfm).not.toHaveProperty('mathRenderer');
+    expect(stringify(md)).toBe(
+      '<p><math><mrow><mi>x</mi><mo>=</mo><mi>y</mi></mrow></math></p>',
+    );
+  },
+);
+
 test('Merge `class` properties', () => {
   const md = `---
 class: "root"

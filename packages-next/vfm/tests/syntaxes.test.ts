@@ -18,7 +18,11 @@ title: T
 | - | - |
 | 1 | 2 |
 
-{漢字|かんじ} $x = y$ $$a$$ note^[inline] ref[^1] ~~del~~ **b**{.x}
+{漢字|かんじ} $x = y$ note^[inline] ref[^1] ~~del~~ **b**{.x}
+
+$$
+a
+$$
 
 [^1]: definition
 `;
@@ -56,10 +60,11 @@ test('the default processor parses every VFM syntax into its node', () => {
       'footnoteReference',
       'footnoteDefinition',
       'delete',
+      // remark-math
+      'inlineMath',
+      'math',
       // VFM
       'ruby',
-      'inlineMath',
-      'displayMath',
       'footnote',
     ]),
   );
@@ -83,6 +88,6 @@ test('attributes are attached as hProperties', () => {
 test('math nodes are not produced when math is off', () => {
   const types = typesOf(parse({ math: false }));
   expect(types).not.toContain('inlineMath');
-  expect(types).not.toContain('displayMath');
+  expect(types).not.toContain('math');
   expect(types).toContain('ruby');
 });

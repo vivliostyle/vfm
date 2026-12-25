@@ -525,7 +525,7 @@ test(
 );
 
 test(
-  'parseFigcaptionAsInline renders math in figcaption and keeps its rendered text (\\(x = y\\)) in alt',
+  'parseFigcaptionAsInline renders math in figcaption and keeps its LaTeX source (x = y) in alt',
   buildProcessorTestingCode(
     `![$x = y$](./img.png)`,
     stripIndent`
@@ -534,9 +534,9 @@ test(
         └─0 image
               title: null
               url: "./img.png"
-              alt: "$x = y$"
+              alt: "x = y"
     `,
-    `<figure><img src="./img.png" alt="\\(x = y\\)"><figcaption aria-hidden="true"><span class="math inline" data-math-typeset="true">\\(x = y\\)</span></figcaption></figure>`,
+    `<figure><img src="./img.png" alt="x = y"><figcaption aria-hidden="true"><math><mrow><mi>x</mi><mo>=</mo><mi>y</mi></mrow></math></figcaption></figure>`,
     { parseFigcaptionAsInline: true, math: true },
   ),
 );
@@ -573,9 +573,6 @@ test(
   ),
 );
 
-// TODO: the current math implementation has no hast-level rendering; it
-// defers to MathJax at typesetting time. This alt is not ideal, but it is a
-// reasonable representation derived from the structure.
 test(
   'parseFigcaptionAsInline handles mixed math and text (vivliostyle/vfm#35)',
   buildProcessorTestingCode(
@@ -586,9 +583,9 @@ test(
         └─0 image
               title: null
               url: "./img.png"
-              alt: "$t-v(t)$ のグラフ"
+              alt: "t-v(t) のグラフ"
     `,
-    `<figure><img src="./img.png" alt="\\(t-v(t)\\) のグラフ"><figcaption aria-hidden="true"><span class="math inline" data-math-typeset="true">\\(t-v(t)\\)</span> のグラフ</figcaption></figure>`,
+    `<figure><img src="./img.png" alt="t-v(t) のグラフ"><figcaption aria-hidden="true"><math><mrow><mi>t</mi><mo>−</mo><mi>v</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>t</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> のグラフ</figcaption></figure>`,
     { parseFigcaptionAsInline: true, math: true },
   ),
 );
@@ -639,13 +636,13 @@ test(
   'parseFigcaptionAsInline is enabled by default',
   buildHtmlTestingCode(
     '![**Figure** {V|ビ} $x$](./fig1.png)',
-    `<figure><img src="./fig1.png" alt="Figure V (ビ) \\(x\\)"><figcaption aria-hidden="true"><strong>Figure</strong> <ruby>V<rp> (</rp><rt>ビ</rt><rp>)</rp></ruby> <span class="math inline" data-math-typeset="true">\\(x\\)</span></figcaption></figure>`,
+    `<figure><img src="./fig1.png" alt="Figure V (ビ) x"><figcaption aria-hidden="true"><strong>Figure</strong> <ruby>V<rp> (</rp><rt>ビ</rt><rp>)</rp></ruby> <math><mi>x</mi></math></figcaption></figure>`,
     { math: true },
   ),
 );
 
 test(
-  'parseFigcaptionAsInline disabled keeps math as literal text',
+  'parseFigcaptionAsInline disabled reduces math to its LaTeX source',
   buildProcessorTestingCode(
     `![$x = y$](./img.png)`,
     stripIndent`
@@ -654,16 +651,16 @@ test(
         └─0 image
               title: null
               url: "./img.png"
-              alt: "$x = y$"
+              alt: "x = y"
     `,
-    `<figure><img src="./img.png" alt="$x = y$"><figcaption aria-hidden="true">$x = y$</figcaption></figure>`,
+    `<figure><img src="./img.png" alt="x = y"><figcaption aria-hidden="true">x = y</figcaption></figure>`,
     { parseFigcaptionAsInline: false, math: true },
   ),
 );
 
 // With `parseFigcaptionAsInline` off, `alt` and the figcaption are the plain
 // text of the label (CommonMark), not its Markdown source as in remark-parse 8.
-// Decided in #319. Math above is the one exception.
+// Decided in #319.
 test(
   'parseFigcaptionAsInline disabled reduces emphasis in the label to its plain text',
   buildProcessorTestingCode(
@@ -735,10 +732,10 @@ test(
 );
 
 test(
-  'parseFigcaptionAsInline disabled mixes plain text of the syntaxes with literal math',
+  'parseFigcaptionAsInline disabled mixes plain text of the syntaxes with the LaTeX source of math',
   buildHtmlTestingCode(
     '![**Figure** {V|ビ} $x$](./fig1.png)',
-    `<figure><img src="./fig1.png" alt="Figure V (ビ) $x$"><figcaption aria-hidden="true">Figure V (ビ) $x$</figcaption></figure>`,
+    `<figure><img src="./fig1.png" alt="Figure V (ビ) x"><figcaption aria-hidden="true">Figure V (ビ) x</figcaption></figure>`,
     { parseFigcaptionAsInline: false, math: true },
   ),
 );
@@ -1117,7 +1114,7 @@ test(
   buildHtmlTestingCode(
     '> ![a\n> {Ruby|るび} $x$ **b**{#y}[^1]](i.png)\n\n[^1]: a note\n',
     [
-      `<blockquote>\n<figure><img src="i.png" alt="a\nRuby (るび) \\(x\\) b1"><figcaption aria-hidden="true">a\n<ruby>Ruby<rp> (</rp><rt>るび</rt><rp>)</rp></ruby> <span class="math inline" data-math-typeset="true">\\(x\\)</span> <strong id="y">b</strong><a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n</blockquote>`,
+      `<blockquote>\n<figure><img src="i.png" alt="a\nRuby (るび) x b1"><figcaption aria-hidden="true">a\n<ruby>Ruby<rp> (</rp><rt>るび</rt><rp>)</rp></ruby> <math><mi>x</mi></math> <strong id="y">b</strong><a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n</blockquote>`,
       `<section class="footnotes" role="doc-endnotes"><hr><ol><li id="fn1" role="doc-endnote">a note<a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></li></ol></section>`,
     ].join(''),
     { parseFigcaptionAsInline: true, math: true },
@@ -1128,7 +1125,7 @@ test(
   'parseFigcaptionAsInline ends the caption where the image label ends, past a bracket in math',
   buildHtmlTestingCode(
     '![$a]b$ *c*](i.png)',
-    `<figure><img src="i.png" alt="\\(a]b\\) c"><figcaption aria-hidden="true"><span class="math inline" data-math-typeset="true">\\(a]b\\)</span> <em>c</em></figcaption></figure>`,
+    `<figure><img src="i.png" alt="a]b c"><figcaption aria-hidden="true"><math><mrow><mi>a</mi><mo form="postfix" stretchy="false">]</mo><mi>b</mi></mrow></math> <em>c</em></figcaption></figure>`,
     { parseFigcaptionAsInline: true, math: true },
   ),
 );
@@ -1178,7 +1175,7 @@ test(
   'parseFigcaptionAsInline keeps the plain-text alt of an image inside a paragraph',
   buildHtmlTestingCode(
     'text ![{Ruby|るび} $x$^[note]](i.png) text',
-    `<p>text <img src="i.png" alt="Ruby (るび) $x$"> text</p>`,
+    `<p>text <img src="i.png" alt="Ruby (るび) x"> text</p>`,
     { parseFigcaptionAsInline: true, math: true },
   ),
 );

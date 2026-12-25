@@ -22,7 +22,7 @@ pnpm --filter ./tools/vfm-compare compare -- --md ../some-book --options '{"part
 | `--docs` | The fenced `md` / `markdown` blocks of `docs/vfm.md` and `docs/ja/vfm.md`. |
 | `--md <path>` | Whole `.md` files under a path (repeatable). The corpus is not part of the repository; clone a VFM book next to the checkout. |
 | `--matrix` | The 24 option sets of the migration issue. Default: `{ partial: true }`. |
-| `--options <json>` | One explicit option set (`StringifyMarkdownOptions` of `packages/vfm`). `packages-next/vfm` takes `hardLineBreaks` as `lineBreaks: 'hard'` or `'soft'`. |
+| `--options <json>` | One explicit option set (`StringifyMarkdownOptions` of `packages/vfm`). `packages-next/vfm` takes `hardLineBreaks` as `lineBreaks: 'hard'` or `'soft'`. `packages/vfm` takes `mathRenderer: 'mathml'` with every option set that does not name a renderer, which is the output of math in `packages-next/vfm`. |
 | `--out <file>` | Write the Markdown report to a file instead of stdout. |
 | `--json <file>` | Also write the inputs and every result as JSON. |
 
