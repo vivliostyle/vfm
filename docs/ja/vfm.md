@@ -118,6 +118,30 @@ figure[class^='language-'] pre code {
 }
 ```
 
+VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) では、コードブロックの `<figure>` にクラスがありません。言語はコードの性質なので、どちらのバージョンでも `<pre>` と `<code>` がそのクラスを持ちます。
+
+| VFM | 現行 | 次期 |
+| --- | --- | --- |
+| ```` ```js:app.js ```` | `<figure class="language-js"><figcaption>app.js</figcaption><pre class="language-js"><code class="language-js">...</code></pre></figure>` | `<figure><figcaption>app.js</figcaption><pre class="language-js"><code class="language-js">...</code></pre></figure>` |
+
+`<figure>` のクラスを前提にした CSS は適用されなくなります。`<figure>` は、言語のクラスを持つ中の `<pre>` で選択します。
+
+| 選択する `<figure>` | 現行 | 次期 |
+| --- | --- | --- |
+| すべてのコードブロック | `figure[class^='language-']` | `figure:has(> pre)` |
+| 特定の言語のコードブロック | `figure.language-javascript` | `figure:has(> pre.language-javascript)` |
+
+```css
+figure:has(> pre) {
+}
+figure:has(> pre) figcaption {
+}
+figure:has(> pre.language-javascript) {
+}
+figure:has(> pre.language-javascript) figcaption {
+}
+```
+
 ## コマンドライン (Command line)
 
 `vfm` コマンドは、引数に指定したファイルを変換します。ファイルを指定しなければ、標準入力のテキストを変換します。

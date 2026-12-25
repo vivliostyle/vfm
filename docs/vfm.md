@@ -124,6 +124,30 @@ figure[class^='language-'] pre code {
 }
 ```
 
+In the next version of VFM (`packages-next/vfm`, remark 13 generation), the `<figure>` of a code block has no class. The language is that of the code, and `<pre>` and `<code>` have its class in both versions.
+
+| VFM | Current | Next |
+| --- | --- | --- |
+| ```` ```js:app.js ```` | `<figure class="language-js"><figcaption>app.js</figcaption><pre class="language-js"><code class="language-js">...</code></pre></figure>` | `<figure><figcaption>app.js</figcaption><pre class="language-js"><code class="language-js">...</code></pre></figure>` |
+
+CSS written for the class of the `<figure>` no longer applies. Select the figure by the `<pre>` in it, which has the class of the language.
+
+| Figures to select | Current | Next |
+| --- | --- | --- |
+| Of every code block | `figure[class^='language-']` | `figure:has(> pre)` |
+| Of the code blocks of one language | `figure.language-javascript` | `figure:has(> pre.language-javascript)` |
+
+```css
+figure:has(> pre) {
+}
+figure:has(> pre) figcaption {
+}
+figure:has(> pre.language-javascript) {
+}
+figure:has(> pre.language-javascript) figcaption {
+}
+```
+
 ## Command line
 
 The `vfm` command converts the file given as the argument, or the text from the standard input when no file is given.
