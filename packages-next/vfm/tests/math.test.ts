@@ -1,5 +1,5 @@
 import { test, expect } from 'vitest';
-import { stringify } from '../src/index.js';
+import { stringify, type StringifyMarkdownOptions } from '../src/index.js';
 
 const options = {
   partial: true,
@@ -170,7 +170,7 @@ test('footnote: gcpm', () => {
 });
 
 test('document', () => {
-  const received = stringify('$x=y$', { math: true });
+  const received = stringify('$x=y$');
   const expected = `<!doctype html>
 <html>
 <head>
@@ -204,44 +204,12 @@ test('<math> of raw HTML is output as it is', () => {
   expect(received).toBe(expected);
 });
 
-test('disable with options', () => {
-  const md = '$x = y$';
-  const received = stringify(md, {
-    math: false,
-    partial: true,
-  });
-  const expected = '<p>$x = y$</p>';
-  expect(received).toBe(expected);
-});
-
-test('disable with options: fenced code of the language `math`', () => {
-  const received = stringify('```math\nx = y\n```', {
-    math: false,
-    partial: true,
-  });
-  const expected =
-    '<pre class="language-math"><code class="language-math">x = y</code></pre>';
-  expect(received).toBe(expected);
-});
-
-test('disable with frontmatter, override options', () => {
-  const markdown = `---
-vfm:
-  math: false
----
-$x=y$
-`;
-  const received = stringify(markdown, { math: true });
-  const expected = `<!doctype html>
-<html>
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-</head>
-<body>
-<p>$x=y$</p>
-</body>
-</html>
-`;
-  expect(received).toBe(expected);
-});
+test.each([true, false])(
+  'the removed `math` option is ignored: %s',
+  (value) => {
+    const removed: Record<string, unknown> = { partial: true, math: value };
+    expect(stringify('$x = y$', removed as StringifyMarkdownOptions)).toBe(
+      `<p>${xEqualsY}</p>`,
+    );
+  },
+);

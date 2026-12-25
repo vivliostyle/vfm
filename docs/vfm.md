@@ -169,7 +169,7 @@ The current version of VFM (`packages/vfm`, remark-parse 8) parses the command l
 | More than one file name: `vfm a.md b.md` | The second and later file names are ignored. | Error: `Too many arguments. Expected 1 file name but got 2.` |
 | File that cannot be read: `vfm none.md` | A stack trace on the standard output. The exit code is `0`. | Error: `ENOENT: no such file or directory, open 'none.md'` |
 | Error in the conversion, such as a malformed YAML frontmatter in `input.md`: `vfm input.md` | A stack trace on the standard output. The exit code is `0`. | Error that starts with `unexpected end of the stream within a flow collection (2:1)` |
-| Removed options: `--disable-format-html`, `--captionless-image-policy <value>`, `--hard-line-breaks`, `--math-renderer <value>` | They work. | Not in the help. They are accepted and ignored, and the file name is kept. |
+| Removed options: `--disable-format-html`, `--captionless-image-policy <value>`, `--hard-line-breaks`, `--math-renderer <value>`, `--disable-math` | They work. | Not in the help. They are accepted and ignored, and the file name is kept. |
 
 The help of the next version lists the same options as before, and adds `--help` and `--version`.
 
@@ -414,7 +414,7 @@ Text
 
 | Property            | Type      | Default | Description |
 | ------------------: | :-------: | :-----: | --- |
-| `math`              | `Boolean` | `true`  | Enable math syntax. |
+| `math`              | `Boolean` | `true`  | Enable math syntax. Removed in the next version, where math is always enabled. Refer to [Math renderer](#math-renderer). |
 | `mathRenderer`      | `String`  | `'mathjax'` | Math renderer, value is `'mathjax'` or `'mathml'`. Removed in the next version. Refer to [Math renderer](#math-renderer). |
 | `partial`           | `Boolean` | `false` | Output markdown fragments. |
 | `hardLineBreaks`    | `Boolean` | `false` | Add `<br>` at the position of hard line breaks, without needing spaces. Replaced by `lineBreaks` in the next version. Refer to [Line breaks](#line-breaks). |
@@ -870,7 +870,7 @@ When `parseFigcaptionAsInline` is not specified, the caption is not rendered as 
 - Next version
   - The plain text of the caption, as [CommonMark recommends](https://spec.commonmark.org/0.31.2/#images) for `alt`. Emphasis, links and code keep their text only, and a footnote (`[^1]` or `^[...]`) is dropped.
   - A ruby keeps its base followed by the ruby text in parentheses, which is the text of the `<ruby>` element with its [`<rp>`](#ruby-parentheses). The ruby texts of a [mono ruby](#mono-ruby) are joined: `![{漢字|かん|じ}](i.png)` is `漢字 (かんじ)`.
-  - A formula (`math: true`) keeps its LaTeX source, without the `$`.
+  - A formula keeps its LaTeX source, without the `$`.
 
 The table compares the current version with the next version. `alt` and `<figcaption>` always have the same text.
 
@@ -1053,7 +1053,7 @@ Only `<a>` and `<area>` elements whose reference is relative (no scheme, no host
 
 ## Math equation
 
-Outputs HTML processed by [MathJax](https://www.mathjax.org/). The next version of VFM (`packages-next/vfm`, remark 13 generation) outputs MathML. Refer to [Math renderer](#math-renderer).
+Outputs HTML processed by [MathJax](https://www.mathjax.org/). The next version of VFM (`packages-next/vfm`, remark 13 generation) outputs MathML, and math is always enabled there. Refer to [Math renderer](#math-renderer).
 
 It is Enabled by default. To disable it, specify the following.
 
@@ -1172,9 +1172,9 @@ math[display='block'] {
 }
 ```
 
-The next version of VFM (`packages-next/vfm`, remark 13 generation) has no `mathRenderer` option. It parses math with [remark-math](https://github.com/remarkjs/remark-math) and converts it to MathML with [rehype-mathml](https://github.com/Daiji256/rehype-mathml), which uses Temml.
+The next version of VFM (`packages-next/vfm`, remark 13 generation) has no `mathRenderer` option and no `math` option. Math is always enabled. It parses math with [remark-math](https://github.com/remarkjs/remark-math) and converts it to MathML with [rehype-mathml](https://github.com/Daiji256/rehype-mathml), which uses Temml.
 
-- An inline formula is between two runs of the same number of `$` in a paragraph: `$x = y$`, `$$x = y$$`.
+- An inline formula is between two runs of the same number of `$` in a paragraph: `$x = y$`, `$$x = y$$`. A `$` that is a character of the text is written `\$`.
 - A display equation is a block, like fenced code: a line of `$$`, the lines of the formula, and a line of `$$`. It ends the paragraph before it and may contain blank lines. Without the closing line it runs to the end of the block that contains it.
 - Fenced code of the language `math` is a display equation as well. With a title it is a `<figure>` with the title in `<figcaption>`.
 - An element of raw HTML with the class `language-math`, `math-inline` or `math-display` is converted to MathML.
@@ -1209,6 +1209,10 @@ The table lists what the next version removes.
 | `vfm.mathRenderer` | Frontmatter | Ignored. `readMetadata` does not return it. |
 | `--math-renderer` | CLI | Not in the help. The flag and its value are ignored. |
 | `MathRendererSchema` / `MathRenderer` | Export | Removed. |
+| `math` | Option of `stringify` / `VFM` | Ignored, and `false` gives MathML as well. It is not in the `StringifyMarkdownOptions` type, so TypeScript reports it. |
+| `vfm.math` | Frontmatter | Ignored. `readMetadata` does not return it. |
+| `--disable-math` | CLI | Not in the help. The flag is ignored. |
+| `MathOptionsSchema` / `MathOptions` | Export | Removed. |
 
 ## Raw HTML
 

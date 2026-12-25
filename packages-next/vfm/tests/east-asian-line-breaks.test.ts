@@ -11,7 +11,6 @@ const convert = (md: string, options: StringifyMarkdownOptions = {}) =>
   String(
     VFM({
       partial: true,
-      math: false,
       lineBreaks: 'east-asian',
       ...options,
     }).processSync(md),
@@ -164,7 +163,7 @@ test.each<[string, string, string]>([
 });
 
 test('Markdown: around MathML', () => {
-  expect(convert('数式$x\ny$\n続き', { math: true })).toBe(
+  expect(convert('数式$x\ny$\n続き')).toBe(
     '<p>数式<math><mrow><mi>x</mi><mi>y</mi></mrow></math>\n続き</p>',
   );
 });

@@ -14,10 +14,10 @@ export const buildProcessorTestingCode =
     input: string,
     expectedMdast: string,
     expectedHtml: string,
-    { partial = true, math = false, ...rest }: StringifyMarkdownOptions = {},
+    { partial = true, ...rest }: StringifyMarkdownOptions = {},
   ) =>
   (): any => {
-    const vfm = VFM({ partial, math, ...rest }).freeze();
+    const vfm = VFM({ partial, ...rest }).freeze();
     const R = / \(.+?\)$/gm; // Remove position information
     // Remove data field from MDAST comparison.
     // The data field is not part of the MDAST structure itself, but is used for
@@ -43,10 +43,10 @@ export const buildHtmlTestingCode =
   (
     input: string,
     expectedHtml: string,
-    { partial = true, math = false, ...rest }: StringifyMarkdownOptions = {},
+    { partial = true, ...rest }: StringifyMarkdownOptions = {},
   ) =>
   (): void => {
-    expect(String(VFM({ partial, math, ...rest }).processSync(input))).toBe(
+    expect(String(VFM({ partial, ...rest }).processSync(input))).toBe(
       expectedHtml,
     );
   };

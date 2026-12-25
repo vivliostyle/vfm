@@ -82,7 +82,6 @@ test(
   buildHtmlTestingCode(
     `{漢字|かんじ}**「強調」**{.x}と$x$**（式）**です`,
     `<p><ruby>漢字<rp> (</rp><rt>かんじ</rt><rp>)</rp></ruby><strong class="x">「強調」</strong>と<math><mi>x</mi></math><strong>（式）</strong>です</p>`,
-    { math: true },
   ),
 );
 

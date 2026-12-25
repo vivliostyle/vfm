@@ -10,7 +10,7 @@ Both packages must be built first.
 pnpm build
 # test inputs of packages/*/tests and the samples of docs/vfm.md, docs/ja/vfm.md, one option set ({ partial: true })
 pnpm --filter ./tools/vfm-compare compare
-# every combination of partial / hardLineBreaks / math / footnote (24 option sets), report to a file
+# every combination of partial / hardLineBreaks / footnote (12 option sets), report to a file
 pnpm --filter ./tools/vfm-compare compare -- --matrix --out report.md --json results.json
 # a book written in VFM (every .md under the path), plus one explicit option set
 pnpm --filter ./tools/vfm-compare compare -- --md ../some-book --options '{"partial":true,"parseFigcaptionAsInline":true}'
@@ -21,7 +21,7 @@ pnpm --filter ./tools/vfm-compare compare -- --md ../some-book --options '{"part
 | `--tests` | Inputs of every `*.test.ts` under `packages/*/tests`: the first argument of `buildProcessorTestingCode`, `buildHtmlTestingCode`, `stringify`, `readMetadata`, `processSync` and `render`, given as a literal, a `stripIndent` template or a variable initialized with one. |
 | `--docs` | The fenced `md` / `markdown` blocks of `docs/vfm.md` and `docs/ja/vfm.md`. |
 | `--md <path>` | Whole `.md` files under a path (repeatable). The corpus is not part of the repository; clone a VFM book next to the checkout. |
-| `--matrix` | The 24 option sets of the migration issue. Default: `{ partial: true }`. |
+| `--matrix` | The 12 option sets: every combination of `partial`, `hardLineBreaks` and `footnote`. Default: `{ partial: true }`. |
 | `--options <json>` | One explicit option set (`StringifyMarkdownOptions` of `packages/vfm`). `packages-next/vfm` takes `hardLineBreaks` as `lineBreaks: 'hard'` or `'soft'`. `packages/vfm` takes `mathRenderer: 'mathml'` with every option set that does not name a renderer, which is the output of math in `packages-next/vfm`. |
 | `--out <file>` | Write the Markdown report to a file instead of stdout. |
 | `--json <file>` | Also write the inputs and every result as JSON. |

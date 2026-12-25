@@ -163,7 +163,7 @@ VFM の現行バージョン (`packages/vfm`、remark-parse 8) は、コマン�
 | 複数のファイル名 : `vfm a.md b.md` | 2 つ目以降のファイル名は無視されます。 | エラー : `Too many arguments. Expected 1 file name but got 2.` |
 | 読めないファイル : `vfm none.md` | スタック トレースを標準出力へ表示します。終了コードは `0` です。 | エラー : `ENOENT: no such file or directory, open 'none.md'` |
 | 変換中のエラー (`input.md` の YAML フロントマターが不正など) : `vfm input.md` | スタック トレースを標準出力へ表示します。終了コードは `0` です。 | `unexpected end of the stream within a flow collection (2:1)` で始まるエラーになります。 |
-| 廃止したオプション : `--disable-format-html`、`--captionless-image-policy <value>`、`--hard-line-breaks`、`--math-renderer <value>` | 機能します。 | ヘルプに表示されません。指定しても無視され、ファイル名は失われません。 |
+| 廃止したオプション : `--disable-format-html`、`--captionless-image-policy <value>`、`--hard-line-breaks`、`--math-renderer <value>`、`--disable-math` | 機能します。 | ヘルプに表示されません。指定しても無視され、ファイル名は失われません。 |
 
 次期バージョンのヘルプは、これまでと同じオプションに加えて `--help` と `--version` を表示します。
 
@@ -408,7 +408,7 @@ author: 'Author'
 
 | プロパティ| データ型| 初期値 | 説明 |
 | ------------------: | :-------: | :-----: | --- |
-| `math`              | `Boolean` | `true`  | 数式を有効にする。 |
+| `math`              | `Boolean` | `true`  | 数式を有効にする。次期バージョンでは廃止し、数式は常に有効。[数式レンダラー (Math renderer)](#%E6%95%B0%E5%BC%8F%E3%83%AC%E3%83%B3%E3%83%80%E3%83%A9%E3%83%BC-math-renderer) を参照。 |
 | `mathRenderer`      | `String`  | `'mathjax'` | 数式レンダラー。指定可能な値は `'mathjax'` または `'mathml'`。次期バージョンでは廃止。[数式レンダラー (Math renderer)](#%E6%95%B0%E5%BC%8F%E3%83%AC%E3%83%B3%E3%83%80%E3%83%A9%E3%83%BC-math-renderer) を参照。 |
 | `partial`           | `Boolean` | `false` | Markdown 部分だけを HTML 化する。`<body>` 以上は出力されない。 |
 | `hardLineBreaks`    | `Boolean` | `false` | 空白を必要とせず強制改行の位置へ `<br>` を追加。次期バージョンでは `lineBreaks` に置き換え。[改行 (Line breaks)](#%E6%94%B9%E8%A1%8C-line-breaks) を参照。 |
@@ -863,7 +863,7 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `capti
 - 次期バージョン
   - キャプションのプレーン テキストを出力します。`alt` に対する [CommonMark の推奨](https://spec.commonmark.org/0.31.2/#images)どおりです。強調、リンク、コードは文字列だけが残り、脚注 (`[^1]` と `^[...]`) は取り除かれます。
   - ルビは親文字の後ろに括弧付きのルビ文字が残ります。[`<rp>`](#%E3%83%AB%E3%83%93%E3%81%AE%E6%8B%AC%E5%BC%A7-ruby-parentheses) を含む `<ruby>` 要素の文字列と同じです。[モノルビ](#%E3%83%A2%E3%83%8E%E3%83%AB%E3%83%93-mono-ruby)のルビ文字は連結されます。`![{漢字|かん|じ}](i.png)` は `漢字 (かんじ)` になります。
-  - 数式 (`math: true`) は、`$` を除いた LaTeX ソースが残ります。
+  - 数式は、`$` を除いた LaTeX ソースが残ります。
 
 現行バージョンと次期バージョンの比較を表に示します。`alt` と `<figcaption>` は常に同じ文字列になります。
 
@@ -1046,7 +1046,7 @@ vfm:
 
 ## 数式 (Math equation)
 
-[MathJax](https://www.mathjax.org/) により処理したHTMLを出力します。VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) は MathML を出力します。[数式レンダラー (Math renderer)](#%E6%95%B0%E5%BC%8F%E3%83%AC%E3%83%B3%E3%83%80%E3%83%A9%E3%83%BC-math-renderer) を参照してください。
+[MathJax](https://www.mathjax.org/) により処理したHTMLを出力します。VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) は MathML を出力し、数式は常に有効です。[数式レンダラー (Math renderer)](#%E6%95%B0%E5%BC%8F%E3%83%AC%E3%83%B3%E3%83%80%E3%83%A9%E3%83%BC-math-renderer) を参照してください。
 
 数式は標準で有効化されています。無効にする場合は以下を指定してください。
 
@@ -1166,9 +1166,9 @@ math[display='block'] {
 }
 ```
 
-VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `mathRenderer` オプションはありません。数式は [remark-math](https://github.com/remarkjs/remark-math) で解析し、Temml を使う [rehype-mathml](https://github.com/Daiji256/rehype-mathml) で MathML へ変換します。
+VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `mathRenderer` オプションと `math` オプションはありません。数式は常に有効です。数式は [remark-math](https://github.com/remarkjs/remark-math) で解析し、Temml を使う [rehype-mathml](https://github.com/Daiji256/rehype-mathml) で MathML へ変換します。
 
-- インライン数式は、段落の中で同じ個数の `$` に挟んで書きます。`$x = y$` と `$$x = y$$` はどちらもインライン数式です。
+- インライン数式は、段落の中で同じ個数の `$` に挟んで書きます。`$x = y$` と `$$x = y$$` はどちらもインライン数式です。本文の文字としての `$` は `\$` と書きます。
 - ディスプレイ数式は、フェンス コード ブロックと同じ形のブロックです。`$$` だけの行、数式の行、`$$` だけの行の順に書きます。直前の段落はそこで終わります。数式の中に空行を書けます。終了の `$$` の行がない場合は、その数式を含むブロックの終わりまでが数式になります。
 - 言語が `math` のフェンス コード ブロックもディスプレイ数式になります。タイトルがある場合は、タイトルを `<figcaption>` に持つ `<figure>` になります。
 - raw HTML の要素にクラス `language-math`、`math-inline`、`math-display` のいずれかがあると、その要素を MathML へ変換します。
@@ -1203,6 +1203,10 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `mathR
 | `vfm.mathRenderer` | フロントマター | 無視されます。`readMetadata` の結果にも含まれません。 |
 | `--math-renderer` | CLI | ヘルプに表示されません。フラグとその値は無視されます。 |
 | `MathRendererSchema` / `MathRenderer` | エクスポート | 削除しました。 |
+| `math` | `stringify` / `VFM` のオプション | 無視されます。`false` を指定しても MathML を出力します。`StringifyMarkdownOptions` 型に含まれないので、TypeScript ではエラーになります。 |
+| `vfm.math` | フロントマター | 無視されます。`readMetadata` の結果にも含まれません。 |
+| `--disable-math` | CLI | ヘルプに表示されません。指定しても無視されます。 |
+| `MathOptionsSchema` / `MathOptions` | エクスポート | 削除しました。 |
 
 ## そのままのHTML (Raw HTML)
 

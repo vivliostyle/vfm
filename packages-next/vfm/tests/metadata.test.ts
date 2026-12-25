@@ -40,7 +40,6 @@ script:
   - type: 'text/javascript'
     src: 'sample2.js'
 vfm:
-  math: false
   partial: true
   lineBreaks: hard
   theme: 'theme.css'
@@ -117,7 +116,6 @@ other-meta2: 'other2'
       ],
     ],
     vfm: {
-      math: false,
       partial: true,
       lineBreaks: 'hard',
       toc: false,
@@ -223,7 +221,6 @@ script:
     src: 'sample2.js'
 author: 'Author'
 vfm:
-  math: false
   theme: 'theme.css'
 ---
 
@@ -613,6 +610,14 @@ test.each(['mathjax', 'mathml'])(
   },
 );
 
+test.each([true, false])('vfm.math is removed and ignored: %s', (value) => {
+  const md = `---\nvfm:\n  partial: true\n  math: ${value}\n---\n\n$x = y$\n`;
+  expect(readMetadata(md).vfm).not.toHaveProperty('math');
+  expect(stringify(md)).toBe(
+    '<p><math><mrow><mi>x</mi><mo>=</mo><mi>y</mi></mrow></math></p>',
+  );
+});
+
 test('Merge `class` properties', () => {
   const md = `---
 class: "root"
@@ -701,15 +706,16 @@ test('Exclude attribute syntax in title heading', () => {
 });
 
 test('vfm: per-entry fallback keeps unrelated valid options when one is invalid', () => {
-  // `math: "yes"` is invalid (string instead of boolean). The other three
-  // fields are well-formed. Expectation: the invalid field falls back to
-  // its default (absent here, since `math` has no defaults entry), while
-  // the valid fields still apply. Whole-object reject would discard
-  // `partial`, `lineBreaks`, and `theme` together with `math`, which
-  // is a regression vs. the pre-schema hand-rolled `readSettings`.
+  // `parseFigcaptionAsInline: "yes"` is invalid (string instead of boolean).
+  // The other three fields are well-formed. Expectation: the invalid field
+  // falls back to its default (absent here, since `parseFigcaptionAsInline`
+  // has no defaults entry), while the valid fields still apply. Whole-object
+  // reject would discard `partial`, `lineBreaks`, and `theme` together with
+  // `parseFigcaptionAsInline`, which is a regression vs. the pre-schema
+  // hand-rolled `readSettings`.
   const received = readMetadata(`---
 vfm:
-  math: "yes"
+  parseFigcaptionAsInline: "yes"
   partial: true
   lineBreaks: hard
   theme: "theme.css"
@@ -735,10 +741,10 @@ test('vfm.toc: [[toc]] in the body does not change the metadata', () => {
   });
   const received = readMetadata(`---
 vfm:
-  math: false
+  partial: true
 ---
 [[toc id="toc"]]
 `);
   expect(received.vfm?.toc).toBe(false);
-  expect(received.vfm?.math).toBe(false);
+  expect(received.vfm?.partial).toBe(true);
 });

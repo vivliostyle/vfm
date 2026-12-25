@@ -24,17 +24,14 @@ import { stringify as stringifyNext } from '@vivliostyle/vfm-next';
  *   around the first difference of the normalized HTML.
  */
 
-/** Every combination the migration issue asks to cover (24 sets). */
+/** Every combination of `partial`, `hardLineBreaks` and `footnote` (12 sets). */
 export const OPTION_MATRIX = [true, false].flatMap((partial) =>
   [false, true].flatMap((hardLineBreaks) =>
-    [true, false].flatMap((math) =>
-      ['pandoc', 'dpub', 'gcpm'].map((footnote) => ({
-        partial,
-        hardLineBreaks,
-        math,
-        footnote,
-      })),
-    ),
+    ['pandoc', 'dpub', 'gcpm'].map((footnote) => ({
+      partial,
+      hardLineBreaks,
+      footnote,
+    })),
   ),
 );
 

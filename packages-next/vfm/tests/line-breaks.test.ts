@@ -95,7 +95,7 @@ test(
   buildHtmlTestingCode(
     '`a\nb` $x\ny$',
     '<p><code>a b</code> <math><mrow><mi>x</mi><mi>y</mi></mrow></math></p>',
-    { lineBreaks: 'hard', math: true },
+    { lineBreaks: 'hard' },
   ),
 );
 

@@ -1,3 +1,4 @@
+import rehypeMathML from '@daiji256/rehype-mathml';
 import { defaultHandlers, type Handler } from 'mdast-util-to-hast';
 import raw from 'rehype-raw';
 import type { PluggableList } from 'unified';
@@ -26,7 +27,7 @@ import {
   hast as lineBreaks,
   type LineBreaksOptions,
 } from './plugins/line-breaks.js';
-import { hast as mathml, type MathOptions } from './plugins/math.js';
+import { hast as mathCodeBlocks } from './plugins/math.js';
 import {
   isolatePlugins,
   resolveHandlers,
@@ -53,10 +54,11 @@ export type ReviveRehypeOptions = FigureOptions &
   LineBreaksOptions &
   ReplaceOptions &
   DocumentOptions &
-  MathOptions &
   RewriteRelativeHrefExtensionsOptions &
   TableOptions &
   PluginsOptions;
+
+const mathml: PluggableList = [mathCodeBlocks, rehypeMathML];
 
 /**
  * Only `<a>` and `<area>` unconditionally create hyperlinks when they have an
@@ -122,14 +124,16 @@ export const reviveRehype = (
     hastPlugins: [
       raw,
       partial(doc, options),
-      ...mathml(options),
+      // unified takes a plugin used twice as a reconfiguration of the first
+      // use, so each use of the math plugins is isolated.
+      ...isolatePlugins(mathml),
       ...isolatePlugins(options.plugins?.preHast),
       // Must run after `rehype-raw`: it reads the expanded figcaption.
       partial(deriveImgAltFromFigcaption, options),
       footnoteTransformer,
       // The footnote transformer adds the bodies of the footnotes to the
       // tree, which were out of it when the math of the tree was converted.
-      ...mathml(options),
+      ...isolatePlugins(mathml),
       partial(lineBreaks, options),
       highlightCode,
       partial(replace, options),

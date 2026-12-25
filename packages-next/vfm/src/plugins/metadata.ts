@@ -21,7 +21,6 @@ import {
 } from './figure.js';
 import { mdast as footnotes, YamlFootnoteOptionsSchema } from './footnotes.js';
 import { LineBreaksOptionsSchema } from './line-breaks.js';
-import { MathOptionsSchema } from './math.js';
 import { RewriteRelativeHrefExtensionsOptionsSchema } from './rewrite-relative-href-extensions.js';
 import { YamlTableOptionsSchema } from './table.js';
 
@@ -36,7 +35,6 @@ export type Attribute = {
 /** Schema for the `vfm:` field of YAML frontmatter. */
 export const VFMSettingsSchema = v.intersect([
   LineBreaksOptionsSchema,
-  MathOptionsSchema,
   DocumentSerializableOptionsSchema,
   FigureOptionsSchema,
   FigcaptionInlineOptionsSchema,

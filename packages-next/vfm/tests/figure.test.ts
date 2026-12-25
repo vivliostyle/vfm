@@ -537,7 +537,7 @@ test(
               alt: "x = y"
     `,
     `<figure><img src="./img.png" alt="x = y"><figcaption aria-hidden="true"><math><mrow><mi>x</mi><mo>=</mo><mi>y</mi></mrow></math></figcaption></figure>`,
-    { parseFigcaptionAsInline: true, math: true },
+    { parseFigcaptionAsInline: true },
   ),
 );
 
@@ -586,7 +586,7 @@ test(
               alt: "t-v(t) のグラフ"
     `,
     `<figure><img src="./img.png" alt="t-v(t) のグラフ"><figcaption aria-hidden="true"><math><mrow><mi>t</mi><mo>−</mo><mi>v</mi><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>t</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></mrow></math> のグラフ</figcaption></figure>`,
-    { parseFigcaptionAsInline: true, math: true },
+    { parseFigcaptionAsInline: true },
   ),
 );
 
@@ -637,7 +637,6 @@ test(
   buildHtmlTestingCode(
     '![**Figure** {V|ビ} $x$](./fig1.png)',
     `<figure><img src="./fig1.png" alt="Figure V (ビ) x"><figcaption aria-hidden="true"><strong>Figure</strong> <ruby>V<rp> (</rp><rt>ビ</rt><rp>)</rp></ruby> <math><mi>x</mi></math></figcaption></figure>`,
-    { math: true },
   ),
 );
 
@@ -654,7 +653,7 @@ test(
               alt: "x = y"
     `,
     `<figure><img src="./img.png" alt="x = y"><figcaption aria-hidden="true">x = y</figcaption></figure>`,
-    { parseFigcaptionAsInline: false, math: true },
+    { parseFigcaptionAsInline: false },
   ),
 );
 
@@ -736,7 +735,7 @@ test(
   buildHtmlTestingCode(
     '![**Figure** {V|ビ} $x$](./fig1.png)',
     `<figure><img src="./fig1.png" alt="Figure V (ビ) x"><figcaption aria-hidden="true">Figure V (ビ) x</figcaption></figure>`,
-    { parseFigcaptionAsInline: false, math: true },
+    { parseFigcaptionAsInline: false },
   ),
 );
 
@@ -1117,7 +1116,7 @@ test(
       `<blockquote>\n<figure><img src="i.png" alt="a\nRuby (るび) x b1"><figcaption aria-hidden="true">a\n<ruby>Ruby<rp> (</rp><rt>るび</rt><rp>)</rp></ruby> <math><mi>x</mi></math> <strong id="y">b</strong><a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n</blockquote>`,
       `<section class="footnotes" role="doc-endnotes"><hr><ol><li id="fn1" role="doc-endnote">a note<a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></li></ol></section>`,
     ].join(''),
-    { parseFigcaptionAsInline: true, math: true },
+    { parseFigcaptionAsInline: true },
   ),
 );
 
@@ -1126,7 +1125,7 @@ test(
   buildHtmlTestingCode(
     '![$a]b$ *c*](i.png)',
     `<figure><img src="i.png" alt="a]b c"><figcaption aria-hidden="true"><math><mrow><mi>a</mi><mo form="postfix" stretchy="false">]</mo><mi>b</mi></mrow></math> <em>c</em></figcaption></figure>`,
-    { parseFigcaptionAsInline: true, math: true },
+    { parseFigcaptionAsInline: true },
   ),
 );
 
@@ -1176,7 +1175,7 @@ test(
   buildHtmlTestingCode(
     'text ![{Ruby|るび} $x$^[note]](i.png) text',
     `<p>text <img src="i.png" alt="Ruby (るび) x"> text</p>`,
-    { parseFigcaptionAsInline: true, math: true },
+    { parseFigcaptionAsInline: true },
   ),
 );
 

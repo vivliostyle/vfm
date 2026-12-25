@@ -104,7 +104,7 @@ test('no options', () => {
   expect(parseConvert(['input.md'])).toEqual({
     type: 'convert',
     filepath: 'input.md',
-    options: { math: true, parseFigcaptionAsInline: true },
+    options: { parseFigcaptionAsInline: true },
   });
   expect(parseConvert([]).filepath).toBeUndefined();
 });
@@ -117,7 +117,6 @@ test('every option', () => {
     '--language=ja',
     '--line-breaks',
     'east-asian',
-    '--disable-math',
     '--img-figcaption-order',
     'figcaption-img',
     '--assign-id-to-figcaption',
@@ -134,7 +133,6 @@ test('every option', () => {
     title: 'Title',
     language: 'ja',
     lineBreaks: 'east-asian',
-    math: false,
     imgFigcaptionOrder: 'figcaption-img',
     assignIdToFigcaption: true,
     parseFigcaptionAsInline: false,
@@ -162,12 +160,10 @@ test('the last of the figcaption flag and its negation wins', () => {
 test('boolean options take a `--no-` form', () => {
   const { options } = parseConvert([
     '--no-partial',
-    '--no-disable-math',
     '--no-assign-id-to-figcaption',
   ]);
   expect(options).toEqual({
     partial: false,
-    math: true,
     assignIdToFigcaption: false,
     parseFigcaptionAsInline: true,
   });
@@ -201,12 +197,15 @@ test('removed options are ignored and keep the file name', () => {
     '--hard-line-breaks',
     '--math-renderer',
     'mathjax',
+    '--disable-math',
     'input.md',
   ]);
   expect(command).toEqual(parseConvert(['input.md']));
-  expect(parseConvert(['--no-hard-line-breaks', 'input.md'])).toEqual(
-    parseConvert(['input.md']),
-  );
+  for (const negated of ['--no-hard-line-breaks', '--no-disable-math']) {
+    expect(parseConvert([negated, 'input.md'])).toEqual(
+      parseConvert(['input.md']),
+    );
+  }
 });
 
 test('unknown option', async () => {
@@ -259,6 +258,7 @@ test('--help', async () => {
   expect(stdout).not.toContain('--captionless-image-policy');
   expect(stdout).not.toContain('--hard-line-breaks');
   expect(stdout).not.toContain('--math-renderer');
+  expect(stdout).not.toContain('--disable-math');
 });
 
 test('--version', async () => {
