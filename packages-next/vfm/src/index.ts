@@ -11,6 +11,11 @@ import { reviveParse as markdown } from './revive-parse.js';
 import { reviveRehype as html } from './revive-rehype.js';
 import { debug, inspect } from './utils.js';
 
+// Load the augmentation of `mdast` that adds the nodes of remark-math,
+// `inlineMath` and `math`. TypeScript emits a re-export to the declaration
+// file, so a program that reads the types of this package loads it as well.
+export type {} from 'mdast-util-math';
+
 // Expose metadata reading by VFM
 export * from './plugins/metadata.js';
 

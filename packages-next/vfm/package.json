@@ -76,6 +76,7 @@
     "hastscript": "^9.0.1",
     "js-yaml": "^4.3.2",
     "mdast-util-from-markdown": "^2.1.0",
+    "mdast-util-math": "^3.0.0",
     "mdast-util-to-hast": "^13.2.1",
     "mdast-util-to-string": "^4.0.0",
     "micromark-factory-space": "^2.1.0",
