@@ -7,11 +7,11 @@
 // parser output changes on purpose.
 //
 // Usage (after `pnpm build`):
-//   node scripts/mdast.mjs [--options '{"math":true}'] [--html] <markdown | ->
+//   node scripts/mdast.mjs [--options '{"footnote":"dpub"}'] [--html] <markdown | ->
 //   echo '# h' | node scripts/mdast.mjs --html
 //
-// Options are the `StringifyMarkdownOptions` of `VFM()`; `partial: true` and
-// `math: false` are the defaults, as in the test helpers.
+// Options are the `StringifyMarkdownOptions` of `VFM()`; `partial: true` is
+// the default, as in the test helpers.
 
 import { readFileSync } from 'node:fs';
 import { inspectNoColor } from 'unist-util-inspect';
@@ -35,7 +35,6 @@ const input =
 
 const vfm = VFM({
   partial: true,
-  math: false,
   ...options,
 }).freeze();
 

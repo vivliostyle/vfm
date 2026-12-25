@@ -1,9 +1,17 @@
 import { test, expect } from 'vitest';
-import { stringify } from '../src/index.js';
+import { stringify, type StringifyMarkdownOptions } from '../src/index.js';
 
 const options = {
   partial: true,
 };
+
+const xEqualsY = '<math><mrow><mi>x</mi><mo>=</mo><mi>y</mi></mrow></math>';
+const onePlusOne =
+  '<math><mrow><mn>1</mn><mo>+</mo><mn>1</mn><mo>=</mo><mn>2</mn></mrow></math>';
+const bold =
+  '<math><mrow><mo form="prefix" stretchy="false">∗</mo><mo form="prefix" stretchy="false">∗</mo><mi>b</mi><mi>o</mi><mi>l</mi><mi>d</mi><mo>∗</mo><mo form="prefix" stretchy="false">∗</mo></mrow></math>';
+const blockXEqualsYOnePlusOne =
+  '<math display="block" class="tml-display" style="display:block math;"><mrow><mi>x</mi><mo>=</mo><mi>y</mi><mn>1</mn><mo>+</mo><mn>1</mn><mo>=</mo><mn>2</mn></mrow></math>';
 
 test('inline', () => {
   const md = `text$x = y$text
@@ -11,10 +19,10 @@ $a$
 $(x = y)$
 $|x = y|$`;
   const received = stringify(md, options);
-  const expected = `<p>text<span class="math inline" data-math-typeset="true">\\(x = y\\)</span>text
-<span class="math inline" data-math-typeset="true">\\(a\\)</span>
-<span class="math inline" data-math-typeset="true">\\((x = y)\\)</span>
-<span class="math inline" data-math-typeset="true">\\(|x = y|\\)</span></p>`;
+  const expected = `<p>text${xEqualsY}text
+<math><mi>a</mi></math>
+<math><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>x</mi><mo>=</mo><mi>y</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></math>
+<math><mrow><mi>|</mi><mi>x</mi><mo>=</mo><mi>y</mi><mi>|</mi></mrow></math></p>`;
   expect(received).toBe(expected);
 });
 
@@ -22,150 +30,170 @@ test('inline: multiline', () => {
   const md = `$x = y
 1 + 1 = 2$`;
   const received = stringify(md, options);
-  const expected = `<p><span class="math inline" data-math-typeset="true">\\(x = y
-1 + 1 = 2\\)</span></p>`;
+  const expected =
+    '<p><math><mrow><mi>x</mi><mo>=</mo><mi>y</mi><mn>1</mn><mo>+</mo><mn>1</mn><mo>=</mo><mn>2</mn></mrow></math></p>';
   expect(received).toBe(expected);
 });
 
-test('inline: ignore "$ ...$", "$\n...$", "$\t...$"', () => {
-  const md = `text $ text$x = y$
-$
-x = y$
-$\tx = y$
-`;
-  const received = stringify(md, options);
-  const expected = `<p>text $ text<span class="math inline" data-math-typeset="true">\\(x = y\\)</span>
-$
-x = y$
-$\tx = y$</p>`;
+test('inline: spaces inside the dollars', () => {
+  const received = stringify('$ x = y$ and $x = y $', options);
+  const expected = `<p>${xEqualsY} and ${xEqualsY}</p>`;
   expect(received).toBe(expected);
 });
 
-test('inline: ignore "$... $"', () => {
-  const md = `text $x = $y$ text
-$x = y
-$
-$x = y\t$
-`;
-  const received = stringify(md, options);
-  const expected = `<p>text <span class="math inline" data-math-typeset="true">\\(x = $y\\)</span> text
-$x = y
-$
-$x = y\t$</p>`;
+test('inline: a digit after the closing dollar', () => {
+  const received = stringify('$x = y$7', options);
+  const expected = `<p>${xEqualsY}7</p>`;
   expect(received).toBe(expected);
 });
 
-test('inline: ignore "$" with number', () => {
-  const md = 'There are $3 and $4 bread.';
-  const received = stringify(md, options);
+test('inline: two dollars in a sentence are a formula', () => {
+  const received = stringify('There are $3 and $4 bread.', options);
+  const expected =
+    '<p>There are <math><mrow><mn>3</mn><mi>a</mi><mi>n</mi><mi>d</mi></mrow></math>4 bread.</p>';
+  expect(received).toBe(expected);
+});
+
+test('inline: escaped dollars are text', () => {
+  const received = stringify('There are \\$3 and \\$4 bread.', options);
   const expected = '<p>There are $3 and $4 bread.</p>';
   expect(received).toBe(expected);
 });
 
-test('inline: ignore "$.\\$.$"', () => {
-  const md = 'text $x = 5\\$ + \\\\\\$ + 4$ text';
-  const received = stringify(md, options);
+test('inline: a dollar in a formula of two dollars', () => {
+  const received = stringify('$$x = 5\\$ + 4$$', options);
   const expected =
-    '<p>text <span class="math inline" data-math-typeset="true">\\(x = 5\\$ + \\\\\\$ + 4\\)</span> text</p>';
+    '<p><math><mrow><mi>x</mi><mo>=</mo><mn>5</mn><mi>$</mi><mo>+</mo><mn>4</mn></mrow></math></p>';
   expect(received).toBe(expected);
 });
 
 test('inline: exclusive other markdown syntax', () => {
   const received = stringify('text$**bold**$text', options);
-  const expected =
-    '<p>text<span class="math inline" data-math-typeset="true">\\(**bold**\\)</span>text</p>';
+  const expected = `<p>text${bold}text</p>`;
+  expect(received).toBe(expected);
+});
+
+test('inline: two dollars', () => {
+  const md = `text$$1 + 1 = 2$$text
+$$a$$`;
+  const received = stringify(md, options);
+  const expected = `<p>text${onePlusOne}text
+<math><mi>a</mi></math></p>`;
+  expect(received).toBe(expected);
+});
+
+test('inline: two dollars, exclusive other markdown syntax', () => {
+  const received = stringify('text$$**bold**$$text', options);
+  const expected = `<p>text${bold}text</p>`;
+  expect(received).toBe(expected);
+});
+
+test('inline: three dollars', () => {
+  const received = stringify('text$$$a$$$text', options);
+  const expected = '<p>text<math><mi>a</mi></math>text</p>';
+  expect(received).toBe(expected);
+});
+
+test('inline: one and two dollars', () => {
+  const received = stringify(
+    'inline: $x = y$\n\ndisplay: $$1 + 1 = 2$$',
+    options,
+  );
+  const expected = `<p>inline: ${xEqualsY}</p>
+<p>display: ${onePlusOne}</p>`;
+  expect(received).toBe(expected);
+});
+
+test('inline: a blank line ends the paragraph', () => {
+  const received = stringify('$x = y\n\n1 + 1 = 2$', options);
+  const expected = '<p>$x = y</p>\n<p>1 + 1 = 2$</p>';
   expect(received).toBe(expected);
 });
 
 test('display', () => {
-  const md = `text$$1 + 1 = 2$$text
-$$a$$`;
-  const received = stringify(md, options);
-  const expected = `<p>text<span class="math display" data-math-typeset="true">$$1 + 1 = 2$$</span>text
-<span class="math display" data-math-typeset="true">$$a$$</span></p>`;
-  expect(received).toBe(expected);
-});
-
-test('display: multiline', () => {
   const md = `$$
 x=y
 1 + 1 = 2
 $$`;
   const received = stringify(md, options);
-  const expected = `<p><span class="math display" data-math-typeset="true">$$
-x=y
-1 + 1 = 2
-$$</span></p>`;
-  expect(received).toBe(expected);
+  expect(received).toBe(blockXEqualsYOnePlusOne);
 });
 
-test('display: exclusive other markdown syntax', () => {
-  const received = stringify('text$$**bold**$$text', options);
-  const expected =
-    '<p>text<span class="math display" data-math-typeset="true">$$**bold**$$</span>text</p>';
-  expect(received).toBe(expected);
-});
-
-test('inline and display', () => {
-  const received = stringify(
-    'inline: $x = y$\n\ndisplay: $$1 + 1 = 2$$',
-    options,
-  );
-  const expected = `<p>inline: <span class="math inline" data-math-typeset="true">\\(x = y\\)</span></p>
-<p>display: <span class="math display" data-math-typeset="true">$$1 + 1 = 2$$</span></p>`;
-  expect(received).toBe(expected);
-});
-
-test('un-match: $$$...', () => {
-  const received = stringify('text$$$unmatch$$$text', options);
-  const expected = '<p>text$$$unmatch$$$text</p>';
-  expect(received).toBe(expected);
-});
-
-test('un-match inline', () => {
-  const received = stringify('$x = y$ $ x = y$ $x = y $ $x = y$7', options);
-  const expected =
-    '<p><span class="math inline" data-math-typeset="true">\\(x = y\\)</span> $ x = y$ $x = y $ $x = y$7</p>';
-  expect(received).toBe(expected);
-});
-
-test('un-match: divided paragraph', () => {
-  const md = `$x = y
-
-1 + 1 = 2$
-$$
+test('display: blank line', () => {
+  const md = `$$
 x = y
 
 1 + 1 = 2
 $$`;
   const received = stringify(md, options);
-  const expected = `<p>$x = y</p>
-<p>1 + 1 = 2$
-$$
-x = y</p>
-<p>1 + 1 = 2
-$$</p>`;
+  expect(received).toBe(blockXEqualsYOnePlusOne);
+});
+
+test('display: after the line of a paragraph', () => {
+  const received = stringify('text\n$$\nx=y\n1 + 1 = 2\n$$', options);
+  const expected = `<p>text</p>\n${blockXEqualsYOnePlusOne}`;
   expect(received).toBe(expected);
 });
 
-test('Output <script> tag', () => {
-  const received = stringify('$x=y$', { math: true });
+test('display: without the closing dollars', () => {
+  const received = stringify('$$\nx=y\n\n1 + 1 = 2', options);
+  expect(received).toBe(blockXEqualsYOnePlusOne);
+});
+
+test('display: fenced code of the language `math`', () => {
+  const received = stringify('```math\nx=y\n1 + 1 = 2\n```', options);
+  expect(received).toBe(blockXEqualsYOnePlusOne);
+});
+
+test('display: fenced code of the language `math` with a title', () => {
+  const received = stringify('```math:Equation\nx=y\n1 + 1 = 2\n```', options);
+  const expected = `<figure><figcaption>Equation</figcaption>${blockXEqualsYOnePlusOne}</figure>`;
+  expect(received).toBe(expected);
+});
+
+test('display: fenced code of the language `math` with `languagesWithoutPreClass`', () => {
+  const received = stringify('```math\nx=y\n1 + 1 = 2\n```', {
+    ...options,
+    languagesWithoutPreClass: ['js'],
+  });
+  expect(received).toBe(blockXEqualsYOnePlusOne);
+});
+
+test('footnote', () => {
+  const received = stringify('a^[$x = y$]', options);
+  const expected = `<p>a<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></p><section class="footnotes" role="doc-endnotes"><hr><ol><li id="fn1" role="doc-endnote">${xEqualsY}<a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></li></ol></section>`;
+  expect(received).toBe(expected);
+});
+
+test('footnote: dpub', () => {
+  const received = stringify('a^[$x = y$]', { ...options, footnote: 'dpub' });
+  const expected = `<p>a<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></p><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>${xEqualsY}</aside>`;
+  expect(received).toBe(expected);
+});
+
+test('footnote: gcpm', () => {
+  const received = stringify('a^[$x = y$]', { ...options, footnote: 'gcpm' });
+  const expected = `<p>a<span class="footnote" id="fn-1" role="doc-footnote">${xEqualsY}</span></p>`;
+  expect(received).toBe(expected);
+});
+
+test('document', () => {
+  const received = stringify('$x=y$');
   const expected = `<!doctype html>
 <html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js?config=TeX-MML-AM_CHTML"></script>
 </head>
 <body>
-<p><span class="math inline" data-math-typeset="true">\\(x=y\\)</span></p>
+<p>${xEqualsY}</p>
 </body>
 </html>
 `;
   expect(received).toBe(expected);
 });
 
-test('Output <script> if <math> tag exists', () => {
+test('<math> of raw HTML is output as it is', () => {
   const md = '- MathML: <math><mi>x</mi><mo>=</mo><mi>y</mi></math>.';
   const received = stringify(md);
   const expected = `<!doctype html>
@@ -173,7 +201,6 @@ test('Output <script> if <math> tag exists', () => {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<script async src="https://cdnjs.cloudflare.com/ajax/libs/mathjax/2.7.9/MathJax.js?config=TeX-MML-AM_CHTML"></script>
 </head>
 <body>
 <ul>
@@ -185,72 +212,12 @@ test('Output <script> if <math> tag exists', () => {
   expect(received).toBe(expected);
 });
 
-test('Not output <script> if <math> tag exists with disable math syntax', () => {
-  const md = '- MathML: <math><mi>x</mi><mo>=</mo><mi>y</mi></math>.';
-  const received = stringify(md, { math: false });
-  const expected = `<!doctype html>
-<html>
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-</head>
-<body>
-<ul>
-<li>MathML: <math><mi>x</mi><mo>=</mo><mi>y</mi></math>.</li>
-</ul>
-</body>
-</html>
-`;
-  expect(received).toBe(expected);
-});
-
-test('math syntax does not exist, without <script> tag', () => {
-  const md = 'Sample';
-  const received = stringify(md, {
-    math: false,
-  });
-  const expected = `<!doctype html>
-<html>
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-</head>
-<body>
-<p>Sample</p>
-</body>
-</html>
-`;
-  expect(received).toBe(expected);
-});
-
-test('disable with options', () => {
-  const md = '$x = y$';
-  const received = stringify(md, {
-    math: false,
-    partial: true,
-  });
-  const expected = '<p>$x = y$</p>';
-  expect(received).toBe(expected);
-});
-
-test('disable with frontmatter, override options', () => {
-  const markdown = `---
-vfm:
-  math: false
----
-$x=y$
-`;
-  const received = stringify(markdown, { math: true });
-  const expected = `<!doctype html>
-<html>
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-</head>
-<body>
-<p>$x=y$</p>
-</body>
-</html>
-`;
-  expect(received).toBe(expected);
-});
+test.each([true, false])(
+  'the removed `math` option is ignored: %s',
+  (value) => {
+    const removed: Record<string, unknown> = { partial: true, math: value };
+    expect(stringify('$x = y$', removed as StringifyMarkdownOptions)).toBe(
+      `<p>${xEqualsY}</p>`,
+    );
+  },
+);

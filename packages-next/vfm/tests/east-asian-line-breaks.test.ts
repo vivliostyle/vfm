@@ -11,7 +11,6 @@ const convert = (md: string, options: StringifyMarkdownOptions = {}) =>
   String(
     VFM({
       partial: true,
-      math: false,
       lineBreaks: 'east-asian',
       ...options,
     }).processSync(md),
@@ -164,9 +163,9 @@ test.each<[string, string, string]>([
 });
 
 test('Markdown: around MathML', () => {
-  expect(
-    convert('数式$x\ny$\n続き', { math: true, mathRenderer: 'mathml' }),
-  ).toBe('<p>数式<math><mrow><mi>x</mi><mi>y</mi></mrow></math>\n続き</p>');
+  expect(convert('数式$x\ny$\n続き')).toBe(
+    '<p>数式<math><mrow><mi>x</mi><mi>y</mi></mrow></math>\n続き</p>',
+  );
 });
 
 test.each<[string, string, StringifyMarkdownOptions, string]>([
@@ -265,25 +264,6 @@ test.each<[string, string | undefined, string]>([
 
 test('ignore: the default is the one of rehype-east-asian-line-breaks', () => {
   expect(DEFAULT_LINE_BREAKS_IGNORE).toBe(DEFAULT_IGNORE);
-});
-
-test('ignore: MathJax output', () => {
-  const md = '数式$\\text{日本\n語}$';
-  const options = { math: true, mathRenderer: 'mathjax' } as const;
-  expect(convert(md, options)).toBe(
-    '<p>数式<span class="math inline" data-math-typeset="true">\\(\\text{日本語}\\)</span></p>',
-  );
-  expect(
-    convert(md, {
-      ...options,
-      lineBreaks: {
-        mode: 'east-asian',
-        ignore: `${DEFAULT_LINE_BREAKS_IGNORE}, span.math`,
-      },
-    }),
-  ).toBe(
-    '<p>数式<span class="math inline" data-math-typeset="true">\\(\\text{日本\n語}\\)</span></p>',
-  );
 });
 
 test('ignore: an invalid selector is an error', () => {

@@ -19,10 +19,9 @@ const usage = `
     --title                      Document title (ignored in partial mode)
     --language                   Document language (ignored in partial mode)
     --line-breaks                How a line break of the source is output (east-asian, soft, or hard)
-    --disable-math               Disable math syntax
-    --math-renderer              Math renderer (mathjax or mathml)
     --img-figcaption-order       Order of img and figcaption elements in figure (img-figcaption or figcaption-img)
     --assign-id-to-figcaption    Assign ID to figcaption instead of img/code
+    --languages-without-pre-class   Language of fenced code whose <pre> gets no language class (repeatable, e.g. mermaid)
     --no-parse-figcaption-as-inline   Output figcaption as plain text instead of inline markdown (math, ruby, footnotes, etc.)
     --footnote                   Footnote output mode (pandoc, dpub, or gcpm)
     --table-cell                 How each table cell is emitted (align-attribute, align-class, or align-style)
@@ -44,10 +43,9 @@ const optionsConfig = {
   title: { type: 'string' },
   language: { type: 'string' },
   'line-breaks': { type: 'string' },
-  'disable-math': { type: 'boolean' },
-  'math-renderer': { type: 'string' },
   'img-figcaption-order': { type: 'string' },
   'assign-id-to-figcaption': { type: 'boolean' },
+  'languages-without-pre-class': { type: 'string', multiple: true },
   // The default. Declared so that the flag of the earlier versions is
   // accepted and can be negated as `--no-parse-figcaption-as-inline`.
   'parse-figcaption-as-inline': { type: 'boolean' },
@@ -60,6 +58,8 @@ const optionsConfig = {
   'disable-format-html': { type: 'boolean' },
   'captionless-image-policy': { type: 'string' },
   'hard-line-breaks': { type: 'boolean' },
+  'math-renderer': { type: 'string' },
+  'disable-math': { type: 'boolean' },
 } as const;
 
 /** What the command line asks for. */
@@ -113,10 +113,9 @@ export function parseCliArgs(args: string[]): CliCommand {
     title: values.title,
     language: values.language,
     lineBreaks: values['line-breaks'],
-    math: !values['disable-math'],
-    mathRenderer: values['math-renderer'],
     imgFigcaptionOrder: values['img-figcaption-order'],
     assignIdToFigcaption: values['assign-id-to-figcaption'],
+    languagesWithoutPreClass: values['languages-without-pre-class'],
     parseFigcaptionAsInline: values['parse-figcaption-as-inline'] ?? true,
     footnote: values.footnote,
     table:

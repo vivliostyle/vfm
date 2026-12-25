@@ -7,7 +7,6 @@ import {
 } from './figure.js';
 import { FootnoteOptionsSchema } from './footnotes.js';
 import { LineBreaksOptionsSchema } from './line-breaks.js';
-import { MathOptionsSchema } from './math.js';
 import { RewriteRelativeHrefExtensionsOptionsSchema } from './rewrite-relative-href-extensions.js';
 import { TableOptionsSchema } from './table.js';
 
@@ -26,7 +25,6 @@ import { TableOptionsSchema } from './table.js';
  */
 export const SerializablePluginOptionsSchema = v.intersect([
   LineBreaksOptionsSchema,
-  MathOptionsSchema,
   DocumentSerializableOptionsSchema,
   FigureOptionsSchema,
   FigcaptionInlineOptionsSchema,

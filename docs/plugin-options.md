@@ -19,10 +19,10 @@ The schema is composed with `v.intersect`, and per-plugin sub-schemas are export
 | `SerializablePluginOptionsSchema` | Plugin options that can be expressed as serializable data. The shared core between programmatic input and YAML frontmatter. |
 | `VFMSettingsSchema` | The `vfm:` field of YAML frontmatter. |
 | `LineBreaksOptionsSchema` | `hardLineBreaks`. In the next version (`packages-next/vfm`), `lineBreaks`, with `LineBreaksModeSchema` for its modes. Refer to "Line breaks" in [vfm.md](./vfm.md#line-breaks). |
-| `MathOptionsSchema` / `MathRendererSchema` | `math` and `mathRenderer`. |
+| `MathOptionsSchema` / `MathRendererSchema` | `math` and `mathRenderer`. Removed in the next version (`packages-next/vfm`), with the two options. Refer to "Math renderer" in [vfm.md](./vfm.md#math-renderer). |
 | `DocumentSerializableOptionsSchema` | `partial`. |
 | `FormatOptionsSchema` | `disableFormatHtml`. Removed in the next version (`packages-next/vfm`). Refer to "HTML format" in [vfm.md](./vfm.md#html-format). |
-| `CodeOptionsSchema` | `assignIdToFigcaption` for code block captions. |
+| `CodeOptionsSchema` | `assignIdToFigcaption` for code block captions. In the next version (`packages-next/vfm`), also `languagesWithoutPreClass`. Refer to "Languages without the class of pre" in [vfm.md](./vfm.md#languages-without-the-class-of-pre). |
 | `FigureOptionsSchema` / `ImgFigcaptionOrderSchema` / `CaptionlessImagePolicySchema` | `imgFigcaptionOrder`, `assignIdToFigcaption` and `captionlessImagePolicy`. `captionlessImagePolicy` and `CaptionlessImagePolicySchema` are removed in the next version (`packages-next/vfm`). Refer to "Captionless image policy" in [vfm.md](./vfm.md#captionless-image-policy). |
 | `FigcaptionInlineOptionsSchema` | `parseFigcaptionAsInline`. |
 | `FootnoteOptionsSchema` / `FootnoteModeSchema` / `YamlFootnoteOptionsSchema` | `footnote`. The `Yaml` variant restricts customizer fields to YAML-safe values. |

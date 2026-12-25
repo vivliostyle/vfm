@@ -18,20 +18,20 @@ title: T
 | - | - |
 | 1 | 2 |
 
-{漢字|かんじ} $x = y$ $$a$$ note^[inline] ref[^1] ~~del~~ **b**{.x}
+{漢字|かんじ} $x = y$ note^[inline] ref[^1] ~~del~~ **b**{.x}
+
+$$
+a
+$$
 
 [^1]: definition
 `;
 
 /**
  * Parse Markdown with the default VFM plugins (no transformers).
- * @param options - VFM options.
  * @returns mdast root.
  */
-const parse = (options: { math?: boolean } = {}): Root =>
-  VFM({ partial: true, ...options })
-    .freeze()
-    .parse(source) as Root;
+const parse = (): Root => VFM({ partial: true }).freeze().parse(source) as Root;
 
 /**
  * Collect the node types of a tree.
@@ -47,7 +47,7 @@ const typesOf = (tree: Nodes): string[] => {
 };
 
 test('the default processor parses every VFM syntax into its node', () => {
-  expect(typesOf(parse({ math: true }))).toEqual(
+  expect(typesOf(parse())).toEqual(
     expect.arrayContaining([
       // remark-frontmatter
       'yaml',
@@ -56,10 +56,11 @@ test('the default processor parses every VFM syntax into its node', () => {
       'footnoteReference',
       'footnoteDefinition',
       'delete',
+      // remark-math
+      'inlineMath',
+      'math',
       // VFM
       'ruby',
-      'inlineMath',
-      'displayMath',
       'footnote',
     ]),
   );
@@ -78,11 +79,4 @@ test('attributes are attached as hProperties', () => {
   });
   expect(strong).toHaveLength(1);
   expect(strong[0]?.data?.hProperties).toStrictEqual({ className: ['x'] });
-});
-
-test('math nodes are not produced when math is off', () => {
-  const types = typesOf(parse({ math: false }));
-  expect(types).not.toContain('inlineMath');
-  expect(types).not.toContain('displayMath');
-  expect(types).toContain('ruby');
 });

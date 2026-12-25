@@ -116,13 +116,13 @@ Each insertion point is defined by the state of the tree at that time. VFM may c
 | `preMdast` | `PluggableList` | mdast right after parsing, before the mdast transforms of VFM (sections, heading IDs, etc.). |
 | `postMdast` | `PluggableList` | mdast after the transforms of VFM, right before the conversion to hast. |
 | `handlers` | `Record<string, ({ base }) => Handler>` | During the conversion from mdast to hast. |
-| `preHast` | `PluggableList` | hast whose raw HTML is resolved to elements, before the hast transforms of VFM (footnotes, `replace`, etc.). |
+| `preHast` | `PluggableList` | hast whose raw HTML is resolved to elements and whose math is MathML, before the other hast transforms of VFM (footnotes, `replace`, etc.). |
 | `postHast` | `PluggableList` | hast after the transforms of VFM. |
 
 `PluggableList` is the type of [unified](https://github.com/unifiedjs/unified): a list of plugins, `[plugin, options]` tuples and presets.
 
 - The hast of `preHast` and `postHast` has the structure of the output. It is the document, with `<html>`, `<head>` and `<body>` and their attributes, and the content is in `<body>`. With `partial` it is the content alone. To add to the content in both cases, add to `<body>` when the tree has one and to the root otherwise.
-- A plugin chained with `.use()` to the processor that `VFM()` returns runs after `postHast`, when VFM has finished the document: the script of MathJax is in `<head>`, and the content of `<body>` is between line breaks.
+- A plugin chained with `.use()` to the processor that `VFM()` returns runs after `postHast`, when VFM has finished the document: the content of `<body>` is between line breaks.
 - The order of `preMdast` and `postMdast` has a different meaning for each kind of plugin.
   - For a plugin that transforms the tree, it is the order of execution.
   - For a plugin that extends the syntax, it is the priority, where the one registered later wins. The syntax of VFM has priority over `preMdast`, and `postMdast` has priority over the syntax of VFM.
@@ -141,6 +141,6 @@ The table shows how to migrate from `editPlugins`.
 | Prepend to `mdastPlugins` | `plugins.preMdast` |
 | Append to `mdastPlugins` | `plugins.postMdast` |
 | Replace an entry of `mdastToHastHandlers` | `plugins.handlers` |
-| Prepend to `hastPlugins` | `plugins.preHast`. The raw HTML is already resolved to elements. |
+| Prepend to `hastPlugins` | `plugins.preHast`. The raw HTML is already resolved to elements, and math is already MathML. |
 | Append to `hastPlugins` | `plugins.postHast`, or `.use()` of the processor to run after everything that VFM does. |
 | Remove, replace or reorder the built-in plugins | Not available. |

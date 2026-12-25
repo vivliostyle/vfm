@@ -1,4 +1,3 @@
-import { bodyOrRoot } from '@vivliostyle/vfm-internal-utils-next';
 import type * as hast from 'hast';
 import type * as mdast from 'mdast';
 import type { Handler } from 'mdast-util-to-hast';
@@ -116,6 +115,21 @@ describe('insertion points', () => {
     }
   });
 
+  test('preHast and postHast see math as MathML', () => {
+    const pre: string[] = [];
+    const post: string[] = [];
+    render('$x$\n\n$$\ny\n$$\n\n<span class="math-inline">z</span>', {
+      preHast: [record(pre)],
+      postHast: [record(post)],
+    });
+    for (const seen of [pre, post]) {
+      expect(seen.filter((name) => name === 'math')).toHaveLength(3);
+      expect(seen).not.toContain('code');
+      expect(seen).not.toContain('pre');
+      expect(seen).not.toContain('span');
+    }
+  });
+
   test('preHast runs before and postHast after the VFM hast transforms', () => {
     const replace = [{ test: /foo/, match: () => () => 'BAR' }];
     expect(
@@ -178,24 +192,6 @@ describe('insertion points', () => {
     for (const seen of [pre, post]) {
       expect(seen).toEqual(['root', 'p', 'text']);
     }
-  });
-
-  test('a formula added to `<body>` in postHast loads MathJax', () => {
-    /**
-     * hast plugin that adds a `<math>` element to the content.
-     */
-    const addMath: Plugin = () => (tree) => {
-      bodyOrRoot(tree as hast.Root).children.push({
-        type: 'element',
-        tagName: 'math',
-        properties: {},
-        children: [],
-      });
-    };
-    expect(stringify('text')).not.toContain('MathJax');
-    const html = stringify('text', { plugins: { postHast: [addMath] } });
-    expect(html).toContain('MathJax');
-    expect(html).toContain('<p>text</p><math></math>\n</body>');
   });
 
   test('`replace` leaves the text outside `<body>` as it is', () => {

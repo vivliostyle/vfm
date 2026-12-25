@@ -2,6 +2,7 @@ import remarkCjkFriendly from 'remark-cjk-friendly';
 import remarkCjkFriendlyGfmStrikethrough from 'remark-cjk-friendly-gfm-strikethrough';
 import frontmatter from 'remark-frontmatter';
 import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
 import type { PluggableList } from 'unified';
 import { mdast as attr } from './plugins/attr.js';
 import { mdast as code } from './plugins/code.js';
@@ -14,7 +15,6 @@ import {
   mdast as lineBreaks,
   type LineBreaksOptions,
 } from './plugins/line-breaks.js';
-import { mdast as math, type MathOptions } from './plugins/math.js';
 import { isolatePlugins, type PluginsOptions } from './plugins/plugins.js';
 import { mdast as ruby } from '@vivliostyle/remark-ruby-next';
 import { mdast as section } from '@vivliostyle/remark-sectionize-next';
@@ -23,7 +23,6 @@ import { partial } from './utils.js';
 
 export type ReviveParseOptions = FigcaptionInlineOptions &
   LineBreaksOptions &
-  MathOptions &
   PluginsOptions;
 
 /**
@@ -56,7 +55,7 @@ export const reviveParse = (options: ReviveParseOptions): PluggableList => [
   partial(attachImageLabelContent, options),
   partial(code, options),
   lineBreaks(options),
-  partial(math, options),
+  remarkMath,
   ruby,
   footnote,
   attr,

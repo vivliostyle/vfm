@@ -14,6 +14,7 @@ import type { VFile } from 'vfile';
 import * as v from 'valibot';
 import { debug } from '../utils.js';
 import { mdast as attr } from './attr.js';
+import { CodeOptionsSchema } from './code.js';
 import { DocumentSerializableOptionsSchema } from './document.js';
 import {
   FigcaptionInlineOptionsSchema,
@@ -21,7 +22,6 @@ import {
 } from './figure.js';
 import { mdast as footnotes, YamlFootnoteOptionsSchema } from './footnotes.js';
 import { LineBreaksOptionsSchema } from './line-breaks.js';
-import { MathOptionsSchema } from './math.js';
 import { RewriteRelativeHrefExtensionsOptionsSchema } from './rewrite-relative-href-extensions.js';
 import { YamlTableOptionsSchema } from './table.js';
 
@@ -36,10 +36,10 @@ export type Attribute = {
 /** Schema for the `vfm:` field of YAML frontmatter. */
 export const VFMSettingsSchema = v.intersect([
   LineBreaksOptionsSchema,
-  MathOptionsSchema,
   DocumentSerializableOptionsSchema,
   FigureOptionsSchema,
   FigcaptionInlineOptionsSchema,
+  CodeOptionsSchema,
   YamlFootnoteOptionsSchema,
   RewriteRelativeHrefExtensionsOptionsSchema,
   YamlTableOptionsSchema,
