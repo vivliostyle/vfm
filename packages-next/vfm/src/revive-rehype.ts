@@ -27,7 +27,6 @@ import {
   hast as lineBreaks,
   type LineBreaksOptions,
 } from './plugins/line-breaks.js';
-import { hast as mathCodeBlocks } from './plugins/math.js';
 import {
   isolatePlugins,
   resolveHandlers,
@@ -57,8 +56,6 @@ export type ReviveRehypeOptions = FigureOptions &
   RewriteRelativeHrefExtensionsOptions &
   TableOptions &
   PluginsOptions;
-
-const mathml: PluggableList = [mathCodeBlocks, rehypeMathML];
 
 /**
  * Only `<a>` and `<area>` unconditionally create hyperlinks when they have an
@@ -109,7 +106,15 @@ export const reviveRehype = (
     handlers: resolveHandlers(
       {
         ruby,
-        code: code(options),
+        code: code({
+          ...options,
+          // rehype-mathml takes `<pre><code class="language-math">` as a
+          // display equation, and a `<pre>` with that class as an inline one.
+          languagesWithoutPreClass: [
+            ...(options.languagesWithoutPreClass ?? []),
+            'math',
+          ],
+        }),
         inlineCode: inlineCode(options),
         paragraph: (state, node) =>
           buildFigure(state, node, options) ??
@@ -125,15 +130,15 @@ export const reviveRehype = (
       raw,
       partial(doc, options),
       // unified takes a plugin used twice as a reconfiguration of the first
-      // use, so each use of the math plugins is isolated.
-      ...isolatePlugins(mathml),
+      // use, so each use of rehype-mathml is isolated.
+      ...isolatePlugins([rehypeMathML]),
       ...isolatePlugins(options.plugins?.preHast),
       // Must run after `rehype-raw`: it reads the expanded figcaption.
       partial(deriveImgAltFromFigcaption, options),
       footnoteTransformer,
       // The footnote transformer adds the bodies of the footnotes to the
       // tree, which were out of it when the math of the tree was converted.
-      ...isolatePlugins(mathml),
+      ...isolatePlugins([rehypeMathML]),
       partial(lineBreaks, options),
       highlightCode,
       partial(replace, options),

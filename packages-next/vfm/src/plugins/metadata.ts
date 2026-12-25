@@ -14,6 +14,7 @@ import type { VFile } from 'vfile';
 import * as v from 'valibot';
 import { debug } from '../utils.js';
 import { mdast as attr } from './attr.js';
+import { CodeOptionsSchema } from './code.js';
 import { DocumentSerializableOptionsSchema } from './document.js';
 import {
   FigcaptionInlineOptionsSchema,
@@ -38,6 +39,7 @@ export const VFMSettingsSchema = v.intersect([
   DocumentSerializableOptionsSchema,
   FigureOptionsSchema,
   FigcaptionInlineOptionsSchema,
+  CodeOptionsSchema,
   YamlFootnoteOptionsSchema,
   RewriteRelativeHrefExtensionsOptionsSchema,
   YamlTableOptionsSchema,

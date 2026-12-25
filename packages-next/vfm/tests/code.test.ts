@@ -542,6 +542,36 @@ test(
 );
 
 test(
+  'languagesWithoutPreClass: the `<pre>` of a listed language has no class',
+  buildHtmlTestingCode(
+    stripIndent`
+    \`\`\`js
+    'Hello code'
+    \`\`\`
+
+    \`\`\`css
+    a {}
+    \`\`\`
+    `,
+    `<pre><code class="language-js"><span class="token string">'Hello code'</span></code></pre>\n<pre class="language-css"><code class="language-css"><span class="token selector">a</span> <span class="token punctuation">{</span><span class="token punctuation">}</span></code></pre>`,
+    { languagesWithoutPreClass: ['js'] },
+  ),
+);
+
+test(
+  'languagesWithoutPreClass: code with a title',
+  buildHtmlTestingCode(
+    stripIndent`
+    \`\`\`js:app.js
+    'Hello code'
+    \`\`\`
+    `,
+    `<figure><figcaption>app.js</figcaption><pre><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>`,
+    { languagesWithoutPreClass: ['js'] },
+  ),
+);
+
+test(
   'code in raw HTML is highlighted by its language class',
   buildHtmlTestingCode(
     `<pre><code class="sample language-js">'&lt;b&gt;'</code></pre>`,

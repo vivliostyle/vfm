@@ -610,6 +610,14 @@ test.each(['mathjax', 'mathml'])(
   },
 );
 
+test('vfm.languagesWithoutPreClass overrides the option', () => {
+  const md = `---\nvfm:\n  partial: true\n  languagesWithoutPreClass:\n    - text\n---\n\n\`\`\`\na\n\`\`\`\n`;
+  expect(readMetadata(md).vfm?.languagesWithoutPreClass).toEqual(['text']);
+  expect(stringify(md, { languagesWithoutPreClass: ['js'] })).toBe(
+    '<pre><code class="language-text">a</code></pre>',
+  );
+});
+
 test.each([true, false])('vfm.math is removed and ignored: %s', (value) => {
   const md = `---\nvfm:\n  partial: true\n  math: ${value}\n---\n\n$x = y$\n`;
   expect(readMetadata(md).vfm).not.toHaveProperty('math');

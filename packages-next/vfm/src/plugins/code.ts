@@ -38,6 +38,14 @@ export const CodeOptionsSchema = v.object({
       v.description('Assign ID to figcaption instead of the `<code>` element.'),
     ),
   ),
+  languagesWithoutPreClass: v.optional(
+    v.pipe(
+      v.array(v.string()),
+      v.description(
+        'Languages of fenced code whose `<pre>` gets no `language-*` class. The `<code>` has the class of every language. `math` is always among them.',
+      ),
+    ),
+  ),
 });
 
 export type CodeOptions = v.InferInput<typeof CodeOptionsSchema>;
@@ -127,11 +135,15 @@ const element = (
  * attributes, wrapped in `<figure>` with a `<figcaption>` when the code has a
  * title.
  * @param options - `assignIdToFigcaption` moves the id from `<code>` to
- *   `<figcaption>`.
+ *   `<figcaption>`. `languagesWithoutPreClass` lists the languages whose
+ *   `<pre>` gets no language class.
  * @returns Handler.
  */
 export const handler =
-  ({ assignIdToFigcaption = false }: CodeOptions = {}): Handler =>
+  ({
+    assignIdToFigcaption = false,
+    languagesWithoutPreClass = [],
+  }: CodeOptions = {}): Handler =>
   (state, maybeMdastNode) => {
     if (!isCodeNode(maybeMdastNode)) return undefined;
 
@@ -154,7 +166,11 @@ export const handler =
     const code = element('code', node.data?.hProperties ?? {}, children);
     code.properties = setClassList(code, [langClass, ...getClassList(code)]);
     state.patch(node, code);
-    const pre = element('pre', { className: [langClass] }, [code]);
+    const pre = element(
+      'pre',
+      languagesWithoutPreClass.includes(lang) ? {} : { className: [langClass] },
+      [code],
+    );
     state.patch(node, pre);
 
     if (figcaptionChildren.length === 0) {

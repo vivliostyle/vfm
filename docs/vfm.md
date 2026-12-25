@@ -12,6 +12,7 @@ VFM syntax and features are listed in ascending alphabetical (`A`-`Z`) order.
 
 - [Code](#code)
   - [with caption](#with-caption)
+  - [Languages without the class of pre](#languages-without-the-class-of-pre)
 - [Command line](#command-line)
 - [Emphasis and CJK](#emphasis-and-cjk)
 - [Footnotes](#footnotes)
@@ -147,6 +148,30 @@ figure:has(> pre.language-javascript) {
 figure:has(> pre.language-javascript) figcaption {
 }
 ```
+
+### Languages without the class of pre
+
+In the next version of VFM (`packages-next/vfm`, remark 13 generation), the `languagesWithoutPreClass` option lists the languages of fenced code whose `<pre>` gets no `language-*` class. The `<code>` has the class of every language.
+
+- `stringify` / `VFM` API options: `languagesWithoutPreClass: ['mermaid']`
+- CLI options: `--languages-without-pre-class mermaid` (repeatable)
+- Frontmatter: `languagesWithoutPreClass: [mermaid]` of `vfm:` property
+
+**VFM**
+
+````md
+```mermaid
+graph TD
+```
+````
+
+**HTML** (`languagesWithoutPreClass: ['mermaid']`)
+
+```html
+<pre><code class="language-mermaid"><span class="token keyword">graph</span> TD</code></pre>
+```
+
+`math` is always one of these languages, whatever the option lists. Fenced code of the language `math` is a display equation, and the converter takes a `<pre>` with the class `language-math` as an inline formula. Refer to [Math renderer](#math-renderer).
 
 ## Command line
 
@@ -422,6 +447,7 @@ Text
 | `theme`             | `String`  | -       | Vivliostyle theme package or bare CSS file. |
 | `imgFigcaptionOrder` | `String` | `'img-figcaption'` | Order of `img` and `figcaption` elements in `figure`, value is `'img-figcaption'` or `'figcaption-img'`. Refer to [Order of img and figcaption](#order-of-img-and-figcaption). |
 | `assignIdToFigcaption` | `Boolean` | `false` | Assign ID to `figcaption` instead of `img` / `code`. Refer to [Assign ID to figcaption](#assign-id-to-figcaption). |
+| `languagesWithoutPreClass` | `String[]` | -     | Languages of fenced code whose `<pre>` gets no `language-*` class. Only in the next version. Refer to [Languages without the class of pre](#languages-without-the-class-of-pre). |
 | `captionlessImagePolicy` | `String` | `'paragraph'` | How to render an image-only paragraph whose `alt` is empty, value is `'paragraph'`, `'figure'` or `'figure-with-figcaption'`. Removed in the next version. Refer to [Captionless image policy](#captionless-image-policy). |
 | `parseFigcaptionAsInline` | `Boolean` | `false` | Re-parse figcaption text as inline markdown. Refer to [Parse figcaption as inline markdown](#parse-figcaption-as-inline-markdown). |
 | `footnote`          | `String`  | `'pandoc'` | Footnote output mode, value is `'pandoc'`, `'dpub'` or `'gcpm'`. Refer to [Footnote mode](#footnote-mode). |

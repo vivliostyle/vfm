@@ -196,6 +196,7 @@ export function VFM(
     lineBreaks,
     imgFigcaptionOrder,
     assignIdToFigcaption,
+    languagesWithoutPreClass,
     parseFigcaptionAsInline,
     footnote,
     rewriteRelativeHrefExtensions,
@@ -220,6 +221,9 @@ export function VFM(
     if (metadata.vfm.assignIdToFigcaption !== undefined) {
       assignIdToFigcaption = metadata.vfm.assignIdToFigcaption;
     }
+    if (metadata.vfm.languagesWithoutPreClass !== undefined) {
+      languagesWithoutPreClass = metadata.vfm.languagesWithoutPreClass;
+    }
     if (metadata.vfm.parseFigcaptionAsInline !== undefined) {
       parseFigcaptionAsInline = metadata.vfm.parseFigcaptionAsInline;
     }
@@ -243,6 +247,7 @@ export function VFM(
   const { handlers, hastPlugins } = html({
     imgFigcaptionOrder,
     assignIdToFigcaption,
+    languagesWithoutPreClass,
     parseFigcaptionAsInline,
     footnote,
     lineBreaks,

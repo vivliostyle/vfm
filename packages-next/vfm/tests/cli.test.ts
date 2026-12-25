@@ -182,10 +182,15 @@ test('repeatable options take one value each', () => {
     'md',
     '--rewrite-relative-href-extensions',
     'markdown',
+    '--languages-without-pre-class',
+    'mermaid',
+    '--languages-without-pre-class',
+    'dot',
     'input.md',
   ]);
   expect(filepath).toBe('input.md');
   expect(options.style).toEqual(['a.css', 'b.css']);
+  expect(options.languagesWithoutPreClass).toEqual(['mermaid', 'dot']);
   expect(options.rewriteRelativeHrefExtensions).toEqual(['md', 'markdown']);
 });
 

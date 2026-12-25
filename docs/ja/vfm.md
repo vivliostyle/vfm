@@ -8,6 +8,7 @@ VFM の記法と機能を見出しカッコ内のアルファベット昇順（`
 
 - [コード (Code)](#%E3%82%B3%E3%83%BC%E3%83%89-code)
   - [キャプションをつける (with caption)](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%82%92%E3%81%A4%E3%81%91%E3%82%8B-with-caption)
+  - [pre にクラスを付けない言語 (Languages without the class of pre)](#pre-%E3%81%AB%E3%82%AF%E3%83%A9%E3%82%B9%E3%82%92%E4%BB%98%E3%81%91%E3%81%AA%E3%81%84%E8%A8%80%E8%AA%9E-languages-without-the-class-of-pre)
 - [コマンドライン (Command line)](#%E3%82%B3%E3%83%9E%E3%83%B3%E3%83%89%E3%83%A9%E3%82%A4%E3%83%B3-command-line)
 - [強調と CJK (Emphasis and CJK)](#%E5%BC%B7%E8%AA%BF%E3%81%A8-cjk-emphasis-and-cjk)
 - [脚注 (Footnotes)](#%E8%84%9A%E6%B3%A8-footnotes)
@@ -141,6 +142,30 @@ figure:has(> pre.language-javascript) {
 figure:has(> pre.language-javascript) figcaption {
 }
 ```
+
+### pre にクラスを付けない言語 (Languages without the class of pre)
+
+VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) では、`languagesWithoutPreClass` オプションで、`<pre>` に `language-*` クラスを付けないフェンス コード ブロックの言語を列挙できます。`<code>` は、どの言語でもそのクラスを持ちます。
+
+- `stringify` / `VFM` API のオプション : `languagesWithoutPreClass: ['mermaid']`
+- CLI オプション : `--languages-without-pre-class mermaid` (複数回指定可)
+- フロントマター : `vfm:` プロパティへ `languagesWithoutPreClass: [mermaid]`
+
+**VFM**
+
+````md
+```mermaid
+graph TD
+```
+````
+
+**HTML** (`languagesWithoutPreClass: ['mermaid']`)
+
+```html
+<pre><code class="language-mermaid"><span class="token keyword">graph</span> TD</code></pre>
+```
+
+`math` は、オプションの指定にかかわらず常にこの言語に含まれます。言語が `math` のフェンス コード ブロックはディスプレイ数式になり、変換処理は `language-math` クラスを持つ `<pre>` をインライン数式として扱うためです。[数式レンダラー (Math renderer)](#%E6%95%B0%E5%BC%8F%E3%83%AC%E3%83%B3%E3%83%80%E3%83%A9%E3%83%BC-math-renderer) を参照してください。
 
 ## コマンドライン (Command line)
 
@@ -416,6 +441,7 @@ author: 'Author'
 | `theme`             | `String`  | -       | Vivliostyle の theme パッケージか、CSS ファイルをそのまま指定する。 |
 | `imgFigcaptionOrder` | `String` | `'img-figcaption'` | `figure` 内の `img` と `figcaption` の順序。指定可能な値は `'img-figcaption'` または `'figcaption-img'`。[img と figcaption の順序 (Order of img and figcaption)](#img-%E3%81%A8-figcaption-%E3%81%AE%E9%A0%86%E5%BA%8F-order-of-img-and-figcaption) を参照。 |
 | `assignIdToFigcaption` | `Boolean` | `false` | ID を `img` / `code` ではなく `figcaption` へ付与する。[figcaption への ID 付与 (Assign ID to figcaption)](#figcaption-%E3%81%B8%E3%81%AE-id-%E4%BB%98%E4%B8%8E-assign-id-to-figcaption) を参照。 |
+| `languagesWithoutPreClass` | `String[]` | -     | `<pre>` に `language-*` クラスを付けないフェンス コード ブロックの言語。次期バージョンのみ。[pre にクラスを付けない言語 (Languages without the class of pre)](#pre-%E3%81%AB%E3%82%AF%E3%83%A9%E3%82%B9%E3%82%92%E4%BB%98%E3%81%91%E3%81%AA%E3%81%84%E8%A8%80%E8%AA%9E-languages-without-the-class-of-pre) を参照。 |
 | `captionlessImagePolicy` | `String` | `'paragraph'` | `alt` が空の画像だけからなる段落の出力方法。指定可能な値は `'paragraph'`、`'figure'` または `'figure-with-figcaption'`。[キャプションなし画像のポリシー (Captionless image policy)](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AA%E3%81%97%E7%94%BB%E5%83%8F%E3%81%AE%E3%83%9D%E3%83%AA%E3%82%B7%E3%83%BC-captionless-image-policy) を参照。次期バージョンでは廃止。 |
 | `parseFigcaptionAsInline` | `Boolean` | `false` | キャプションのテキストをインライン Markdown として再解析する。[キャプションのインライン Markdown 解析 (Parse figcaption as inline markdown)](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AE%E3%82%A4%E3%83%B3%E3%83%A9%E3%82%A4%E3%83%B3-markdown-%E8%A7%A3%E6%9E%90-parse-figcaption-as-inline-markdown) を参照。 |
 | `footnote`          | `String`  | `'pandoc'` | 脚注の出力モード。指定可能な値は `'pandoc'`、`'dpub'` または `'gcpm'`。[脚注モード (Footnote mode)](#%E8%84%9A%E6%B3%A8%E3%83%A2%E3%83%BC%E3%83%89-footnote-mode) を参照。 |

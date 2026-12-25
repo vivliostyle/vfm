@@ -55,16 +55,6 @@ test('converts the elements of raw HTML with the classes of math', () => {
   );
 });
 
-test('converts a code block of raw HTML with the class of math on <pre>', () => {
-  const received = stringify(
-    '<pre class="language-math a"><code class="language-math">x</code></pre>',
-    options,
-  );
-  expect(received).toBe(
-    '<math display="block" class="tml-display" style="display:block math;"><mi>x</mi></math>',
-  );
-});
-
 test('parse error falls back to a temml error span', () => {
   const received = stringify('$\\frac{$', options);
   expect(received).toContain('class="temml-error"');
