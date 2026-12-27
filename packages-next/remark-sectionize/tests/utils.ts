@@ -1,4 +1,3 @@
-import format from 'rehype-format';
 import raw from 'rehype-raw';
 import rehypeStringify from 'rehype-stringify';
 import { mdast as attribute } from '@vivliostyle/remark-attribute-next';
@@ -10,10 +9,10 @@ import { mdast as section } from '../src/section.js';
 
 /**
  * Render Markdown through remark-gfm, the VFM attribute plugin (for
- * `{#id .class hidden}` on headings), sectionize, remark-rehype, rehype-raw
- * and rehype-format.
+ * `{#id .class hidden}` on headings), sectionize, remark-rehype and
+ * rehype-raw.
  * @param md - Markdown source.
- * @returns Formatted HTML.
+ * @returns HTML.
  */
 export const stringify = (md: string): string => {
   const processor = unified()
@@ -22,7 +21,6 @@ export const stringify = (md: string): string => {
     .use(attribute, { scope: 'permissive' })
     .use(section)
     .use(remarkRehype, { allowDangerousHtml: true })
-    .use(raw)
-    .use(format);
+    .use(raw);
   return String(processor.use(rehypeStringify).processSync(md));
 };

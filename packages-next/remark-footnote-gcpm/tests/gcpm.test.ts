@@ -1,4 +1,3 @@
-import rehypeFormat from 'rehype-format';
 import rehypeStringify from 'rehype-stringify';
 import { mdast as footnoteInline } from '@vivliostyle/remark-footnote-inline-next';
 import remarkGfm from 'remark-gfm';
@@ -18,7 +17,7 @@ import {
  * `vfm/tests/footnotes.test.ts`.
  * @param md - Markdown source.
  * @param options - Footnote options.
- * @returns Formatted HTML.
+ * @returns HTML.
  */
 const stringify = (
   md: string,
@@ -41,7 +40,6 @@ const stringify = (
           },
         ],
         hastTransformer,
-        rehypeFormat,
         rehypeStringify,
       ])
       .processSync(md),
@@ -53,18 +51,14 @@ test('basic', () => {
 
 [^1]: [VFM](https://github.com/vivliostyle/vfm)`;
   const received = stringify(md);
-  const expected = `
-<p>VFM is developed in the GitHub repository<span class="footnote" id="fn-1" role="doc-footnote"><a href="https://github.com/vivliostyle/vfm">VFM</a></span>.</p>
-`;
+  const expected = `<p>VFM is developed in the GitHub repository<span class="footnote" id="fn-1" role="doc-footnote"><a href="https://github.com/vivliostyle/vfm">VFM</a></span>.</p>`;
   expect(received).toBe(expected);
 });
 
 test('inline footnote', () => {
   const md = `Footnotes can also be written inline^[This part is a footnote.].`;
   const received = stringify(md);
-  const expected = `
-<p>Footnotes can also be written inline<span class="footnote" id="fn-1" role="doc-footnote">This part is a footnote.</span>.</p>
-`;
+  const expected = `<p>Footnotes can also be written inline<span class="footnote" id="fn-1" role="doc-footnote">This part is a footnote.</span>.</p>`;
   expect(received).toBe(expected);
 });
 
@@ -76,12 +70,8 @@ Second reference[^2].
 
 [^2]: Second footnote content`;
   const received = stringify(md);
-  const expected = `
-<p>
-  First reference<span class="footnote" id="fn-1" role="doc-footnote">First footnote content</span>.
-  Second reference<span class="footnote" id="fn-2" role="doc-footnote">Second footnote content</span>.
-</p>
-`;
+  const expected = `<p>First reference<span class="footnote" id="fn-1" role="doc-footnote">First footnote content</span>.
+Second reference<span class="footnote" id="fn-2" role="doc-footnote">Second footnote content</span>.</p>`;
   expect(received).toBe(expected);
 });
 
@@ -93,9 +83,7 @@ test('custom properties', () => {
     mode: 'gcpm',
     body: { class: 'my-footnote', 'data-type': 'note' },
   });
-  const expected = `
-<p>Reference<span id="fn-1" role="doc-footnote" class="my-footnote" data-type="note">Footnote with custom props</span>.</p>
-`;
+  const expected = `<p>Reference<span id="fn-1" role="doc-footnote" class="my-footnote" data-type="note">Footnote with custom props</span>.</p>`;
   expect(received).toBe(expected);
 });
 
@@ -107,18 +95,14 @@ test('custom properties with id override', () => {
     mode: 'gcpm',
     body: { id: 'custom-id', class: 'my-footnote' },
   });
-  const expected = `
-<p>Reference<span id="custom-id" role="doc-footnote" class="my-footnote">Footnote with custom id</span>.</p>
-`;
+  const expected = `<p>Reference<span id="custom-id" role="doc-footnote" class="my-footnote">Footnote with custom id</span>.</p>`;
   expect(received).toBe(expected);
 });
 
 test('no footnotes present', () => {
   const md = `Just plain text without footnotes.`;
   const received = stringify(md);
-  const expected = `
-<p>Just plain text without footnotes.</p>
-`;
+  const expected = `<p>Just plain text without footnotes.</p>`;
   expect(received).toBe(expected);
 });
 
@@ -133,9 +117,7 @@ test('factory selector class via shorthand', () => {
       (props, children) =>
         h('.foobar', props, ...children),
   });
-  const expected = `
-<p>Reference<span class="foobar" id="fn-1" role="doc-footnote">Footnote content</span>.</p>
-`;
+  const expected = `<p>Reference<span class="foobar" id="fn-1" role="doc-footnote">Footnote content</span>.</p>`;
   expect(received).toBe(expected);
 });
 
@@ -161,10 +143,8 @@ Ccc aaa[^a].
 [^a]: Aaaaaa
 [^b]: Bbbbbb`;
   const received = stringify(md);
-  const expected = `
-<p>Aaa<span class="footnote" id="fn-a" role="doc-footnote">Aaaaaa</span> bbb<span class="footnote" id="fn-b" role="doc-footnote">Bbbbbb</span>.</p>
-<p>Ccc aaa<a href="#fn-a" class="footnote-duplicated-call" role="doc-noteref"></a>.</p>
-`;
+  const expected = `<p>Aaa<span class="footnote" id="fn-a" role="doc-footnote">Aaaaaa</span> bbb<span class="footnote" id="fn-b" role="doc-footnote">Bbbbbb</span>.</p>
+<p>Ccc aaa<a href="#fn-a" class="footnote-duplicated-call" role="doc-noteref"></a>.</p>`;
   expect(received).toBe(expected);
 });
 
@@ -178,10 +158,8 @@ Bbb[^a].
     mode: 'gcpm',
     duplicatedCall: { 'data-custom': 'true' },
   });
-  const expected = `
-<p>Aaa<span class="footnote" id="fn-a" role="doc-footnote">Aaaaaa</span>.</p>
-<p>Bbb<a href="#fn-a" class="footnote-duplicated-call" role="doc-noteref" data-custom="true"></a>.</p>
-`;
+  const expected = `<p>Aaa<span class="footnote" id="fn-a" role="doc-footnote">Aaaaaa</span>.</p>
+<p>Bbb<a href="#fn-a" class="footnote-duplicated-call" role="doc-noteref" data-custom="true"></a>.</p>`;
   expect(received).toBe(expected);
 });
 
@@ -198,10 +176,8 @@ Bbb[^a].
       (props) =>
         h('a', { ...props, 'data-factory': 'yes' }),
   });
-  const expected = `
-<p>Aaa<span class="footnote" id="fn-a" role="doc-footnote">Aaaaaa</span>.</p>
-<p>Bbb<a href="#fn-a" class="footnote-duplicated-call" role="doc-noteref" data-factory="yes"></a>.</p>
-`;
+  const expected = `<p>Aaa<span class="footnote" id="fn-a" role="doc-footnote">Aaaaaa</span>.</p>
+<p>Bbb<a href="#fn-a" class="footnote-duplicated-call" role="doc-noteref" data-factory="yes"></a>.</p>`;
   expect(received).toBe(expected);
 });
 

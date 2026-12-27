@@ -1,4 +1,3 @@
-import rehypeFormat from 'rehype-format';
 import rehypeRaw from 'rehype-raw';
 import rehypeStringify from 'rehype-stringify';
 import { mdast as footnoteInline } from '@vivliostyle/remark-footnote-inline-next';
@@ -19,7 +18,7 @@ import {
  * `vfm/tests/footnotes.test.ts`.
  * @param md - Markdown source.
  * @param options - Footnote options.
- * @returns Formatted HTML.
+ * @returns HTML.
  */
 const stringify = (
   md: string,
@@ -35,7 +34,6 @@ const stringify = (
         [remarkRehype, { allowDangerousHtml: true, handlers: toHastHandlers }],
         rehypeRaw,
         hastTransformer,
-        rehypeFormat,
         rehypeStringify,
       ])
       .processSync(md),
@@ -47,20 +45,15 @@ test('basic reference footnote', () => {
 
 [^1]: Footnote content`;
   const received = stringify(md);
-  const expected = `
-<p>Text with footnote<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
-<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Footnote content</aside>
-`;
+  const expected = `<p>Text with footnote<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
+<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Footnote content</aside>`;
   expect(received).toBe(expected);
 });
 
 test('inline footnote', () => {
   const md = `Text with inline^[Inline content].`;
   const received = stringify(md);
-  const expected = `
-<p>Text with inline<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
-<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Inline content</aside>
-`;
+  const expected = `<p>Text with inline<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Inline content</aside>`;
   expect(received).toBe(expected);
 });
 
@@ -71,11 +64,9 @@ test('multiple footnotes in same paragraph', () => {
 
 [^2]: Second note`;
   const received = stringify(md);
-  const expected = `
-<p>First<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a> and second<a id="fnref2" href="#fn2" class="footnote-ref" role="doc-noteref"><sup>2</sup></a>.</p>
+  const expected = `<p>First<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a> and second<a id="fnref2" href="#fn2" class="footnote-ref" role="doc-noteref"><sup>2</sup></a>.</p>
 <aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>First note</aside>
-<aside id="fn2" class="footnote" role="doc-footnote"><a href="#fnref2" class="footnote-back" role="doc-backlink"><sup>2</sup></a>Second note</aside>
-`;
+<aside id="fn2" class="footnote" role="doc-footnote"><a href="#fnref2" class="footnote-back" role="doc-backlink"><sup>2</sup></a>Second note</aside>`;
   expect(received).toBe(expected);
 });
 
@@ -88,21 +79,17 @@ Second paragraph[^2].
 
 [^2]: Second note`;
   const received = stringify(md);
-  const expected = `
-<p>First paragraph<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
+  const expected = `<p>First paragraph<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
 <p>Second paragraph<a id="fnref2" href="#fn2" class="footnote-ref" role="doc-noteref"><sup>2</sup></a>.</p>
 <aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>First note</aside>
-<aside id="fn2" class="footnote" role="doc-footnote"><a href="#fnref2" class="footnote-back" role="doc-backlink"><sup>2</sup></a>Second note</aside>
-`;
+<aside id="fn2" class="footnote" role="doc-footnote"><a href="#fnref2" class="footnote-back" role="doc-backlink"><sup>2</sup></a>Second note</aside>`;
   expect(received).toBe(expected);
 });
 
 test('no footnotes present', () => {
   const md = `Just plain text.`;
   const received = stringify(md);
-  const expected = `
-<p>Just plain text.</p>
-`;
+  const expected = `<p>Just plain text.</p>`;
   expect(received).toBe(expected);
 });
 
@@ -113,11 +100,9 @@ one more line
 
 [^1]: footnote body`;
   const received = stringify(md);
-  const expected = `
-<p>test<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></p>
+  const expected = `<p>test<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></p>
 <p>one more line</p>
-<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>footnote body</aside>
-`;
+<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>footnote body</aside>`;
   expect(received).toBe(expected);
 });
 
@@ -130,9 +115,10 @@ Text with footnote[^1].
 
 [^1]: Deleted footnote`;
   const received = stringify(md);
-  const expected = `<del><p>Text with footnote<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p></del>
-<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Deleted footnote</aside>
-`;
+  const expected = `<del>
+<p>Text with footnote<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
+</del>
+<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Deleted footnote</aside>`;
   expect(received).toBe(expected);
 });
 
@@ -141,10 +127,8 @@ test('aside escapes recursively through nested transparent elements', () => {
 
 [^1]: Nested footnote`;
   const received = stringify(md);
-  const expected = `
-<p><del><ins>Text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></ins></del> after.</p>
-<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Nested footnote</aside>
-`;
+  const expected = `<p><del><ins>Text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></ins></del> after.</p>
+<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Nested footnote</aside>`;
   expect(received).toBe(expected);
 });
 
@@ -153,10 +137,8 @@ test('call props on reference', () => {
 
 [^1]: Footnote content`;
   const received = stringify(md, { mode: 'dpub', call: { class: 'my-ref' } });
-  const expected = `
-<p>Reference<a id="fnref1" href="#fn1" class="my-ref" role="doc-noteref"><sup>1</sup></a>.</p>
-<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Footnote content</aside>
-`;
+  const expected = `<p>Reference<a id="fnref1" href="#fn1" class="my-ref" role="doc-noteref"><sup>1</sup></a>.</p>
+<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Footnote content</aside>`;
   expect(received).toBe(expected);
 });
 
@@ -165,10 +147,8 @@ test('body props on aside', () => {
 
 [^1]: Footnote content`;
   const received = stringify(md, { mode: 'dpub', body: { class: 'my-note' } });
-  const expected = `
-<p>Reference<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
-<aside id="fn1" class="my-note" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Footnote content</aside>
-`;
+  const expected = `<p>Reference<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
+<aside id="fn1" class="my-note" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Footnote content</aside>`;
   expect(received).toBe(expected);
 });
 
@@ -185,10 +165,8 @@ test('body factory can customize backlink', () => {
       (props, [backlink, ...content]) =>
         h('aside', props, backlink, ') ', ...content),
   });
-  const expected = `
-<p>Reference<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
-<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>) Footnote content</aside>
-`;
+  const expected = `<p>Reference<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
+<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>) Footnote content</aside>`;
   expect(received).toBe(expected);
 });
 
@@ -203,10 +181,8 @@ test('call factory selector class via shorthand', () => {
       (props, children) =>
         h('.foobar', props, ...children),
   });
-  const expected = `
-<p>Reference<a class="foobar footnote-ref" id="fnref1" href="#fn1" role="doc-noteref"><sup>1</sup></a>.</p>
-<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Footnote content</aside>
-`;
+  const expected = `<p>Reference<a class="foobar footnote-ref" id="fnref1" href="#fn1" role="doc-noteref"><sup>1</sup></a>.</p>
+<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Footnote content</aside>`;
   expect(received).toBe(expected);
 });
 
@@ -221,10 +197,8 @@ test('body factory selector class via shorthand', () => {
       (props, children) =>
         h('.foobar', props, ...children),
   });
-  const expected = `
-<p>Reference<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
-<aside class="foobar footnote" id="fn1" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Footnote content</aside>
-`;
+  const expected = `<p>Reference<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
+<aside class="foobar footnote" id="fn1" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Footnote content</aside>`;
   expect(received).toBe(expected);
 });
 
@@ -236,12 +210,10 @@ Ccc aaa[^a].
 [^a]: Aaaaaa
 [^b]: Bbbbbb`;
   const received = stringify(md);
-  const expected = `
-<p>Aaa<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a> bbb<a id="fnref2" href="#fn2" class="footnote-ref" role="doc-noteref"><sup>2</sup></a>.</p>
+  const expected = `<p>Aaa<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a> bbb<a id="fnref2" href="#fn2" class="footnote-ref" role="doc-noteref"><sup>2</sup></a>.</p>
 <p>Ccc aaa<a id="fnref1-1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
 <aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Aaaaaa</aside>
-<aside id="fn2" class="footnote" role="doc-footnote"><a href="#fnref2" class="footnote-back" role="doc-backlink"><sup>2</sup></a>Bbbbbb</aside>
-`;
+<aside id="fn2" class="footnote" role="doc-footnote"><a href="#fnref2" class="footnote-back" role="doc-backlink"><sup>2</sup></a>Bbbbbb</aside>`;
   expect(received).toBe(expected);
 });
 
@@ -250,20 +222,15 @@ test('raw HTML in a reference footnote', () => {
 
 [^1]: Press <kbd>K</kbd>`;
   const received = stringify(md);
-  const expected = `
-<p>Text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
-<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Press <kbd>K</kbd></aside>
-`;
+  const expected = `<p>Text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
+<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Press <kbd>K</kbd></aside>`;
   expect(received).toBe(expected);
 });
 
 test('raw HTML in an inline footnote', () => {
   const md = `Text^[Press <kbd>K</kbd>].`;
   const received = stringify(md);
-  const expected = `
-<p>Text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
-<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Press <kbd>K</kbd></aside>
-`;
+  const expected = `<p>Text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Press <kbd>K</kbd></aside>`;
   expect(received).toBe(expected);
 });
 
@@ -272,11 +239,8 @@ test('unclosed raw HTML ends with the footnote content', () => {
 
 Second`;
   const received = stringify(md);
-  const expected = `
-<p>First<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
-<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a><b>one</b></aside>
-<p>Second</p>
-`;
+  const expected = `<p>First<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a><b>one</b></aside>
+<p>Second</p>`;
   expect(received).toBe(expected);
 });
 
