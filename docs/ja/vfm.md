@@ -261,6 +261,37 @@ VFM は GitHub リポジトリで開発しています[^1].
 }
 ```
 
+VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) では、`footnote: 'pandoc'` は [Pandoc](https://pandoc.org/) 3.15 と同じ脚注 HTML を出力します。前述の例は次の HTML になります。
+
+```html
+<p>VFM は GitHub リポジトリで開発しています<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>.
+イシューは GitHub で管理します<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>.
+脚注は行の中に記述することもできます<a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a>.</p>
+<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
+<hr>
+<ol>
+<li id="fn1"><p><a href="https://github.com/vivliostyle/vfm">VFM</a><a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn2"><p><a href="https://github.com/vivliostyle/vfm/issues">イシュー</a><a href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn3"><p>この部分が脚注です。<a href="#fnref3" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+```
+
+現行バージョンと次期バージョンの違いは次の表のとおりです。
+
+| | 現行バージョン | 次期バージョン |
+| --- | --- | --- |
+| `<section>` の属性 | `class="footnotes"` | `id="footnotes"` と `class="footnotes footnotes-end-of-document"` |
+| `<li>` の属性 | `id` と `role="doc-endnote"` | `id` |
+| 単一段落の脚注 | 内容を `<li>` の直下に出力 | 内容を `<p>` で囲んで出力 |
+| バックリンクの文字 | `↩` (U+21A9) | `↩︎` (U+21A9 + U+FE0E [VARIATION SELECTOR-15]。iOS で矢印が絵文字として表示されるのを防ぐため) |
+| 末尾が段落以外 (リストなど) の脚注のバックリンク | 独立した `<p>` で囲む | 末尾ブロックの後で改行し、`<li>` の直下に出力 |
+| 脚注参照 (`<a>`) の属性順 | `id`、`href`、`class`、`role` | `href`、`class`、`id`、`role` |
+
+`[role='doc-endnote']` を指定している CSS は、次期バージョンでは適用されません。代わりに `.footnotes > ol > li` を使用してください。
+
+どちらのバージョンでも、同じ定義への複数の参照は 1 つの脚注を共有します。各参照には同じ脚注番号が付き、2 回目以降の参照には `fnref1-1`、`fnref1-2` のような `id` が振られ、脚注には各参照へのバックリンクが付きます。一方、Pandoc 3.15 は参照ごとに別々の脚注を出力します。脚注の共有については [Pandoc で議論中](https://github.com/jgm/pandoc/issues/1603)です。
+
 ### 脚注モード (Footnote mode)
 
 脚注の出力方法を `footnote` オプションで選択します (`pandoc`、`dpub`、`gcpm`)。
