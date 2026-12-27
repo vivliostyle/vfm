@@ -383,9 +383,6 @@ importers:
       '@vivliostyle/remark-footnote-inline-next':
         specifier: workspace:*
         version: link:../remark-footnote-inline
-      rehype-format:
-        specifier: ^5.0.1
-        version: 5.0.1
       rehype-stringify:
         specifier: ^10.0.1
         version: 10.0.1
