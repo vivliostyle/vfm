@@ -16,7 +16,13 @@ test('pandoc: disabled by default', () => {
 
 [^1]: Footnote content`;
   const received = stringify(md, { partial: true });
-  const expected = `<p>Reference<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p><section class="footnotes" role="doc-endnotes"><hr><ol><li id="fn1" role="doc-endnote">Footnote content<a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></li></ol></section>`;
+  const expected = `<p>Reference<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>.</p>
+<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
+<hr>
+<ol>
+<li id="fn1"><p>Footnote content<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
+</ol>
+</section>`;
   expect(received).toBe(expected);
 });
 
@@ -110,7 +116,13 @@ test('Heading title and section id without inline footnotes text', () => {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 </head>
 <body>
-<section class="level1"><h1 id="test">Test<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></h1></section><section class="footnotes" role="doc-endnotes"><hr><ol><li id="fn1" role="doc-endnote">Test<a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></li></ol></section>
+<section class="level1"><h1 id="test">Test<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></h1></section>
+<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
+<hr>
+<ol>
+<li id="fn1"><p>Test<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
+</ol>
+</section>
 </body>
 </html>
 `;

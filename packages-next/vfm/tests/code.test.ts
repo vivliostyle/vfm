@@ -627,7 +627,7 @@ test(
         'Hello code'
         \`\`\`
     `,
-    `<p>text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></p><section class="footnotes" role="doc-endnotes"><hr><ol><li id="fn1" role="doc-endnote"><p>note</p><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre><a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></li></ol></section>`,
+    `<p>text<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>\n<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">\n<hr>\n<ol>\n<li id="fn1"><p>note</p>\n<pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre>\n<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></li>\n</ol>\n</section>`,
   ),
 );
 

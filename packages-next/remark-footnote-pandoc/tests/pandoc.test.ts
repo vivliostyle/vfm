@@ -14,9 +14,11 @@ import { createPandocFootnotePlugin } from '../src/index.js';
  * `<body>`), matching the expected strings migrated verbatim from
  * `vfm/tests/footnotes.test.ts`.
  * @param md - Markdown source.
- * @returns Formatted HTML.
+ * @param options - Pass `format: false` to skip `rehype-format` and keep the
+ *   plugin's raw HTML output.
+ * @returns HTML.
  */
-const stringify = (md: string): string => {
+const stringify = (md: string, { format = true } = {}): string => {
   const { toHastHandlers, hastTransformer } = createPandocFootnotePlugin();
   return String(
     unified()
@@ -34,7 +36,7 @@ const stringify = (md: string): string => {
           },
         ],
         hastTransformer,
-        rehypeFormat,
+        ...(format ? [rehypeFormat] : []),
         rehypeStringify,
       ])
       .processSync(md),
@@ -47,11 +49,13 @@ test('Footnotes', () => {
 [^1]: [VFM](https://github.com/vivliostyle/vfm)`;
   const received = stringify(md);
   const expected = `
-<p>VFM is developed in the GitHub repository<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
-<section class="footnotes" role="doc-endnotes">
+<p>VFM is developed in the GitHub repository<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>.</p>
+<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
   <hr>
   <ol>
-    <li id="fn1" role="doc-endnote"><a href="https://github.com/vivliostyle/vfm">VFM</a><a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></li>
+    <li id="fn1">
+      <p><a href="https://github.com/vivliostyle/vfm">VFM</a><a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p>
+    </li>
   </ol>
 </section>
 `;
@@ -62,11 +66,13 @@ test('Inline', () => {
   const md = `Footnotes can also be written inline^[This part is a footnote.].`;
   const received = stringify(md);
   const expected = `
-<p>Footnotes can also be written inline<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
-<section class="footnotes" role="doc-endnotes">
+<p>Footnotes can also be written inline<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>.</p>
+<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
   <hr>
   <ol>
-    <li id="fn1" role="doc-endnote">This part is a footnote.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></li>
+    <li id="fn1">
+      <p>This part is a footnote.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p>
+    </li>
   </ol>
 </section>
 `;
@@ -85,16 +91,22 @@ Footnotes can also be written inline^[This part is a footnote.].
   const received = stringify(md);
   const expected = `
 <p>
-  VFM is developed in the GitHub repository<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.
-  Issues are managed on GitHub<a id="fnref2" href="#fn2" class="footnote-ref" role="doc-noteref"><sup>2</sup></a>.
-  Footnotes can also be written inline<a id="fnref3" href="#fn3" class="footnote-ref" role="doc-noteref"><sup>3</sup></a>.
+  VFM is developed in the GitHub repository<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>.
+  Issues are managed on GitHub<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>.
+  Footnotes can also be written inline<a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a>.
 </p>
-<section class="footnotes" role="doc-endnotes">
+<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
   <hr>
   <ol>
-    <li id="fn1" role="doc-endnote"><a href="https://github.com/vivliostyle/vfm">VFM</a><a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></li>
-    <li id="fn2" role="doc-endnote"><a href="https://github.com/vivliostyle/vfm/issues">Issues</a><a href="#fnref2" class="footnote-back" role="doc-backlink">↩</a></li>
-    <li id="fn3" role="doc-endnote">This part is a footnote.<a href="#fnref3" class="footnote-back" role="doc-backlink">↩</a></li>
+    <li id="fn1">
+      <p><a href="https://github.com/vivliostyle/vfm">VFM</a><a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p>
+    </li>
+    <li id="fn2">
+      <p><a href="https://github.com/vivliostyle/vfm/issues">Issues</a><a href="#fnref2" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p>
+    </li>
+    <li id="fn3">
+      <p>This part is a footnote.<a href="#fnref3" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p>
+    </li>
   </ol>
 </section>
 `;
@@ -110,17 +122,97 @@ Ccc aaa[^a].
 [^b]: Bbbbbb`;
   const received = stringify(md);
   const expected = `
-<p>Aaa<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a> bbb<a id="fnref2" href="#fn2" class="footnote-ref" role="doc-noteref"><sup>2</sup></a>.</p>
-<p>Ccc aaa<a id="fnref1-1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
-<section class="footnotes" role="doc-endnotes">
+<p>Aaa<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a> bbb<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>.</p>
+<p>Ccc aaa<a href="#fn1" class="footnote-ref" id="fnref1-1" role="doc-noteref"><sup>1</sup></a>.</p>
+<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
   <hr>
   <ol>
-    <li id="fn1" role="doc-endnote">Aaaaaa<a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a><a href="#fnref1-1" class="footnote-back" role="doc-backlink">↩</a></li>
-    <li id="fn2" role="doc-endnote">Bbbbbb<a href="#fnref2" class="footnote-back" role="doc-backlink">↩</a></li>
+    <li id="fn1">
+      <p>Aaaaaa<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a><a href="#fnref1-1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p>
+    </li>
+    <li id="fn2">
+      <p>Bbbbbb<a href="#fnref2" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p>
+    </li>
   </ol>
 </section>
 `;
   expect(received).toBe(expected);
+});
+
+// https://github.com/vivliostyle/vfm/issues/197
+test('issue #197: multiple references to the same definition link to the same note', () => {
+  const md = `VFM は GitHub リポジトリで開発しています[^1].
+イシューは GitHub で管理します[^イシュー].
+脚注[^1]は行の中に記述することもできます^[この部分が脚注です。].
+
+[^1]: [VFM](https://github.com/vivliostyle/vfm)
+
+[^イシュー]: [イシュー](https://github.com/vivliostyle/vfm/issues)`;
+  const received = stringify(md, { format: false });
+  const expected = `<p>VFM は GitHub リポジトリで開発しています<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>.
+イシューは GitHub で管理します<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>.
+脚注<a href="#fn1" class="footnote-ref" id="fnref1-1" role="doc-noteref"><sup>1</sup></a>は行の中に記述することもできます<a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a>.</p>
+<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
+<hr>
+<ol>
+<li id="fn1"><p><a href="https://github.com/vivliostyle/vfm">VFM</a><a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a><a href="#fnref1-1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
+<li id="fn2"><p><a href="https://github.com/vivliostyle/vfm/issues">イシュー</a><a href="#fnref2" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
+<li id="fn3"><p>この部分が脚注です。<a href="#fnref3" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
+</ol>
+</section>`;
+  expect(received).toBe(expected);
+});
+
+test('matches Pandoc line breaks in the footnotes section', () => {
+  const md = `Text[^1].
+
+[^1]: First paragraph.
+
+    Second paragraph.`;
+  const received = stringify(md, { format: false });
+  const expected = `<p>Text<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>.</p>
+<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
+<hr>
+<ol>
+<li id="fn1"><p>First paragraph.</p>
+<p>Second paragraph.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
+</ol>
+</section>`;
+  expect(received).toBe(expected);
+});
+
+test('places the backlink after a non-paragraph last block', () => {
+  const md = `Text[^1].
+
+[^1]: note
+
+    - item`;
+  const received = stringify(md, { format: false });
+  expect(received).toContain(`<li id="fn1"><p>note</p>
+<ul>
+<li>item</li>
+</ul>
+<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></li>`);
+});
+
+test('renders a footnote reference inside a definition as a link to its note', () => {
+  const md = `Text[^1].
+
+[^1]: see[^2] and self[^1]
+
+[^2]: two`;
+  const received = stringify(md, { format: false });
+  expect(received)
+    .toContain(`<li id="fn1"><p>see<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a> and self<a href="#fn1" class="footnote-ref" id="fnref1-1" role="doc-noteref"><sup>1</sup></a><a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a><a href="#fnref1-1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
+<li id="fn2"><p>two<a href="#fnref2" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>`);
+});
+
+test('assigns a separate number to a footnote nested in an inline footnote', () => {
+  const md = `Text^[outer ^[inner] end].`;
+  const received = stringify(md, { format: false });
+  expect(received)
+    .toContain(`<li id="fn1"><p>outer <a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a> end<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
+<li id="fn2"><p>inner<a href="#fnref2" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>`);
 });
 
 test('raw HTML in a reference footnote', () => {
@@ -129,11 +221,13 @@ test('raw HTML in a reference footnote', () => {
 [^1]: Press <kbd>K</kbd>`;
   const received = stringify(md);
   const expected = `
-<p>Text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
-<section class="footnotes" role="doc-endnotes">
+<p>Text<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>.</p>
+<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
   <hr>
   <ol>
-    <li id="fn1" role="doc-endnote">Press <kbd>K</kbd><a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></li>
+    <li id="fn1">
+      <p>Press <kbd>K</kbd><a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p>
+    </li>
   </ol>
 </section>
 `;
@@ -144,11 +238,13 @@ test('raw HTML in an inline footnote', () => {
   const md = `Text^[Press <kbd>K</kbd>].`;
   const received = stringify(md);
   const expected = `
-<p>Text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
-<section class="footnotes" role="doc-endnotes">
+<p>Text<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>.</p>
+<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
   <hr>
   <ol>
-    <li id="fn1" role="doc-endnote">Press <kbd>K</kbd><a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></li>
+    <li id="fn1">
+      <p>Press <kbd>K</kbd><a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p>
+    </li>
   </ol>
 </section>
 `;
@@ -159,10 +255,10 @@ test('unclosed raw HTML ends with the footnote content', () => {
   const md = `First^[<b>one] and second^[two].`;
   const received = stringify(md);
   expect(received).toContain(
-    '<li id="fn1" role="doc-endnote"><b>one</b><a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></li>',
+    '<p><b>one</b><a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p>',
   );
   expect(received).toContain(
-    '<li id="fn2" role="doc-endnote">two<a href="#fnref2" class="footnote-back" role="doc-backlink">↩</a></li>',
+    '<p>two<a href="#fnref2" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p>',
   );
 });
 
@@ -210,11 +306,11 @@ const expectInOrder = (received: string, fragments: string[]) => {
 test('issue #129: table footnote calls resolve to matching bodies', () => {
   const received = stringify(issue129Md);
   expectInOrder(received, [
-    '<td>bar<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></td>',
-    '<td>baz<a id="fnref2" href="#fn2" class="footnote-ref" role="doc-noteref"><sup>2</sup></a></td>',
-    '<td>bee<a id="fnref3" href="#fn3" class="footnote-ref" role="doc-noteref"><sup>3</sup></a></td>',
-    '<li id="fn1" role="doc-endnote">fn1<a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></li>',
-    '<li id="fn2" role="doc-endnote">fn2<a href="#fnref2" class="footnote-back" role="doc-backlink">↩</a></li>',
-    '<li id="fn3" role="doc-endnote">fn3<a href="#fnref3" class="footnote-back" role="doc-backlink">↩</a></li>',
+    '<td>bar<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></td>',
+    '<td>baz<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a></td>',
+    '<td>bee<a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a></td>',
+    '<p>fn1<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p>',
+    '<p>fn2<a href="#fnref2" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p>',
+    '<p>fn3<a href="#fnref3" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p>',
   ]);
 });

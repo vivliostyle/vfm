@@ -222,7 +222,7 @@ test.each(['pandoc', 'dpub', 'gcpm'] as const)(
 
 test('footnote: reference and definition', () => {
   expect(convert('本文[^1]\n本文\n\n[^1]: 脚注\n    続き')).toBe(
-    '<p>本文<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>本文</p><section class="footnotes" role="doc-endnotes"><hr><ol><li id="fn1" role="doc-endnote">脚注続き<a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></li></ol></section>',
+    '<p>本文<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>本文</p>\n<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">\n<hr>\n<ol>\n<li id="fn1"><p>脚注続き<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>\n</ol>\n</section>',
   );
 });
 
