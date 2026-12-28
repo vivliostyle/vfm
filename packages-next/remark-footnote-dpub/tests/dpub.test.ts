@@ -217,6 +217,32 @@ Ccc aaa[^a].
   expect(received).toBe(expected);
 });
 
+test('outputs only the leading paragraph of a multi-block definition', () => {
+  const md = `Text[^1].
+
+[^1]: First paragraph.
+
+    Second paragraph.
+
+    - item`;
+  const received = stringify(md);
+  const expected = `<p>Text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
+<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>First paragraph.</aside>`;
+  expect(received).toBe(expected);
+});
+
+test('outputs an empty footnote when the definition does not start with a paragraph', () => {
+  const md = `Text[^1].
+
+[^1]: - item
+
+    Paragraph after the list.`;
+  const received = stringify(md);
+  const expected = `<p>Text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
+<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a></aside>`;
+  expect(received).toBe(expected);
+});
+
 test('raw HTML in a reference footnote', () => {
   const md = `Text[^1].
 

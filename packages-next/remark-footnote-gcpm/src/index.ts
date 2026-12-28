@@ -181,11 +181,7 @@ const createFootnoteReferenceHandler = (
     seen.add(identifier);
     return buildFootnote(
       `fn-${identifier}`,
-      state.all(
-        // Unwrap single-paragraph definitions to produce inline content
-        // (matches tight list-item behavior in footer.js).
-        def.children[0]?.type === 'paragraph' ? def.children[0] : def,
-      ),
+      def.children[0]?.type === 'paragraph' ? state.all(def.children[0]) : [],
     );
   };
 };

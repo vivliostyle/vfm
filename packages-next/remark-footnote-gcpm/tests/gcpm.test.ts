@@ -121,6 +121,30 @@ test('factory selector class via shorthand', () => {
   expect(received).toBe(expected);
 });
 
+test('outputs only the leading paragraph of a multi-block definition', () => {
+  const md = `Text[^1].
+
+[^1]: First paragraph.
+
+    Second paragraph.
+
+    - item`;
+  const received = stringify(md);
+  const expected = `<p>Text<span class="footnote" id="fn-1" role="doc-footnote">First paragraph.</span>.</p>`;
+  expect(received).toBe(expected);
+});
+
+test('outputs an empty footnote when the definition does not start with a paragraph', () => {
+  const md = `Text[^1].
+
+[^1]: - item
+
+    Paragraph after the list.`;
+  const received = stringify(md);
+  const expected = `<p>Text<span class="footnote" id="fn-1" role="doc-footnote"></span>.</p>`;
+  expect(received).toBe(expected);
+});
+
 // Each `float: footnote` element is its own footnote with its own
 // ::footnote-call and ::footnote-marker, so duplicating the <span> would
 // produce multiple footnotes with the same text.  Instead, GCPM emits the

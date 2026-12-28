@@ -190,9 +190,7 @@ const createDpubFootnoteReferenceHandler =
     const bodyChildren: DpubBodyChildren = [
       backlink,
       ...expandRaw(
-        state.all(
-          def.children[0]?.type === 'paragraph' ? def.children[0] : def,
-        ),
+        def.children[0]?.type === 'paragraph' ? state.all(def.children[0]) : [],
       ),
     ];
 
