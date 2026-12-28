@@ -3,7 +3,6 @@ import {
   defaultHandlers,
   type Handler as ToHastHandler,
 } from 'mdast-util-to-hast';
-import format from 'rehype-format';
 import raw from 'rehype-raw';
 import rehypeStringify from 'rehype-stringify';
 import remarkGfm from 'remark-gfm';
@@ -37,7 +36,7 @@ type StringifyOptions = {
  * @param markdown - Markdown source.
  * @param options - Cell hook (default `alignByAttribute`) and base `table`
  *   handler (default `defaultHandlers.table`).
- * @returns Formatted HTML.
+ * @returns HTML.
  */
 export const stringify = (
   markdown: string,
@@ -61,7 +60,6 @@ export const stringify = (
         ],
       ])
       .use(raw)
-      .use(format)
       .use(rehypeStringify)
       .processSync(markdown),
   );
