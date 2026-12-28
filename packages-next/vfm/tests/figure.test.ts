@@ -708,7 +708,7 @@ test(
   buildHtmlTestingCode(
     '![graph[^1]](./img.png)\n\n[^1]: a note\n',
     `<figure><img src="./img.png" alt="graph"><figcaption aria-hidden="true">graph</figcaption></figure>`,
-    { parseFigcaptionAsInline: false },
+    { parseFigcaptionAsInline: false, footnote: 'pandoc' },
   ),
 );
 
@@ -752,13 +752,7 @@ test(
   'parseFigcaptionAsInline resolves a caption footnote document-wide, with dedupe',
   buildHtmlTestingCode(
     '![graph[^1]](img.png)\n\ntext[^1]\n\n[^1]: a note\n',
-    [
-      `<figure><img src="img.png" alt="graph1"><figcaption aria-hidden="true">graph<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></figcaption></figure>`,
-      `\n<p>text<a href="#fn1" class="footnote-ref" id="fnref1-1" role="doc-noteref"><sup>1</sup></a></p>`,
-      `\n<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">\n<hr>\n<ol>`,
-      `\n<li id="fn1"><p>a note<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a><a href="#fnref1-1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>`,
-      `\n</ol>\n</section>`,
-    ].join(''),
+    `<figure><img src="img.png" alt="graph1"><figcaption aria-hidden="true">graph<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n<p>text<a id="fnref1-1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></p>\n<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
     { parseFigcaptionAsInline: true },
   ),
 );
@@ -773,7 +767,7 @@ test(
       `\n<li id="fn1"><p>a note<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>`,
       `\n</ol>\n</section>`,
     ].join(''),
-    { parseFigcaptionAsInline: true },
+    { parseFigcaptionAsInline: true, footnote: 'pandoc' },
   ),
 );
 
@@ -781,12 +775,7 @@ test(
   'parseFigcaptionAsInline dedupes a footnote referenced twice within one caption',
   buildHtmlTestingCode(
     '![a[^1] b[^1]](img.png)\n\n[^1]: a note\n',
-    [
-      `<figure><img src="img.png" alt="a1 b1"><figcaption aria-hidden="true">a<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a> b<a href="#fn1" class="footnote-ref" id="fnref1-1" role="doc-noteref"><sup>1</sup></a></figcaption></figure>`,
-      `\n<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">\n<hr>\n<ol>`,
-      `\n<li id="fn1"><p>a note<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a><a href="#fnref1-1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>`,
-      `\n</ol>\n</section>`,
-    ].join(''),
+    `<figure><img src="img.png" alt="a1 b1"><figcaption aria-hidden="true">a<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a> b<a id="fnref1-1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
     { parseFigcaptionAsInline: true },
   ),
 );
@@ -797,7 +786,7 @@ test(
   'parseFigcaptionAsInline renders a caption made of an inline footnote only',
   buildHtmlTestingCode(
     '![^[a note]](img.png)',
-    `<figure><img src="img.png" alt="1"><figcaption aria-hidden="true"><a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">\n<hr>\n<ol>\n<li id="fn1"><p>a note<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>\n</ol>\n</section>`,
+    `<figure><img src="img.png" alt="1"><figcaption aria-hidden="true"><a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
     { parseFigcaptionAsInline: true },
   ),
 );
@@ -806,7 +795,7 @@ test(
   'parseFigcaptionAsInline renders a caption made of a footnote reference only',
   buildHtmlTestingCode(
     '![[^1]](img.png)\n\n[^1]: a note\n',
-    `<figure><img src="img.png" alt="1"><figcaption aria-hidden="true"><a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">\n<hr>\n<ol>\n<li id="fn1"><p>a note<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>\n</ol>\n</section>`,
+    `<figure><img src="img.png" alt="1"><figcaption aria-hidden="true"><a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
     { parseFigcaptionAsInline: true },
   ),
 );
@@ -850,7 +839,7 @@ test.each([
   [
     'that equals the caption without its footnote',
     '![graph^[a note]](img.png){alt="graph"}',
-    `<figure><img src="img.png" alt="graph"><figcaption aria-hidden="true">graph<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">\n<hr>\n<ol>\n<li id="fn1"><p>a note<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>\n</ol>\n</section>`,
+    `<figure><img src="img.png" alt="graph"><figcaption aria-hidden="true">graph<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
   ],
   [
     'of an image without a URL',
@@ -860,7 +849,7 @@ test.each([
   [
     'next to a caption made of a footnote only',
     '![^[a note]](img.png){alt="alt text"}',
-    `<figure><img src="img.png" alt="alt text"><figcaption><a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">\n<hr>\n<ol>\n<li id="fn1"><p>a note<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>\n</ol>\n</section>`,
+    `<figure><img src="img.png" alt="alt text"><figcaption><a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
   ],
   [
     'of a raw HTML figure',
@@ -1072,10 +1061,7 @@ test(
   'parseFigcaptionAsInline renders an inline footnote in the caption',
   buildHtmlTestingCode(
     '![graph^[a note]](i.png)',
-    [
-      `<figure><img src="i.png" alt="graph1"><figcaption aria-hidden="true">graph<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></figcaption></figure>`,
-      `\n<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">\n<hr>\n<ol>\n<li id="fn1"><p>a note<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>\n</ol>\n</section>`,
-    ].join(''),
+    `<figure><img src="i.png" alt="graph1"><figcaption aria-hidden="true">graph<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
     { parseFigcaptionAsInline: true },
   ),
 );
@@ -1112,10 +1098,7 @@ test(
   'parseFigcaptionAsInline applies the VFM syntaxes on a continuation line in a blockquote',
   buildHtmlTestingCode(
     '> ![a\n> {Ruby|るび} $x$ **b**{#y}[^1]](i.png)\n\n[^1]: a note\n',
-    [
-      `<blockquote>\n<figure><img src="i.png" alt="a\nRuby (るび) x b1"><figcaption aria-hidden="true">a\n<ruby>Ruby<rp> (</rp><rt>るび</rt><rp>)</rp></ruby> <math><mi>x</mi></math> <strong id="y">b</strong><a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n</blockquote>`,
-      `\n<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">\n<hr>\n<ol>\n<li id="fn1"><p>a note<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>\n</ol>\n</section>`,
-    ].join(''),
+    `<blockquote>\n<figure><img src="i.png" alt="a\nRuby (るび) x b1"><figcaption aria-hidden="true">a\n<ruby>Ruby<rp> (</rp><rt>るび</rt><rp>)</rp></ruby> <math><mi>x</mi></math> <strong id="y">b</strong><a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n</blockquote>\n<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
     { parseFigcaptionAsInline: true },
   ),
 );
@@ -1142,7 +1125,7 @@ test(
   'parseFigcaptionAsInline resolves a link reference next to a footnote definition',
   buildHtmlTestingCode(
     '![[docs][d]](i.png)\n\n[^1]: a note\n\n[d]: https://example.com',
-    `<figure><img src="i.png" alt="docs"><figcaption aria-hidden="true"><a href="https://example.com">docs</a></figcaption></figure>`,
+    `<figure><img src="i.png" alt="docs"><figcaption aria-hidden="true"><a href="https://example.com">docs</a></figcaption></figure>\n`,
     { parseFigcaptionAsInline: true },
   ),
 );

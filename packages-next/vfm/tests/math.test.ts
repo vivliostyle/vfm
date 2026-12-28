@@ -159,8 +159,11 @@ test('display: fenced code of the language `math` with `languagesWithoutPreClass
   expect(received).toBe(blockXEqualsYOnePlusOne);
 });
 
-test('footnote', () => {
-  const received = stringify('a^[$x = y$]', options);
+test('footnote: pandoc', () => {
+  const received = stringify('a^[$x = y$]', {
+    ...options,
+    footnote: 'pandoc',
+  });
   const expected = `<p>a<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>\n<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">\n<hr>\n<ol>\n<li id="fn1"><p>${xEqualsY}<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>\n</ol>\n</section>`;
   expect(received).toBe(expected);
 });

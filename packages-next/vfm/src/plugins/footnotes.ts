@@ -55,9 +55,10 @@ export type {
 } from '@vivliostyle/remark-footnote-gcpm-next';
 
 /**
- * - `"pandoc"`: endnote section at document end (default).
- * - `"dpub"`: `<a role="doc-noteref">` calls with `<aside role="doc-footnote">`
- *   elements placed after the containing block element.
+ * - `"pandoc"`: endnote section at document end.
+ * - `"dpub"` (default): `<a role="doc-noteref">` calls with
+ *   `<aside role="doc-footnote">` elements placed after the containing block
+ *   element.
  * - `"gcpm"`: inline `<span class="footnote">` at the call site.
  */
 export type FootnoteMode = 'pandoc' | 'dpub' | 'gcpm';
@@ -111,14 +112,14 @@ type ResolvedOption =
   | GcpmFootnoteOptions;
 
 /**
- * Normalize the `footnote` option: `undefined` is pandoc, a string is a mode,
+ * Normalize the `footnote` option: `undefined` is dpub, a string is a mode,
  * an object is used as is.
  * @param opt - Option value.
  * @returns Mode with its options.
  */
 const resolveOption = (opt: FootnoteOptions['footnote']): ResolvedOption => {
   if (!opt) {
-    return { mode: 'pandoc' };
+    return { mode: 'dpub' };
   }
   if (typeof opt === 'string') {
     return { mode: opt };
