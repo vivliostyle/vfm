@@ -15,7 +15,7 @@ import {
 } from '@vivliostyle/vfm-internal-utils-next';
 import type * as hast from 'hast';
 import type { FootnoteDefinition } from 'mdast';
-import type { Handler as ToHastHandler } from 'mdast-util-to-hast';
+import type { Handler as ToHastHandler, State } from 'mdast-util-to-hast';
 import type { Plugin } from 'unified';
 import * as v from 'valibot';
 
@@ -156,6 +156,47 @@ const createInlineFootnoteHandler =
   };
 
 /**
+ * Convert a footnote definition to its `<span>` content, using only its
+ * leading paragraph. Any other blocks (or the whole definition if it does not
+ * start with a paragraph) are omitted and reported as a VFile warning.
+ *
+ * Intentional limitation: footnotes allow phrasing content only. Although
+ * CSS GCPM does not restrict which elements `float: footnote` applies to, it
+ * places `::footnote-call` at the footnote element's original position. The
+ * footnote element must therefore sit inside the paragraph where the call
+ * appears, and HTML allows only phrasing content in a paragraph.
+ * https://drafts.csswg.org/css-gcpm-3/#creating-footnotes
+ * https://html.spec.whatwg.org/multipage/grouping-content.html#the-p-element
+ * @param state - mdast-util-to-hast state.
+ * @param def - Footnote definition.
+ * @returns Footnote content.
+ */
+const footnoteContent = (
+  state: State,
+  def: FootnoteDefinition,
+): hast.ElementContent[] => {
+  const [first, second] = def.children;
+  if (first?.type !== 'paragraph') {
+    if (first) {
+      state.options.file?.message(
+        'Footnote definition does not start with a paragraph; content is omitted in `gcpm` mode',
+        first,
+        'remark-footnote-gcpm:leading-paragraph',
+      );
+    }
+    return [];
+  }
+  if (second) {
+    state.options.file?.message(
+      'Footnote content after the first paragraph is omitted in `gcpm` mode',
+      second,
+      'remark-footnote-gcpm:leading-paragraph',
+    );
+  }
+  return state.all(first);
+};
+
+/**
  * Create the `footnoteReference` handler: the first reference to a definition
  * emits the note body inline, later references emit a duplicated-call link.
  * @param buildFootnote - Body builder.
@@ -179,10 +220,7 @@ const createFootnoteReferenceHandler = (
     }
 
     seen.add(identifier);
-    return buildFootnote(
-      `fn-${identifier}`,
-      def.children[0]?.type === 'paragraph' ? state.all(def.children[0]) : [],
-    );
+    return buildFootnote(`fn-${identifier}`, footnoteContent(state, def));
   };
 };
 

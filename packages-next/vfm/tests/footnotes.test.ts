@@ -1,5 +1,6 @@
+import { VFile } from 'vfile';
 import { test, expect } from 'vitest';
-import { stringify } from '../src/index.js';
+import { stringify, VFM } from '../src/index.js';
 
 // Switch-logic tests for VFM's footnote dispatcher. Per-mode HTML output
 // behaviour lives in the dedicated packages:
@@ -127,6 +128,32 @@ test('Heading title and section id without inline footnotes text', () => {
 </html>
 `;
   expect(received).toBe(expected);
+});
+
+const multiBlockMd = `Reference[^1].
+
+[^1]: First paragraph.
+
+    Second paragraph.`;
+
+test.each(['dpub', 'gcpm'] as const)(
+  '%s: reports a warning on the file for omitted footnote content',
+  (mode) => {
+    const file = VFM({ footnote: mode }).processSync(
+      new VFile({ path: '/work/input.md', value: multiBlockMd }),
+    );
+    expect(file.messages.map(String)).toEqual([
+      `/work/input.md:5:5-5:22: Footnote content after the first paragraph is omitted in \`${mode}\` mode`,
+    ]);
+    expect(file.messages[0]?.fatal).toBe(false);
+  },
+);
+
+test('pandoc: reports no warning for a multi-block footnote', () => {
+  const file = VFM({ footnote: 'pandoc' }).processSync(
+    new VFile({ path: '/work/input.md', value: multiBlockMd }),
+  );
+  expect(file.messages).toEqual([]);
 });
 
 test('DPUB footnote of a document is in `<body>`', () => {
