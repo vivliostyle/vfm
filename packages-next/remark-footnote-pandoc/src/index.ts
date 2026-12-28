@@ -1,55 +1,71 @@
 /**
- * Pandoc-style endnote plugin.
+ * Pandoc endnote plugin.
  *
- * Emits `<a class="footnote-ref" role="doc-noteref">` calls from the
- * `footnoteReference` handler and collects the note bodies. The hast
- * transformer then appends a `<section role="doc-endnotes">` block in
- * call order, with one extra backlink per duplicate reference.
+ * Outputs footnotes matching Pandoc 3.15. The `footnoteReference` and
+ * `footnote` handlers emit in-text references (`<a class="footnote-ref"
+ * role="doc-noteref">`) and collect note bodies; the hast transformer appends
+ * `<section id="footnotes" role="doc-endnotes">` listing those notes in order
+ * of first reference. Both the references and the endnote section match
+ * Pandoc's element structure, attribute order, and line breaks.
+ *
+ *   $ pandoc --version | head -n 1
+ *   pandoc 3.15
+ *   $ printf 'Text[^1].\n\n[^1]: Footnote.' | pandoc -f markdown -t html
+ *   <p>Text<a href="#fn1" class="footnote-ref" id="fnref1"
+ *   role="doc-noteref"><sup>1</sup></a>.</p>
+ *   <section id="footnotes" class="footnotes footnotes-end-of-document"
+ *   role="doc-endnotes">
+ *   <hr />
+ *   <ol>
+ *   <li id="fn1"><p>Footnote.<a href="#fnref1" class="footnote-back"
+ *   role="doc-backlink">↩︎</a></p></li>
+ *   </ol>
+ *   </section>
+ *
+ * Unlike Pandoc, multiple references to the same definition share a single
+ * note: each reference uses that note's number, and the note includes a
+ * backlink to each reference (https://github.com/vivliostyle/vfm/issues/197).
+ * Pandoc 3.15 emits a separately numbered note with a duplicated body for
+ * each reference because its AST does not retain footnote definition labels.
+ * Footnote sharing is under discussion in Pandoc, and its HTML format is
+ * still undecided (https://github.com/jgm/pandoc/issues/1603).
+ *
+ * Nested footnotes are emitted as separate footnotes with their own numbers.
+ * Pandoc 3.15 leaves footnote references inside definitions as plain text,
+ * and for a footnote nested inside an inline footnote it emits a reference
+ * that links to the outer note and omits the nested body.
  *
  * Until `mdast-util-to-hast` 10 the plugin rewrote the default endnote
  * footer instead. Version 13 changed every selected part of that footer
  * (`<section data-footnotes>`, `user-content-` ids, `<p>` wrapping), so the
  * structure is now produced directly and no longer depends on the upstream
  * markup.
- *
- * This style is named "pandoc" because the original implementation
- * (commit 146abea) was described as Pandoc-like. The closest versions
- * are 2.7 and 2.8-2.13 (which added the variant selector U+FE0E to
- * the backlink U+21A9). No Pandoc version is an exact match (checked
- * up to 3.9.0, the latest release as of 2026-03). Endnote body text
- * here is not wrapped in <p>.
- *
- *   $ printf 'Text[^1].\n\n[^1]: Footnote.' | docker run --rm -i pandoc/core:2.7 -f markdown -t html
- *   <p>Text<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>.</p>
- *   <section class="footnotes" role="doc-endnotes">
- *   <hr />
- *   <ol>
- *   <li id="fn1" role="doc-endnote"><p>Footnote.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></p></li>
- *   </ol>
- *   </section>
- *
- * Duplicate references to the same endnote definition are handled
- * differently from both Pandoc and GFM (tested via remark-gfm@4.0.1,
- * the latest as of 2026-03), though closer to the latter.
  */
 
 import { bodyOrRoot, expandRaw } from '@vivliostyle/vfm-internal-utils-next';
 import type * as hast from 'hast';
 import { h } from 'hastscript';
-import type { FootnoteDefinition } from 'mdast';
-import type { Handler, State } from 'mdast-util-to-hast';
+import type { Handler } from 'mdast-util-to-hast';
 import type { Plugin } from 'unified';
 import type * as unist from 'unist';
 import * as v from 'valibot';
 
-/** Note bodies and reference counts collected while converting one document. */
+/** A collected endnote. */
+type Note = {
+  /** 1-based note number, assigned in order of first reference. */
+  refIndex: number;
+  /** Note body content, before backlinks are appended. */
+  body: hast.ElementContent[];
+  /** Number of in-text references to this note. */
+  calls: number;
+};
+
+/** Notes collected while converting a document. */
 type Collected = {
-  /** Definition keys (`identifier.toUpperCase()`) in first-reference order. */
-  order: string[];
-  /** Number of references seen per definition key. */
-  counts: Map<string, number>;
-  /** Note body content per definition key. */
-  bodies: Map<string, hast.ElementContent[]>;
+  /** Notes in order of first reference. */
+  notes: Note[];
+  /** Lookup map from definition key (`identifier.toUpperCase()`) to its note. */
+  byDefinition: Map<string, Note>;
 };
 
 /**
@@ -57,75 +73,134 @@ type Collected = {
  * @returns Empty state.
  */
 const createCollected = (): Collected => ({
-  order: [],
-  counts: new Map(),
-  bodies: new Map(),
+  notes: [],
+  byDefinition: new Map(),
 });
 
 /**
- * Unwrap a single-paragraph definition so the note body is inline content
- * (matches the tight list-item behavior of the former endnote footer).
+ * Build the `id` for a footnote reference. The first reference to a note gets
+ * `fnref1`, and subsequent references to the same note get `fnref1-1`,
+ * `fnref1-2`, ...
+ * @param refIndex - 1-based note number.
+ * @param call - 1-based occurrence index of this reference to the note.
+ * @returns Reference element `id`.
  */
-const noteBody = (
-  state: State,
-  def: FootnoteDefinition,
-): hast.ElementContent[] =>
-  state.all(
-    def.children.length === 1 && def.children[0]?.type === 'paragraph'
-      ? def.children[0]
-      : def,
-  );
+const callId = (refIndex: number, call: number): string =>
+  call === 1 ? `fnref${refIndex}` : `fnref${refIndex}-${call - 1}`;
 
 /**
- * Build the in-text call `<a class="footnote-ref" role="doc-noteref">`.
- * @param refIndex - Note number.
- * @param count - How many times the note has been referenced so far; the
- *   second and later calls get a `-n` suffix on their id.
- * @returns Call element.
+ * Build an in-text footnote reference (`<a class="footnote-ref"
+ * role="doc-noteref">`).
+ * @param refIndex - 1-based note number.
+ * @param call - 1-based occurrence index of this reference to the note.
+ * @returns Footnote reference element.
  */
-const buildCall = (refIndex: number, count: number): hast.Element =>
+const buildCall = (refIndex: number, call: number): hast.Element =>
   h(
     'a',
     {
-      id: count === 1 ? `fnref${refIndex}` : `fnref${refIndex}-${count - 1}`,
       href: `#fn${refIndex}`,
       className: ['footnote-ref'],
+      id: callId(refIndex, call),
       role: 'doc-noteref',
     },
     [h('sup', {}, String(refIndex))],
   );
 
 /**
- * Build the `↩` backlink from a note body to one of its calls.
- * @param href - Fragment pointing at the call.
+ * Build a backlink from a note to one of its references. Its text is U+21A9
+ * followed by variation selector U+FE0E, matching Pandoc since 2.7.3: iOS
+ * renders bare U+21A9 as a color emoji regardless of the page font, and the
+ * selector requests text presentation.
+ *
+ * - Why Pandoc added it: https://github.com/jgm/pandoc/issues/5469
+ * - Kindle showed a missing glyph next to the arrow, but Pandoc kept the
+ *   selector: https://github.com/jgm/pandoc/issues/8213
+ * - VoiceOver reads the selector aloud:
+ *   https://github.com/jgm/pandoc/issues/11965
+ * @param refIndex - 1-based note number.
+ * @param call - 1-based occurrence index of the reference this backlink
+ *   points to.
  * @returns Backlink element.
  */
-const buildBacklink = (href: string): hast.Element =>
-  h('a', { href, className: ['footnote-back'], role: 'doc-backlink' }, '↩');
+const buildBacklink = (refIndex: number, call: number): hast.Element =>
+  h(
+    'a',
+    {
+      href: `#${callId(refIndex, call)}`,
+      className: ['footnote-back'],
+      role: 'doc-backlink',
+    },
+    '\u21A9\uFE0E',
+  );
 
 /**
- * Register a reference to `key` and return the call element.
- * Assigns the next endnote number on first reference and reuses it after.
+ * Append backlinks to a note body: inside the last block when it is a `<p>`,
+ * or on a new line after the last block otherwise. Leaves empty bodies
+ * unchanged.
+ * @param body - Note body.
+ * @param backlinks - Backlink elements for the note's references.
+ * @returns Note body with backlinks appended.
  */
-const reference = (
-  collected: Collected,
-  key: string,
-  body: () => hast.ElementContent[],
-): hast.Element => {
-  let refIndex = collected.order.indexOf(key) + 1;
-  if (refIndex === 0) {
-    collected.order.push(key);
-    refIndex = collected.order.length;
-    collected.bodies.set(key, expandRaw(body()));
+const withBacklinks = (
+  body: hast.ElementContent[],
+  backlinks: hast.Element[],
+): hast.ElementContent[] => {
+  const lastBlock = body.findLast(
+    (node) => node.type !== 'text' || node.value.trim() !== '',
+  );
+  if (!lastBlock) {
+    return body;
   }
-  const count = (collected.counts.get(key) ?? 0) + 1;
-  collected.counts.set(key, count);
-  return buildCall(refIndex, count);
+  if (lastBlock.type === 'element' && lastBlock.tagName === 'p') {
+    lastBlock.children.push(...backlinks);
+    return body;
+  }
+  return [...body, { type: 'text', value: '\n' }, ...backlinks];
 };
 
 /**
- * Create the `footnoteReference` handler: register the reference and emit the
- * call. The note body is collected for the transformer.
+ * Register a new note on its first reference. The note is assigned its number
+ * before its body is converted so any nested note receives a higher number.
+ * @param collected - Collection state shared with the transformer.
+ * @param key - Definition key used to reuse this note on later references, or
+ *   `undefined` for inline footnotes.
+ * @param body - Callback that converts the note body to hast nodes.
+ * @returns Footnote reference element.
+ */
+const collectNote = (
+  collected: Collected,
+  key: string | undefined,
+  body: () => hast.ElementContent[],
+): hast.Element => {
+  const note: Note = {
+    refIndex: collected.notes.length + 1,
+    body: [],
+    calls: 1,
+  };
+  collected.notes.push(note);
+  if (key !== undefined) {
+    collected.byDefinition.set(key, note);
+  }
+  note.body = expandRaw(body());
+  return buildCall(note.refIndex, 1);
+};
+
+/**
+ * Record another reference to an existing note and return its reference
+ * element.
+ * @param note - Existing note to reference again.
+ * @returns Footnote reference element.
+ */
+const callAgain = (note: Note): hast.Element => {
+  note.calls++;
+  return buildCall(note.refIndex, note.calls);
+};
+
+/**
+ * Create the `footnoteReference` handler. The first reference to a definition
+ * registers a note from the definition's blocks; subsequent references reuse
+ * that note.
  * @param collected - Collection state shared with the transformer.
  * @returns Handler.
  */
@@ -137,32 +212,27 @@ const createFootnoteReferenceHandler =
     if (!def) {
       return undefined;
     }
-    const call = reference(collected, key, () => noteBody(state, def));
+    const shared = collected.byDefinition.get(key);
+    const call = shared
+      ? callAgain(shared)
+      : collectNote(collected, key, () => state.wrap(state.all(def), false));
     state.patch(node, call);
     return call;
   };
 
 /**
- * Inline note (`^[...]`). The node is produced by the VFM inline-note
- * extension; a synthetic definition is registered so the note takes part in
- * the same numbering as reference footnotes.
+ * Create the `footnote` handler for inline footnotes (`^[...]`, from the VFM
+ * inline-footnote extension): register a single-paragraph note and return its
+ * reference element.
+ * @param collected - Collection state shared with the transformer.
+ * @returns Handler.
  */
 const createInlineFootnoteHandler =
   (collected: Collected): Handler =>
   (state, node) => {
-    let no = 1;
-    while (state.footnoteById.has(String(no))) {
-      no++;
-    }
-    const identifier = String(no);
-    const def: FootnoteDefinition = {
-      type: 'footnoteDefinition',
-      identifier,
-      children: [{ type: 'paragraph', children: node.children }],
-      position: node.position,
-    };
-    state.footnoteById.set(identifier, def);
-    const call = reference(collected, identifier, () => state.all(node));
+    const call = collectNote(collected, undefined, () => [
+      h('p', {}, state.all(node)),
+    ]);
     state.patch(node, call);
     return call;
   };
@@ -176,29 +246,40 @@ const createEndnoteAreaTransformer =
   () =>
   (tree: unist.Node) => {
     const root = tree as hast.Root;
-    if (collected.order.length > 0) {
-      const items = collected.order.map((key, i) => {
-        const refIndex = i + 1;
-        const count = collected.counts.get(key) ?? 1;
-        const backlinks = [buildBacklink(`#fnref${refIndex}`)];
-        for (let d = 1; d < count; d++) {
-          backlinks.push(buildBacklink(`#fnref${refIndex}-${d}`));
-        }
-        return h('li', { id: `fn${refIndex}`, role: 'doc-endnote' }, [
-          ...(collected.bodies.get(key) ?? []),
-          ...backlinks,
-        ]);
-      });
+    if (collected.notes.length > 0) {
+      const items = collected.notes.map((note) =>
+        h(
+          'li',
+          { id: `fn${note.refIndex}` },
+          withBacklinks(
+            note.body,
+            Array.from({ length: note.calls }, (_, i) =>
+              buildBacklink(note.refIndex, i + 1),
+            ),
+          ),
+        ),
+      );
       bodyOrRoot(root).children.push(
-        h('section', { className: ['footnotes'], role: 'doc-endnotes' }, [
-          h('hr'),
-          h('ol', {}, items),
-        ]),
+        { type: 'text', value: '\n' },
+        h(
+          'section',
+          {
+            id: 'footnotes',
+            className: ['footnotes', 'footnotes-end-of-document'],
+            role: 'doc-endnotes',
+          },
+          [
+            '\n',
+            h('hr'),
+            '\n',
+            h('ol', {}, ['\n', ...items.flatMap((item) => [item, '\n'])]),
+            '\n',
+          ],
+        ),
       );
     }
-    collected.order.length = 0;
-    collected.counts.clear();
-    collected.bodies.clear();
+    collected.notes.length = 0;
+    collected.byDefinition.clear();
   };
 
 /**
@@ -231,8 +312,9 @@ export type PandocFootnotePlugin = {
 };
 
 /**
- * Create the Pandoc-style endnote plugin: handlers that collect references and
- * the hast transformer that appends the endnote section.
+ * Create the Pandoc endnote plugin: mdast-to-hast handlers that emit footnote
+ * references and collect notes, and a hast transformer that appends the
+ * endnote section.
  * @returns Handlers and transformer.
  */
 export const createPandocFootnotePlugin = (): PandocFootnotePlugin => {

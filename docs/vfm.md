@@ -267,6 +267,37 @@ Footnotes can also be written inline^[This part is a footnote.].
 }
 ```
 
+In the next version of VFM (`packages-next/vfm`, remark 13 generation), `footnote: 'pandoc'` matches the footnote HTML produced by [Pandoc](https://pandoc.org/) 3.15. For the example above, it outputs:
+
+```html
+<p>VFM is developed in the GitHub repository<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>.
+Issues are managed on GitHub<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>.
+Footnotes can also be written inline<a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a>.</p>
+<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
+<hr>
+<ol>
+<li id="fn1"><p><a href="https://github.com/vivliostyle/vfm">VFM</a><a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn2"><p><a href="https://github.com/vivliostyle/vfm/issues">Issues</a><a href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+<li id="fn3"><p>This part is a footnote.<a href="#fnref3" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
+</ol>
+</section>
+```
+
+The table below compares the current and next versions.
+
+| | Current | Next |
+| --- | --- | --- |
+| `<section>` attributes | `class="footnotes"` | `id="footnotes"` and `class="footnotes footnotes-end-of-document"` |
+| `<li>` attributes | `id` and `role="doc-endnote"` | `id` |
+| Single-paragraph footnote | Content directly inside `<li>` | Content wrapped in `<p>` |
+| Backlink text | `↩` (U+21A9) | `↩︎` (U+21A9 followed by U+FE0E, VARIATION SELECTOR-15, which prevents iOS from rendering the arrow as an emoji) |
+| Backlink when the last block is not a paragraph (e.g., a list) | Wrapped in its own `<p>` | Directly inside `<li>`, on a new line after the block |
+| Footnote reference (`<a>`) attribute order | `id`, `href`, `class`, `role` | `href`, `class`, `id`, `role` |
+
+CSS selectors targeting `[role='doc-endnote']` no longer match in the next version. Use `.footnotes > ol > li` instead.
+
+In both versions, multiple references to the same definition share a single footnote. Each reference displays the same footnote number, subsequent references receive `id` values such as `fnref1-1` and `fnref1-2`, and the footnote includes a backlink to each reference. By contrast, Pandoc 3.15 emits a separate footnote for each reference; footnote sharing is [under discussion in Pandoc](https://github.com/jgm/pandoc/issues/1603).
+
 ### Footnote mode
 
 Selects how footnotes are output with the `footnote` option (`pandoc`, `dpub` or `gcpm`).
