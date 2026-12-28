@@ -300,7 +300,7 @@ In both versions, multiple references to the same definition share a single foot
 
 ### Footnote mode
 
-Selects how footnotes are output with the `footnote` option (`pandoc`, `dpub` or `gcpm`).
+Selects how footnotes are output with the `footnote` option (`pandoc`, `dpub` or `gcpm`). The default is `pandoc` in the current version of VFM (`packages/vfm`, remark-parse 8) and `dpub` in the next version (`packages-next/vfm`, remark 13 generation).
 
 - `stringify` / `VFM` API options: `footnote: 'dpub'`
 - CLI options: `--footnote dpub`
@@ -315,11 +315,11 @@ Footnotes can also be written inline^[This part is a footnote.].
 [^1]: [VFM](https://github.com/vivliostyle/vfm)
 ```
 
-**HTML** (`footnote: 'pandoc'`, default)
+**HTML** (`footnote: 'pandoc'`, default, current version)
 
 Collects the notes into an endnote section at the end of the document. Refer to the previous example.
 
-**HTML** (`footnote: 'dpub'`)
+**HTML** (`footnote: 'dpub'`, default, next version)
 
 Places each note as an `<aside role="doc-footnote">` element after the block element containing its call, following [DPUB-ARIA](https://www.w3.org/TR/dpub-aria-1.1/).
 
@@ -517,7 +517,7 @@ Text
 | `languagesWithoutPreClass` | `String[]` | -     | Languages of fenced code whose `<pre>` gets no `language-*` class. Only in the next version. Refer to [Languages without the class of pre](#languages-without-the-class-of-pre). |
 | `captionlessImagePolicy` | `String` | `'paragraph'` | How to render an image-only paragraph whose `alt` is empty, value is `'paragraph'`, `'figure'` or `'figure-with-figcaption'`. Removed in the next version. Refer to [Captionless image policy](#captionless-image-policy). |
 | `parseFigcaptionAsInline` | `Boolean` | `false` | Re-parse figcaption text as inline markdown. Refer to [Parse figcaption as inline markdown](#parse-figcaption-as-inline-markdown). |
-| `footnote`          | `String`  | `'pandoc'` | Footnote output mode, value is `'pandoc'`, `'dpub'` or `'gcpm'`. Refer to [Footnote mode](#footnote-mode). |
+| `footnote`          | `String`  | `'pandoc'` | Footnote output mode, value is `'pandoc'`, `'dpub'` or `'gcpm'`. Defaults to `'dpub'` in the next version. Refer to [Footnote mode](#footnote-mode). |
 | `rewriteRelativeHrefExtensions` | `Boolean` or `String[]` | `false` | Rewrite the extension of relative document links to `.html`. Refer to [Rewrite relative href extensions](#rewrite-relative-href-extensions). |
 | `table`             | `Object`  | -       | Table output settings, e.g. `cell: 'align-class'`. Refer to [Cell alignment output](#cell-alignment-output). |
 
