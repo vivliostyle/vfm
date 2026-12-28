@@ -18,27 +18,34 @@ import {
  * `vfm/tests/footnotes.test.ts`.
  * @param md - Markdown source.
  * @param options - Footnote options.
- * @returns HTML.
+ * @returns Processed VFile with the rendered HTML as `value`.
  */
-const stringify = (
+const process = (
   md: string,
   options: DpubFootnoteOptions = { mode: 'dpub' },
-): string => {
+) => {
   const { toHastHandlers, hastTransformer } = createDpubFootnotePlugin(options);
-  return String(
-    unified()
-      .use([
-        remarkParse,
-        remarkGfm,
-        footnoteInline,
-        [remarkRehype, { allowDangerousHtml: true, handlers: toHastHandlers }],
-        rehypeRaw,
-        hastTransformer,
-        rehypeStringify,
-      ])
-      .processSync(md),
-  );
+  return unified()
+    .use([
+      remarkParse,
+      remarkGfm,
+      footnoteInline,
+      [remarkRehype, { allowDangerousHtml: true, handlers: toHastHandlers }],
+      rehypeRaw,
+      hastTransformer,
+      rehypeStringify,
+    ])
+    .processSync(md);
 };
+
+/**
+ * Render Markdown to HTML with {@link process}.
+ * @param md - Markdown source.
+ * @param options - Footnote options.
+ * @returns HTML.
+ */
+const stringify = (md: string, options?: DpubFootnoteOptions): string =>
+  String(process(md, options));
 
 test('basic reference footnote', () => {
   const md = `Text with footnote[^1].
@@ -215,6 +222,76 @@ Ccc aaa[^a].
 <aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Aaaaaa</aside>
 <aside id="fn2" class="footnote" role="doc-footnote"><a href="#fnref2" class="footnote-back" role="doc-backlink"><sup>2</sup></a>Bbbbbb</aside>`;
   expect(received).toBe(expected);
+});
+
+test('outputs only the leading paragraph of a multi-block definition', () => {
+  const md = `Text[^1].
+
+[^1]: First paragraph.
+
+    Second paragraph.
+
+    - item`;
+  const received = stringify(md);
+  const expected = `<p>Text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
+<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>First paragraph.</aside>`;
+  expect(received).toBe(expected);
+});
+
+test('outputs an empty footnote when the definition does not start with a paragraph', () => {
+  const md = `Text[^1].
+
+[^1]: - item
+
+    Paragraph after the list.`;
+  const received = stringify(md);
+  const expected = `<p>Text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
+<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a></aside>`;
+  expect(received).toBe(expected);
+});
+
+test('warns once when multiple blocks follow the leading paragraph', () => {
+  const md = `Text[^1] and again[^1].
+
+[^1]: First paragraph.
+
+    Second paragraph.
+
+    - item`;
+  const { messages } = process(md);
+  expect(messages.map(String)).toEqual([
+    '5:5-5:22: Footnote content after the first paragraph is omitted in `dpub` mode',
+  ]);
+  expect(messages[0]).toMatchObject({
+    fatal: false,
+    source: 'remark-footnote-dpub',
+    ruleId: 'leading-paragraph',
+  });
+});
+
+test('warns when a definition does not start with a paragraph', () => {
+  const md = `Text[^1].
+
+[^1]: - item
+
+    Paragraph after the list.`;
+  const { messages } = process(md);
+  expect(messages.map(String)).toEqual([
+    '3:7-3:13: Footnote definition does not start with a paragraph; content is omitted in `dpub` mode',
+  ]);
+  expect(messages[0]).toMatchObject({
+    fatal: false,
+    source: 'remark-footnote-dpub',
+    ruleId: 'leading-paragraph',
+  });
+});
+
+test('does not warn for single-paragraph footnotes', () => {
+  const md = `Text[^1] and inline^[Inline note].
+
+[^1]: First line
+    second line.`;
+  expect(process(md).messages).toEqual([]);
 });
 
 test('raw HTML in a reference footnote', () => {

@@ -24,7 +24,7 @@ import {
 import { selectAll } from 'hast-util-select';
 import { h } from 'hastscript';
 import type { FootnoteDefinition } from 'mdast';
-import type { Handler as ToHastHandler } from 'mdast-util-to-hast';
+import type { Handler as ToHastHandler, State } from 'mdast-util-to-hast';
 import type { Plugin } from 'unified';
 import type * as unist from 'unist';
 import { u } from 'unist-builder';
@@ -126,6 +126,51 @@ export type DpubYamlFootnoteOptions = v.InferInput<
 // ---------------------------------------------------------------------------
 
 /**
+ * Convert a footnote definition to its `<aside>` content, using only its
+ * leading paragraph. Any other blocks (or the whole definition if it does not
+ * start with a paragraph) are omitted and reported as a VFile warning.
+ *
+ * Intentional limitation: footnotes allow phrasing content only.
+ * Vivliostyle.js moves each `<aside role="doc-footnote">` referenced by an
+ * `<a role="doc-noteref">` into the footnote area. Because the footnote is
+ * separate from its call, HTML allows block elements inside the `<aside>`.
+ * However, CSS GCPM footnote features still expect inline content. Since
+ * `::footnote-marker` is inline by default, a block child starts on a new
+ * line after the marker; block children also prevent
+ * `footnote-display: inline` from placing footnotes on one line.
+ * https://drafts.csswg.org/css-gcpm-3/#footnote-marker
+ * https://drafts.csswg.org/css-gcpm-3/#footnote-types
+ * https://github.com/vivliostyle/vivliostyle.js/blob/b17e0301bc1d28fad2ead2c9fd8a2eb8df00a2f4/packages/core/src/vivliostyle/assets.ts#L1546-L1563
+ * @param state - mdast-util-to-hast state.
+ * @param def - Footnote definition.
+ * @returns Footnote content.
+ */
+const footnoteContent = (
+  state: State,
+  def: FootnoteDefinition,
+): hast.ElementContent[] => {
+  const [first, second] = def.children;
+  if (first?.type !== 'paragraph') {
+    if (first) {
+      state.options.file?.message(
+        'Footnote definition does not start with a paragraph; content is omitted in `dpub` mode',
+        first,
+        'remark-footnote-dpub:leading-paragraph',
+      );
+    }
+    return [];
+  }
+  if (second) {
+    state.options.file?.message(
+      'Footnote content after the first paragraph is omitted in `dpub` mode',
+      second,
+      'remark-footnote-dpub:leading-paragraph',
+    );
+  }
+  return state.all(first);
+};
+
+/**
  * Create the `footnoteReference` handler. Emits the `<a role="doc-noteref">`
  * call, assigns the note number on the first reference (duplicates reuse it
  * with a `-n` suffix on the call id) and queues the `<aside>` body in
@@ -189,11 +234,7 @@ const createDpubFootnoteReferenceHandler =
 
     const bodyChildren: DpubBodyChildren = [
       backlink,
-      ...expandRaw(
-        state.all(
-          def.children[0]?.type === 'paragraph' ? def.children[0] : def,
-        ),
-      ),
+      ...expandRaw(footnoteContent(state, def)),
     ];
 
     pending.set(

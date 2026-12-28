@@ -356,6 +356,42 @@ span.footnote {
 }
 ```
 
+In `dpub` and `gcpm` modes, a footnote uses only the leading paragraph of its definition.
+
+**VFM**
+
+```markdown
+VFM is developed in the GitHub repository[^1].
+
+[^1]: [VFM](https://github.com/vivliostyle/vfm)
+
+    Issues are managed on GitHub.
+```
+
+**HTML** (`footnote: 'dpub'`)
+
+```html
+<p>VFM is developed in the GitHub repository<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
+<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a><a href="https://github.com/vivliostyle/vfm">VFM</a></aside>
+```
+
+The second paragraph is omitted.
+
+The next version of VFM (`packages-next/vfm`, remark 13 generation) reports a warning when footnote content is omitted:
+
+```
+input.md:5:5-5:34: Footnote content after the first paragraph is omitted in `dpub` mode
+```
+
+These warnings are available in the `messages` property of the file returned by `VFM(options).process()`, and [Vivliostyle CLI](https://github.com/vivliostyle/vivliostyle-cli) logs them.
+
+The table below compares the current and next versions.
+
+| Footnote definition | Current | Next |
+| --- | --- | --- |
+| Starts with a paragraph, followed by other blocks | Outputs the first paragraph | Outputs the first paragraph and reports a warning |
+| Starts with a non-paragraph block (e.g., a list) | Outputs every block. In `gcpm` mode, the blocks move out of the footnote and end up in the body text | Outputs an empty footnote and reports a warning |
+
 ## Frontmatter
 
 Frontmatter is a way of defining metadata in Markdown (file) units. Write YAML at the beginning of the file.

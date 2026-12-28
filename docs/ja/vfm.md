@@ -350,6 +350,42 @@ span.footnote {
 }
 ```
 
+`dpub` モードと `gcpm` モードでは、脚注定義の先頭の段落だけが脚注の内容として出力されます。
+
+**VFM**
+
+```markdown
+VFM は GitHub リポジトリで開発しています[^1]。
+
+[^1]: [VFM](https://github.com/vivliostyle/vfm)
+
+    イシューは GitHub で管理します。
+```
+
+**HTML** (`footnote: 'dpub'`)
+
+```html
+<p>VFM は GitHub リポジトリで開発しています<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>。</p>
+<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a><a href="https://github.com/vivliostyle/vfm">VFM</a></aside>
+```
+
+2 つ目の段落は出力されません。
+
+VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) では、出力されなかった内容について警告を報告します。
+
+```
+input.md:5:5-5:25: Footnote content after the first paragraph is omitted in `dpub` mode
+```
+
+警告は `VFM(options).process()` が返すファイルの `messages` プロパティに格納され、[Vivliostyle CLI](https://github.com/vivliostyle/vivliostyle-cli) ではログに出力されます。
+
+現行バージョンと次期バージョンの違いは次の表のとおりです。
+
+| 脚注定義 | 現行 | 次期 |
+| --- | --- | --- |
+| 段落の後に別のブロックが続く | 最初の段落を出力 | 最初の段落を出力し、警告を報告 |
+| 段落以外のブロック (リストなど) で始まる | すべてのブロックを出力。`gcpm` モードではブロックが脚注の外に出て、本文として出力される | 空の脚注を出力し、警告を報告 |
+
 ## フロントマター／前付け (Frontmatter)
 
 フロントマター／前付けは Markdown ファイル単位でメタデータを定義するための方法です。ファイルの冒頭へ YAML で記述します。

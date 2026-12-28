@@ -17,34 +17,41 @@ import {
  * `vfm/tests/footnotes.test.ts`.
  * @param md - Markdown source.
  * @param options - Footnote options.
- * @returns HTML.
+ * @returns Processed VFile with the rendered HTML as `value`.
  */
-const stringify = (
+const process = (
   md: string,
   options: GcpmFootnoteOptions = { mode: 'gcpm' },
-): string => {
+) => {
   const { toHastHandlers, hastTransformer } = createGcpmFootnotePlugin(options);
-  return String(
-    unified()
-      .use([
-        remarkParse,
-        remarkGfm,
-        footnoteInline,
-        [
-          remarkRehype,
-          {
-            allowDangerousHtml: true,
-            handlers: Object.fromEntries(
-              Object.entries(toHastHandlers).filter(([, v]) => v !== undefined),
-            ),
-          },
-        ],
-        hastTransformer,
-        rehypeStringify,
-      ])
-      .processSync(md),
-  );
+  return unified()
+    .use([
+      remarkParse,
+      remarkGfm,
+      footnoteInline,
+      [
+        remarkRehype,
+        {
+          allowDangerousHtml: true,
+          handlers: Object.fromEntries(
+            Object.entries(toHastHandlers).filter(([, v]) => v !== undefined),
+          ),
+        },
+      ],
+      hastTransformer,
+      rehypeStringify,
+    ])
+    .processSync(md);
 };
+
+/**
+ * Render Markdown to HTML with {@link process}.
+ * @param md - Markdown source.
+ * @param options - Footnote options.
+ * @returns HTML.
+ */
+const stringify = (md: string, options?: GcpmFootnoteOptions): string =>
+  String(process(md, options));
 
 test('basic', () => {
   const md = `VFM is developed in the GitHub repository[^1].
@@ -119,6 +126,74 @@ test('factory selector class via shorthand', () => {
   });
   const expected = `<p>Reference<span class="foobar" id="fn-1" role="doc-footnote">Footnote content</span>.</p>`;
   expect(received).toBe(expected);
+});
+
+test('outputs only the leading paragraph of a multi-block definition', () => {
+  const md = `Text[^1].
+
+[^1]: First paragraph.
+
+    Second paragraph.
+
+    - item`;
+  const received = stringify(md);
+  const expected = `<p>Text<span class="footnote" id="fn-1" role="doc-footnote">First paragraph.</span>.</p>`;
+  expect(received).toBe(expected);
+});
+
+test('outputs an empty footnote when the definition does not start with a paragraph', () => {
+  const md = `Text[^1].
+
+[^1]: - item
+
+    Paragraph after the list.`;
+  const received = stringify(md);
+  const expected = `<p>Text<span class="footnote" id="fn-1" role="doc-footnote"></span>.</p>`;
+  expect(received).toBe(expected);
+});
+
+test('warns once when multiple blocks follow the leading paragraph', () => {
+  const md = `Text[^1] and again[^1].
+
+[^1]: First paragraph.
+
+    Second paragraph.
+
+    - item`;
+  const { messages } = process(md);
+  expect(messages.map(String)).toEqual([
+    '5:5-5:22: Footnote content after the first paragraph is omitted in `gcpm` mode',
+  ]);
+  expect(messages[0]).toMatchObject({
+    fatal: false,
+    source: 'remark-footnote-gcpm',
+    ruleId: 'leading-paragraph',
+  });
+});
+
+test('warns when a definition does not start with a paragraph', () => {
+  const md = `Text[^1].
+
+[^1]: - item
+
+    Paragraph after the list.`;
+  const { messages } = process(md);
+  expect(messages.map(String)).toEqual([
+    '3:7-3:13: Footnote definition does not start with a paragraph; content is omitted in `gcpm` mode',
+  ]);
+  expect(messages[0]).toMatchObject({
+    fatal: false,
+    source: 'remark-footnote-gcpm',
+    ruleId: 'leading-paragraph',
+  });
+});
+
+test('does not warn for single-paragraph footnotes', () => {
+  const md = `Text[^1] and inline^[Inline note].
+
+[^1]: First line
+    second line.`;
+  expect(process(md).messages).toEqual([]);
 });
 
 // Each `float: footnote` element is its own footnote with its own
