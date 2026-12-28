@@ -294,7 +294,7 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) では、`
 
 ### 脚注モード (Footnote mode)
 
-脚注の出力方法を `footnote` オプションで選択します (`pandoc`、`dpub`、`gcpm`)。
+脚注の出力方法を `footnote` オプションで選択します (`pandoc`、`dpub`、`gcpm`)。既定値は、VFM の現行バージョン (`packages/vfm`、remark-parse 8) では `pandoc`、次期バージョン (`packages-next/vfm`、remark 13 世代) では `dpub` です。
 
 - `stringify` / `VFM` API のオプション : `footnote: 'dpub'`
 - CLI オプション : `--footnote dpub`
@@ -309,11 +309,11 @@ VFM は GitHub リポジトリで開発しています[^1]。
 [^1]: [VFM](https://github.com/vivliostyle/vfm)
 ```
 
-**HTML** (`footnote: 'pandoc'`, default)
+**HTML** (`footnote: 'pandoc'`、既定、現行バージョン)
 
 文書末尾の後注 (endnote) セクションへ脚注を集めます。前述の例を参照してください。
 
-**HTML** (`footnote: 'dpub'`)
+**HTML** (`footnote: 'dpub'`、既定、次期バージョン)
 
 [DPUB-ARIA](https://www.w3.org/TR/dpub-aria-1.1/) に従い、参照を含むブロック要素の直後へ各脚注を `<aside role="doc-footnote">` 要素として配置します。
 
@@ -511,7 +511,7 @@ author: 'Author'
 | `languagesWithoutPreClass` | `String[]` | -     | `<pre>` に `language-*` クラスを付けないフェンス コード ブロックの言語。次期バージョンのみ。[pre にクラスを付けない言語 (Languages without the class of pre)](#pre-%E3%81%AB%E3%82%AF%E3%83%A9%E3%82%B9%E3%82%92%E4%BB%98%E3%81%91%E3%81%AA%E3%81%84%E8%A8%80%E8%AA%9E-languages-without-the-class-of-pre) を参照。 |
 | `captionlessImagePolicy` | `String` | `'paragraph'` | `alt` が空の画像だけからなる段落の出力方法。指定可能な値は `'paragraph'`、`'figure'` または `'figure-with-figcaption'`。[キャプションなし画像のポリシー (Captionless image policy)](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AA%E3%81%97%E7%94%BB%E5%83%8F%E3%81%AE%E3%83%9D%E3%83%AA%E3%82%B7%E3%83%BC-captionless-image-policy) を参照。次期バージョンでは廃止。 |
 | `parseFigcaptionAsInline` | `Boolean` | `false` | キャプションのテキストをインライン Markdown として再解析する。[キャプションのインライン Markdown 解析 (Parse figcaption as inline markdown)](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AE%E3%82%A4%E3%83%B3%E3%83%A9%E3%82%A4%E3%83%B3-markdown-%E8%A7%A3%E6%9E%90-parse-figcaption-as-inline-markdown) を参照。 |
-| `footnote`          | `String`  | `'pandoc'` | 脚注の出力モード。指定可能な値は `'pandoc'`、`'dpub'` または `'gcpm'`。[脚注モード (Footnote mode)](#%E8%84%9A%E6%B3%A8%E3%83%A2%E3%83%BC%E3%83%89-footnote-mode) を参照。 |
+| `footnote`          | `String`  | `'pandoc'` | 脚注の出力モード。指定可能な値は `'pandoc'`、`'dpub'` または `'gcpm'`。次期バージョンでの既定値は `'dpub'`。[脚注モード (Footnote mode)](#%E8%84%9A%E6%B3%A8%E3%83%A2%E3%83%BC%E3%83%89-footnote-mode) を参照。 |
 | `rewriteRelativeHrefExtensions` | `Boolean` または `String[]` | `false` | 相対リンクの拡張子を `.html` へ書き換える。[相対リンク拡張子の書き換え (Rewrite relative href extensions)](#%E7%9B%B8%E5%AF%BE%E3%83%AA%E3%83%B3%E3%82%AF%E6%8B%A1%E5%BC%B5%E5%AD%90%E3%81%AE%E6%9B%B8%E3%81%8D%E6%8F%9B%E3%81%88-rewrite-relative-href-extensions) を参照。 |
 | `table`             | `Object`  | -       | 表の出力設定。例: `cell: 'align-class'`。[セル揃えの出力 (Cell alignment output)](#%E3%82%BB%E3%83%AB%E6%8F%83%E3%81%88%E3%81%AE%E5%87%BA%E5%8A%9B-cell-alignment-output) を参照。 |
 

@@ -12,11 +12,33 @@ import { stringify, VFM } from '../src/index.js';
 // pickup, and full-pipeline integration (heading, section, document
 // wrapping) around the footnote output.
 
-test('pandoc: disabled by default', () => {
+test('dpub: used by default', () => {
   const md = `Reference[^1].
 
 [^1]: Footnote content`;
   const received = stringify(md, { partial: true });
+  const expected = `<p>Reference<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
+<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Footnote content</aside>`;
+  expect(received).toBe(expected);
+});
+
+test('"dpub" string behaves like default', () => {
+  const md = `Reference[^1].
+
+[^1]: Footnote content`;
+  const asDefault = stringify(md, { partial: true });
+  const asDpub = stringify(md, {
+    partial: true,
+    footnote: 'dpub',
+  });
+  expect(asDpub).toBe(asDefault);
+});
+
+test('"pandoc" string outputs the endnote section', () => {
+  const md = `Reference[^1].
+
+[^1]: Footnote content`;
+  const received = stringify(md, { partial: true, footnote: 'pandoc' });
   const expected = `<p>Reference<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>.</p>
 <section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
 <hr>
@@ -25,18 +47,6 @@ test('pandoc: disabled by default', () => {
 </ol>
 </section>`;
   expect(received).toBe(expected);
-});
-
-test('"pandoc" string behaves like default', () => {
-  const md = `Reference[^1].
-
-[^1]: Footnote content`;
-  const asDefault = stringify(md, { partial: true });
-  const asPandoc = stringify(md, {
-    partial: true,
-    footnote: 'pandoc',
-  });
-  expect(asPandoc).toBe(asDefault);
 });
 
 test('"gcpm" string behaves like { mode: "gcpm" }', () => {
@@ -117,13 +127,7 @@ test('Heading title and section id without inline footnotes text', () => {
 <meta name="viewport" content="width=device-width, initial-scale=1">
 </head>
 <body>
-<section class="level1"><h1 id="test">Test<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></h1></section>
-<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
-<hr>
-<ol>
-<li id="fn1"><p>Test<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
-</ol>
-</section>
+<section class="level1"><h1 id="test">Test<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></h1><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Test</aside></section>
 </body>
 </html>
 `;
