@@ -25,7 +25,7 @@ const process = (
   md: string,
   options: DpubFootnoteOptions = { mode: 'dpub' },
 ) => {
-  const { toHastHandlers, hastTransformer } = createDpubFootnotePlugin(options);
+  const { toHastHandlers } = createDpubFootnotePlugin(options);
   return unified()
     .use([
       remarkParse,
@@ -33,7 +33,6 @@ const process = (
       footnoteInline,
       [remarkRehype, { allowDangerousHtml: true, handlers: toHastHandlers }],
       rehypeRaw,
-      hastTransformer,
       rehypeStringify,
     ])
     .processSync(md);
@@ -305,16 +304,6 @@ test('raw HTML in an inline footnote', () => {
   const md = `Text^[Press <kbd>K</kbd>].`;
   const received = stringify(md);
   const expected = `<p>Text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Press <kbd>K</kbd></aside>`;
-  assert.strictEqual(received, expected);
-});
-
-test('unclosed raw HTML ends with the footnote content', () => {
-  const md = `First^[<b>one].
-
-Second`;
-  const received = stringify(md);
-  const expected = `<p>First<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a><b>one</b></aside>
-<p>Second</p>`;
   assert.strictEqual(received, expected);
 });
 

@@ -35,7 +35,6 @@ import {
 } from '@vivliostyle/remark-footnote-pandoc-next';
 import { mdast as footnoteInline } from '@vivliostyle/remark-footnote-inline-next';
 import type { Handler as ToHastHandler } from 'mdast-util-to-hast';
-import type { Plugin } from 'unified';
 import * as v from 'valibot';
 import type { AnyPlugin } from '../utils.ts';
 
@@ -129,28 +128,29 @@ const resolveOption = (opt: FootnoteOptions['footnote']): ResolvedOption => {
 
 /**
  * Handlers returned by `createFootnotePlugin` for each footnote-related mdast
- * node type. A value of `undefined` means "fall through to
- * mdast-util-to-hast's default handler"; consumers are responsible for
- * omitting undefined entries when merging into remark-rehype's `handlers`
+ * node type, plus an optional `root` handler for modes that place collected
+ * footnote bodies. A value of `undefined` or a missing entry means "fall
+ * through to mdast-util-to-hast's default handler"; consumers are responsible
+ * for omitting undefined entries when merging into remark-rehype's `handlers`
  * option (explicit undefined would otherwise overwrite the default).
  */
 export type FootnoteToHastHandlers = {
+  root?: ToHastHandler | undefined;
   footnoteDefinition: ToHastHandler | undefined;
   footnoteReference: ToHastHandler | undefined;
   footnote: ToHastHandler | undefined;
 };
 
 /**
- * Create the footnote handlers and hast transformer for the configured mode by
- * delegating to the dpub / gcpm / pandoc packages.
+ * Create the footnote handlers for the configured mode by delegating to the
+ * dpub / gcpm / pandoc packages.
  * @param options - Footnote options.
- * @returns Handlers and transformer.
+ * @returns Handlers.
  */
 export const createFootnotePlugin = (
   options?: FootnoteOptions,
 ): {
   toHastHandlers: FootnoteToHastHandlers;
-  hastTransformer: Plugin;
 } => {
   const resolved = resolveOption(options?.footnote);
 

@@ -24,7 +24,7 @@ const process = (
   md: string,
   options: GcpmFootnoteOptions = { mode: 'gcpm' },
 ) => {
-  const { toHastHandlers, hastTransformer } = createGcpmFootnotePlugin(options);
+  const { toHastHandlers } = createGcpmFootnotePlugin(options);
   return unified()
     .use([
       remarkParse,
@@ -39,7 +39,6 @@ const process = (
           ),
         },
       ],
-      hastTransformer,
       rehypeStringify,
     ])
     .processSync(md);

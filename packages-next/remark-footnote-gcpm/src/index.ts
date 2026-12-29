@@ -16,7 +16,6 @@ import {
 import type * as hast from 'hast';
 import type { FootnoteDefinition } from 'mdast';
 import type { Handler as ToHastHandler, State } from 'mdast-util-to-hast';
-import type { Plugin } from 'unified';
 import * as v from 'valibot';
 
 export type { ElementFactory as FootnoteFactory } from '@vivliostyle/vfm-internal-utils-next';
@@ -234,19 +233,12 @@ export type GcpmFootnotePlugin = {
     footnoteReference: ToHastHandler;
     footnote: ToHastHandler;
   };
-  hastTransformer: Plugin;
 };
 
 /**
- * Transformer that does nothing; GCPM does all its work in the handlers.
- */
-const noopPlugin: Plugin = () => () => {};
-
-/**
- * Create the GCPM footnote plugin: the to-hast handlers and a no-op hast
- * transformer.
+ * Create the GCPM footnote plugin: the to-hast handlers.
  * @param options - Mode and customizers for the body and duplicated calls.
- * @returns Handlers and transformer.
+ * @returns Handlers.
  */
 export const createGcpmFootnotePlugin = (
   options: Partial<GcpmFootnoteOptions> = { mode: 'gcpm' },
@@ -278,6 +270,5 @@ export const createGcpmFootnotePlugin = (
       ),
       footnote: createInlineFootnoteHandler(buildFootnote),
     },
-    hastTransformer: noopPlugin,
   };
 };

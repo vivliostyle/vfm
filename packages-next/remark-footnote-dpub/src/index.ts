@@ -2,17 +2,15 @@
  * DPUB-ARIA inline footnote plugin.
  *
  * Emits `<a role="doc-noteref">` calls and queues `<aside role="doc-footnote">`
- * bodies that the hast transformer inserts after each footnote definition's
+ * bodies that the `root` handler inserts after each footnote definition's
  * position (or after the call site's nearest non-flow-container ancestor for
  * inline footnotes). Reference numbers are renumbered against the document
  * order of call sites in a final pass.
  */
 
 import {
-  bodyOrRoot,
   buildElement,
   type ElementFactory as FootnoteFactory,
-  expandRaw,
   HastPropertiesSchema,
 } from '@vivliostyle/vfm-internal-utils-next';
 import type * as hast from 'hast';
@@ -23,10 +21,12 @@ import {
 } from 'hast-util-dom-attributes';
 import { selectAll } from 'hast-util-select';
 import { h } from 'hastscript';
-import type { FootnoteDefinition } from 'mdast';
-import type { Handler as ToHastHandler, State } from 'mdast-util-to-hast';
-import type { Plugin } from 'unified';
-import type * as unist from 'unist';
+import type { FootnoteDefinition, Root } from 'mdast';
+import {
+  defaultHandlers,
+  type Handler as ToHastHandler,
+  type State,
+} from 'mdast-util-to-hast';
 import { u } from 'unist-builder';
 import * as v from 'valibot';
 
@@ -122,7 +122,7 @@ export type DpubYamlFootnoteOptions = v.InferInput<
 >;
 
 // ---------------------------------------------------------------------------
-// DPUB handlers and transformer
+// DPUB handlers
 // ---------------------------------------------------------------------------
 
 /**
@@ -174,7 +174,7 @@ const footnoteContent = (
  * Create the `footnoteReference` handler. Emits the `<a role="doc-noteref">`
  * call, assigns the note number on the first reference (duplicates reuse it
  * with a `-n` suffix on the call id) and queues the `<aside>` body in
- * `pending` for the transformer.
+ * `pending` for the `root` handler.
  * @param pending - Queued bodies by definition identifier.
  * @param nextIndex - Allocates the next note number.
  * @param assigned - Numbering state by definition identifier.
@@ -234,7 +234,7 @@ const createDpubFootnoteReferenceHandler =
 
     const bodyChildren: DpubBodyChildren = [
       backlink,
-      ...expandRaw(footnoteContent(state, def)),
+      ...footnoteContent(state, def),
     ];
 
     pending.set(
@@ -263,7 +263,8 @@ const createDpubFootnoteReferenceHandler =
 /**
  * Create the `footnote` (inline note) handler. Registers a synthetic
  * definition, emits the call and queues the `<aside>` in `inlinePending`
- * keyed by call id, so the transformer can place it after the call's block.
+ * keyed by call id, so the `root` handler can place it after the call's
+ * block.
  * @param inlinePending - Queued bodies by call id.
  * @param nextIndex - Allocates the next note number.
  * @param callCustomizer - Properties or factory for the call.
@@ -301,10 +302,7 @@ const createDpubInlineFootnoteHandler =
       h('sup', {}, u('text', `${refIndex}`)),
     ) as DpubBacklink;
 
-    const bodyChildren: DpubBodyChildren = [
-      backlink,
-      ...expandRaw(state.all(node)),
-    ];
+    const bodyChildren: DpubBodyChildren = [backlink, ...state.all(node)];
 
     inlinePending.set(
       callId,
@@ -332,7 +330,7 @@ const createDpubInlineFootnoteHandler =
 /**
  * Emit a placeholder element at the footnote definition position.
  * The default mdast-util-to-hast handler ignores footnoteDefinition nodes;
- * this override preserves the position in the hast tree so the transformer
+ * this override preserves the position in the hast tree so the `root` handler
  * can replace the placeholder with the queued aside.
  */
 const createDpubFootnoteDefinitionHandler =
@@ -342,17 +340,21 @@ const createDpubFootnoteDefinitionHandler =
   };
 
 /**
- * Replace definition-position placeholders with queued asides, and insert
+ * Create the `root` handler: convert the document, replace
+ * definition-position placeholders with queued asides, and insert
  * inline-footnote asides after their nearest non-flow-container ancestor.
+ * @param pending - Queued bodies by definition identifier.
+ * @param inlinePending - Queued bodies by call id.
+ * @returns Handler.
  */
-const createReplaceDpubPlaceholders =
-  (
-    pending: Map<string, hast.Element>,
-    inlinePending: Map<string, hast.Element>,
-  ) =>
-  () =>
-  (tree: unist.Node) => {
-    const root = tree as hast.Root;
+const createDpubRootHandler = (
+  pending: Map<string, hast.Element>,
+  inlinePending: Map<string, hast.Element>,
+): ToHastHandler =>
+  // The `Handler` type of mdast-util-to-hast returns element content, even
+  // though `defaultHandlers.root` returns a hast root.
+  ((state: State, node: Root) => {
+    const root = defaultHandlers.root(state, node);
     const placed = new Set<string>();
 
     // Phase 1: Replace placeholders with asides from reference footnotes
@@ -438,13 +440,12 @@ const createReplaceDpubPlaceholders =
         parent.children = newChildren;
       };
 
-      const content = bodyOrRoot(root);
-      processParent(content);
+      processParent(root);
 
       for (const callId of remaining) {
         const aside = inlinePending.get(callId);
         if (aside) {
-          content.children.push(aside);
+          root.children.push(aside);
         }
       }
     }
@@ -525,7 +526,9 @@ const createReplaceDpubPlaceholders =
         }
       }
     });
-  };
+
+    return root;
+  }) as unknown as ToHastHandler;
 
 /**
  * Elements that accept flow content as children, into which aside
@@ -580,18 +583,18 @@ const flowContainerTagNames = new Set([
 
 export type DpubFootnotePlugin = {
   toHastHandlers: {
+    root: ToHastHandler;
     footnoteDefinition: ToHastHandler;
     footnoteReference: ToHastHandler;
     footnote: ToHastHandler;
   };
-  hastTransformer: Plugin;
 };
 
 /**
- * Create the DPUB-ARIA footnote plugin: the to-hast handlers and the hast
- * transformer that places the queued `<aside>` bodies.
+ * Create the DPUB-ARIA footnote plugin: the to-hast handlers, including a
+ * `root` handler that places the queued `<aside>` bodies.
  * @param options - Mode and customizers for calls and bodies.
- * @returns Handlers and transformer.
+ * @returns Handlers.
  */
 export const createDpubFootnotePlugin = (
   options: Partial<DpubFootnoteOptions> = { mode: 'dpub' },
@@ -606,6 +609,7 @@ export const createDpubFootnotePlugin = (
   const nextIndex = () => ++counter;
   return {
     toHastHandlers: {
+      root: createDpubRootHandler(pending, inlinePending),
       footnoteDefinition: createDpubFootnoteDefinitionHandler(),
       footnoteReference: createDpubFootnoteReferenceHandler(
         pending,
@@ -621,6 +625,5 @@ export const createDpubFootnotePlugin = (
         options.body,
       ),
     },
-    hastTransformer: createReplaceDpubPlaceholders(pending, inlinePending),
   };
 };

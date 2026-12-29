@@ -98,10 +98,7 @@ const relativeHrefRules = (
 export const reviveRehype = (
   options: ReviveRehypeOptions,
 ): { handlers: Record<string, Handler>; hastPlugins: PluggableList } => {
-  const {
-    toHastHandlers: footnoteHandlers,
-    hastTransformer: footnoteTransformer,
-  } = createFootnotePlugin(options);
+  const { toHastHandlers: footnoteHandlers } = createFootnotePlugin(options);
   return {
     handlers: resolveHandlers(
       {
@@ -129,16 +126,10 @@ export const reviveRehype = (
     hastPlugins: [
       raw,
       partial(doc, options),
-      // unified takes a plugin used twice as a reconfiguration of the first
-      // use, so each use of rehype-mathml is isolated.
-      ...isolatePlugins([rehypeMathML]),
+      rehypeMathML,
       ...isolatePlugins(options.plugins?.preHast),
       // Must run after `rehype-raw`: it reads the expanded figcaption.
       partial(deriveImgAltFromFigcaption, options),
-      footnoteTransformer,
-      // The footnote transformer adds the bodies of the footnotes to the
-      // tree, which were out of it when the math of the tree was converted.
-      ...isolatePlugins([rehypeMathML]),
       partial(lineBreaks, options),
       highlightCode,
       partial(replace, options),

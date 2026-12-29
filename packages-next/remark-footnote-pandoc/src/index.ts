@@ -3,7 +3,7 @@
  *
  * Outputs footnotes matching Pandoc 3.15. The `footnoteReference` and
  * `footnote` handlers emit in-text references (`<a class="footnote-ref"
- * role="doc-noteref">`) and collect note bodies; the hast transformer appends
+ * role="doc-noteref">`) and collect note bodies; the `root` handler appends
  * `<section id="footnotes" role="doc-endnotes">` listing those notes in order
  * of first reference. Both the references and the endnote section match
  * Pandoc's element structure, attribute order, and line breaks.
@@ -42,12 +42,10 @@
  * markup.
  */
 
-import { bodyOrRoot, expandRaw } from '@vivliostyle/vfm-internal-utils-next';
 import type * as hast from 'hast';
 import { h } from 'hastscript';
-import type { Handler } from 'mdast-util-to-hast';
-import type { Plugin } from 'unified';
-import type * as unist from 'unist';
+import type * as mdast from 'mdast';
+import { defaultHandlers, type Handler, type State } from 'mdast-util-to-hast';
 import * as v from 'valibot';
 
 /** A collected endnote. */
@@ -162,7 +160,7 @@ const withBacklinks = (
 /**
  * Register a new note on its first reference. The note is assigned its number
  * before its body is converted so any nested note receives a higher number.
- * @param collected - Collection state shared with the transformer.
+ * @param collected - Collection state shared with the `root` handler.
  * @param key - Definition key used to reuse this note on later references, or
  *   `undefined` for inline footnotes.
  * @param body - Callback that converts the note body to hast nodes.
@@ -182,7 +180,7 @@ const collectNote = (
   if (key !== undefined) {
     collected.byDefinition.set(key, note);
   }
-  note.body = expandRaw(body());
+  note.body = body();
   return buildCall(note.refIndex, 1);
 };
 
@@ -201,7 +199,7 @@ const callAgain = (note: Note): hast.Element => {
  * Create the `footnoteReference` handler. The first reference to a definition
  * registers a note from the definition's blocks; subsequent references reuse
  * that note.
- * @param collected - Collection state shared with the transformer.
+ * @param collected - Collection state shared with the `root` handler.
  * @returns Handler.
  */
 const createFootnoteReferenceHandler =
@@ -224,7 +222,7 @@ const createFootnoteReferenceHandler =
  * Create the `footnote` handler for inline footnotes (`^[...]`, from the VFM
  * inline-footnote extension): register a single-paragraph note and return its
  * reference element.
- * @param collected - Collection state shared with the transformer.
+ * @param collected - Collection state shared with the `root` handler.
  * @returns Handler.
  */
 const createInlineFootnoteHandler =
@@ -238,14 +236,17 @@ const createInlineFootnoteHandler =
   };
 
 /**
- * Append the endnote section and reset the collected state so a shared
- * processor instance starts each document from a clean slate.
+ * Create the `root` handler: convert the document, append the endnote section
+ * and reset the collected state so a shared processor instance starts each
+ * document from a clean slate.
+ * @param collected - Collection state shared with the note handlers.
+ * @returns Handler.
  */
-const createEndnoteAreaTransformer =
-  (collected: Collected): Plugin =>
-  () =>
-  (tree: unist.Node) => {
-    const root = tree as hast.Root;
+const createRootHandler = (collected: Collected): Handler =>
+  // The `Handler` type of mdast-util-to-hast returns element content, even
+  // though `defaultHandlers.root` returns a hast root.
+  ((state: State, node: mdast.Root) => {
+    const root = defaultHandlers.root(state, node);
     if (collected.notes.length > 0) {
       const items = collected.notes.map((note) =>
         h(
@@ -259,7 +260,7 @@ const createEndnoteAreaTransformer =
           ),
         ),
       );
-      bodyOrRoot(root).children.push(
+      root.children.push(
         { type: 'text', value: '\n' },
         h(
           'section',
@@ -280,7 +281,8 @@ const createEndnoteAreaTransformer =
     }
     collected.notes.length = 0;
     collected.byDefinition.clear();
-  };
+    return root;
+  }) as unknown as Handler;
 
 /**
  * Schema for Pandoc footnote options. Pandoc has no per-mode customizers,
@@ -297,34 +299,32 @@ export type PandocFootnoteOptions = v.InferInput<
 >;
 
 /**
- * Handlers/transformers returned by `createPandocFootnotePlugin`.
- * `footnoteDefinition` stays `undefined` so the default handler keeps
- * dropping definitions from the flow; the bodies are emitted by the
- * transformer instead.
+ * Handlers returned by `createPandocFootnotePlugin`. `footnoteDefinition`
+ * stays `undefined` so the default handler keeps dropping definitions from
+ * the flow; the bodies are emitted by the `root` handler instead.
  */
 export type PandocFootnotePlugin = {
   toHastHandlers: {
+    root: Handler;
     footnoteDefinition: undefined;
     footnoteReference: Handler;
     footnote: Handler;
   };
-  hastTransformer: Plugin;
 };
 
 /**
  * Create the Pandoc endnote plugin: mdast-to-hast handlers that emit footnote
- * references and collect notes, and a hast transformer that appends the
- * endnote section.
- * @returns Handlers and transformer.
+ * references, collect notes and append the endnote section to the root.
+ * @returns Handlers.
  */
 export const createPandocFootnotePlugin = (): PandocFootnotePlugin => {
   const collected = createCollected();
   return {
     toHastHandlers: {
+      root: createRootHandler(collected),
       footnoteDefinition: undefined,
       footnoteReference: createFootnoteReferenceHandler(collected),
       footnote: createInlineFootnoteHandler(collected),
     },
-    hastTransformer: createEndnoteAreaTransformer(collected),
   };
 };
