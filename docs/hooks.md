@@ -116,7 +116,7 @@ Each insertion point is defined by the state of the tree at that time. VFM may c
 | `preMdast` | `PluggableList` | mdast right after parsing, before the mdast transforms of VFM (sections, heading IDs, etc.). |
 | `postMdast` | `PluggableList` | mdast after the transforms of VFM, right before the conversion to hast. |
 | `handlers` | `Record<string, ({ base }) => Handler>` | During the conversion from mdast to hast. |
-| `preHast` | `PluggableList` | hast whose raw HTML is resolved to elements and whose math is MathML, before the other hast transforms of VFM (footnotes, `replace`, etc.). |
+| `preHast` | `PluggableList` | hast whose raw HTML is resolved to elements and whose math is MathML, before the other hast transforms of VFM (line breaks, `replace`, etc.). |
 | `postHast` | `PluggableList` | hast after the transforms of VFM. |
 
 `PluggableList` is the type of [unified](https://github.com/unifiedjs/unified): a list of plugins, `[plugin, options]` tuples and presets.
