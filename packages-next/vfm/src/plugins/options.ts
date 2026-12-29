@@ -10,6 +10,7 @@ import { FootnoteOptionsSchema } from './footnotes.ts';
 import { LineBreaksOptionsSchema } from './line-breaks.ts';
 import { RewriteRelativeHrefExtensionsOptionsSchema } from './rewrite-relative-href-extensions.ts';
 import { TableOptionsSchema } from './table.ts';
+import { WrapCodeLinesOptionsSchema } from './wrap-code-lines.ts';
 
 /**
  * Plugin options that can be expressed as serializable data.
@@ -30,6 +31,7 @@ export const SerializablePluginOptionsSchema = v.intersect([
   FigureOptionsSchema,
   FigcaptionInlineOptionsSchema,
   CodeOptionsSchema,
+  WrapCodeLinesOptionsSchema,
   FootnoteOptionsSchema,
   RewriteRelativeHrefExtensionsOptionsSchema,
   TableOptionsSchema,

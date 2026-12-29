@@ -904,3 +904,87 @@ test('`StringifyMarkdownOptionsSchema` keeps the `fileSystem` option as given', 
     fileSystem,
   );
 });
+
+test(
+  'wraps each highlighted line with `data-vfm-wrap-code-lines` and splits a token that spans multiple lines',
+  buildHtmlTestingCode(
+    stripIndent`
+    \`\`\`js {data-vfm-wrap-code-lines}
+    const a = b;
+    /* c
+
+    d */
+    e;
+    \`\`\`
+    `,
+    `<pre class="language-js"><code data-vfm-wrap-code-lines="" class="language-js"><span class="code-line"><span class="token keyword">const</span> a <span class="token operator">=</span> b<span class="token punctuation">;</span></span>\n<span class="code-line"><span class="token comment">/* c</span></span>\n<span class="code-line"></span>\n<span class="code-line"><span class="token comment">d */</span></span>\n<span class="code-line">e<span class="token punctuation">;</span></span></code></pre>`,
+  ),
+);
+
+test(
+  'wraps lines with `data-vfm-wrap-code-lines` on an ancestor and leaves them unwrapped with `data-vfm-no-wrap-code-lines` inside',
+  buildHtmlTestingCode(
+    stripIndent`
+    <div data-vfm-wrap-code-lines>
+
+    \`\`\`text
+    a
+    \`\`\`
+
+    \`\`\`text {data-vfm-no-wrap-code-lines}
+    b
+    \`\`\`
+
+    </div>
+    `,
+    `<div data-vfm-wrap-code-lines="">\n<pre class="language-text"><code class="language-text"><span class="code-line">a</span></code></pre>\n<pre class="language-text"><code data-vfm-no-wrap-code-lines="" class="language-text">b</code></pre>\n</div>`,
+  ),
+);
+
+test(
+  'wraps the lines of code blocks without `data-vfm-no-wrap-code-lines` when `wrapCodeLines` is `true`',
+  buildHtmlTestingCode(
+    stripIndent`
+    \`\`\`text
+    a
+    b
+    \`\`\`
+
+    \`\`\`text {data-vfm-no-wrap-code-lines}
+    c
+    \`\`\`
+    `,
+    `<pre class="language-text"><code class="language-text"><span class="code-line">a</span>\n<span class="code-line">b</span></code></pre>\n<pre class="language-text"><code data-vfm-no-wrap-code-lines="" class="language-text">c</code></pre>`,
+    { wrapCodeLines: true },
+  ),
+);
+
+test(
+  'wraps the lines of code blocks with `data-vfm-wrap-code-lines` when `wrapCodeLines` is `false`',
+  buildHtmlTestingCode(
+    stripIndent`
+    \`\`\`text
+    a
+    \`\`\`
+
+    \`\`\`text {data-vfm-wrap-code-lines}
+    b
+    \`\`\`
+    `,
+    `<pre class="language-text"><code class="language-text">a</code></pre>\n<pre class="language-text"><code data-vfm-wrap-code-lines="" class="language-text"><span class="code-line">b</span></code></pre>`,
+    { wrapCodeLines: false },
+  ),
+);
+
+test('wraps the lines loaded by `data-vfm-src`', () => {
+  const file = VFM({ partial: true, fileSystem: threeStatements }).processSync(
+    new VFile({
+      path: '/work/input.md',
+      value: '```js {data-vfm-wrap-code-lines data-vfm-src="a.js#L2-L3"}\n```',
+    }),
+  );
+  assert.strictEqual(
+    String(file),
+    `<pre class="language-js"><code data-vfm-wrap-code-lines="" data-vfm-src="a.js#L2-L3" class="language-js"><span class="code-line"><span class="token keyword">const</span> b <span class="token operator">=</span> <span class="token number">2</span><span class="token punctuation">;</span></span>\n<span class="code-line"><span class="token keyword">const</span> c <span class="token operator">=</span> <span class="token number">3</span><span class="token punctuation">;</span></span></code></pre>`,
+  );
+});

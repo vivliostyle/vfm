@@ -128,6 +128,7 @@ test('every option', () => {
     '--img-figcaption-order',
     'figcaption-img',
     '--assign-id-to-figcaption',
+    '--wrap-code-lines',
     '--no-parse-figcaption-as-inline',
     '--footnote',
     'dpub',
@@ -142,6 +143,7 @@ test('every option', () => {
   assert.strictEqual(options.lineBreaks, 'east-asian');
   assert.strictEqual(options.imgFigcaptionOrder, 'figcaption-img');
   assert.strictEqual(options.assignIdToFigcaption, true);
+  assert.strictEqual(options.wrapCodeLines, true);
   assert.strictEqual(options.parseFigcaptionAsInline, false);
   assert.strictEqual(options.footnote, 'dpub');
   assert.deepStrictEqual(options.table, { cell: 'align-class' });
@@ -169,9 +171,11 @@ test('boolean options take a `--no-` form', () => {
   const { options } = parseConvert([
     '--no-partial',
     '--no-assign-id-to-figcaption',
+    '--no-wrap-code-lines',
   ]);
   assert.strictEqual(options.partial, false);
   assert.strictEqual(options.assignIdToFigcaption, false);
+  assert.strictEqual(options.wrapCodeLines, false);
   assert.strictEqual(
     parseConvert(['--partial', '--no-partial']).options.partial,
     false,

@@ -1,0 +1,40 @@
+{
+  "name": "@vivliostyle/rehype-wrap-code-lines-next",
+  "private": true,
+  "version": "0.0.0",
+  "description": "rehype plugin to wrap each line of a code block in an element.",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">= 22"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vivliostyle/vfm.git",
+    "directory": "packages-next/rehype-wrap-code-lines"
+  },
+  "files": [
+    "lib"
+  ],
+  "scripts": {
+    "build": "shx rm -rf lib && tsc",
+    "test": "tsc --project tests/tsconfig.json && node --test \"tests/*.test.ts\"",
+    "format": "prettier --write --ignore-path ../../.gitignore --ignore-path ../../.prettierignore .",
+    "lint": "eslint --fix ."
+  },
+  "dependencies": {
+    "@types/hast": "^3.0.5",
+    "@types/unist": "^3.0.0",
+    "hast-util-dom-attributes": "^5.0.1",
+    "hastscript": "^9.0.1",
+    "unist-builder": "^4.0.0",
+    "unist-util-visit-parents": "^6.0.2",
+    "valibot": "1.4.2"
+  },
+  "devDependencies": {
+    "hast-util-from-html": "^2.0.3",
+    "hast-util-to-html": "^9.0.5"
+  }
+}

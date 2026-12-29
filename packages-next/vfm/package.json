@@ -59,6 +59,7 @@
     "@vivliostyle/rehype-code-src-loader-next": "workspace:*",
     "@vivliostyle/rehype-east-asian-line-breaks-next": "workspace:*",
     "@vivliostyle/rehype-rewrite-extension-next": "workspace:*",
+    "@vivliostyle/rehype-wrap-code-lines-next": "workspace:*",
     "@vivliostyle/remark-attribute-next": "workspace:*",
     "@vivliostyle/remark-footnote-dpub-next": "workspace:*",
     "@vivliostyle/remark-footnote-gcpm-next": "workspace:*",

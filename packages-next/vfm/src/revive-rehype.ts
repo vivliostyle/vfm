@@ -47,6 +47,10 @@ import {
   hast as codeSrcLoader,
   type CodeSrcLoaderOptions,
 } from './plugins/code-src-loader.ts';
+import {
+  hast as wrapCodeLines,
+  type WrapCodeLinesOptions,
+} from './plugins/wrap-code-lines.ts';
 import { withTableCellTransform } from '@vivliostyle/mdast-to-hast-table-cell-next';
 import { resolveTableCellHook, type TableOptions } from './plugins/table.ts';
 import { handler as ruby } from '@vivliostyle/remark-ruby-next';
@@ -63,7 +67,8 @@ export type ReviveRehypeOptions = FigureOptions &
   TableOptions &
   PluginsOptions &
   FileSystemOptions &
-  CodeSrcLoaderOptions;
+  CodeSrcLoaderOptions &
+  WrapCodeLinesOptions;
 
 /**
  * Only `<a>` and `<area>` unconditionally create hyperlinks when they have an
@@ -144,6 +149,7 @@ export const reviveRehype = (
       partial(deriveImgAltFromFigcaption, options),
       partial(lineBreaks, options),
       highlightCode,
+      partial(wrapCodeLines, options),
       partial(replace, options),
       partial(rewriteExtension, {
         rules: relativeHrefRules(options.rewriteRelativeHrefExtensions),

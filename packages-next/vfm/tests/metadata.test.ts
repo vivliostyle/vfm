@@ -645,6 +645,15 @@ test('vfm.languagesWithoutPreClass overrides the option', () => {
   );
 });
 
+test('vfm.wrapCodeLines overrides the option', () => {
+  const md = `---\nvfm:\n  partial: true\n  wrapCodeLines: true\n---\n\n\`\`\`text\na\n\`\`\`\n`;
+  assert.strictEqual(readMetadata(md).vfm?.wrapCodeLines, true);
+  assert.strictEqual(
+    stringify(md, { wrapCodeLines: false }),
+    '<pre class="language-text"><code class="language-text"><span class="code-line">a</span></code></pre>',
+  );
+});
+
 for (const value of [true, false] as const) {
   test(`vfm.math is removed and ignored: ${value}`, () => {
     const md = `---\nvfm:\n  partial: true\n  math: ${value}\n---\n\n$x = y$\n`;
