@@ -1,23 +1,25 @@
-import { expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import * as v from 'valibot';
 import {
   stringify,
   TableCellHookSchema,
   TableOptionsSchema,
-} from '../src/index.js';
-import { resolveTableCellHook } from '../src/plugins/table.js';
+} from '../src/index.ts';
+import { resolveTableCellHook } from '../src/plugins/table.ts';
 import { alignByAttribute } from '@vivliostyle/mdast-to-hast-table-cell-next';
 
 const tableMd = ['| A |', '| :-: |', '| x |'].join('\n');
 
 test('resolves an omitted table cell option to alignByAttribute', () => {
-  expect(resolveTableCellHook()).toBe(alignByAttribute);
+  assert.strictEqual(resolveTableCellHook(), alignByAttribute);
 });
 
 test('exports TableOptionsSchema', () => {
-  expect(
+  assert.deepStrictEqual(
     v.parse(TableOptionsSchema, { table: { cell: 'align-style' } }),
-  ).toEqual({ table: { cell: 'align-style' } });
+    { table: { cell: 'align-style' } },
+  );
 });
 
 test('exports the VFM table cell hook schema', () => {
@@ -25,7 +27,7 @@ test('exports the VFM table cell hook schema', () => {
    * Minimal hook used only to check that the schema accepts functions.
    */
   const hook = () => ({});
-  expect(v.parse(TableCellHookSchema, hook)).toBe(hook);
+  assert.strictEqual(v.parse(TableCellHookSchema, hook), hook);
 });
 
 test('applies table cell alignment output through the programmatic API', () => {
@@ -33,8 +35,8 @@ test('applies table cell alignment output through the programmatic API', () => {
     partial: true,
     table: { cell: 'align-style' },
   });
-  expect(received).toContain('<th style="text-align: center">A</th>');
-  expect(received).toContain('<td style="text-align: center">x</td>');
+  assert.ok(received.includes('<th style="text-align: center">A</th>'));
+  assert.ok(received.includes('<td style="text-align: center">x</td>'));
 });
 
 test('applies table cell alignment output through frontmatter', () => {
@@ -48,8 +50,8 @@ test('applies table cell alignment output through frontmatter', () => {
     tableMd,
   ].join('\n');
   const received = stringify(markdown, { partial: true });
-  expect(received).toContain('<th class="table-align-center">A</th>');
-  expect(received).toContain('<td class="table-align-center">x</td>');
+  assert.ok(received.includes('<th class="table-align-center">A</th>'));
+  assert.ok(received.includes('<td class="table-align-center">x</td>'));
 });
 
 test('applies a table cell function handler through VFM', () => {
@@ -59,8 +61,8 @@ test('applies a table cell function handler through VFM', () => {
       cell: ({ align }) => (align ? { 'data-align': align } : {}),
     },
   });
-  expect(received).toContain('<th data-align="center">A</th>');
-  expect(received).toContain('<td data-align="center">x</td>');
+  assert.ok(received.includes('<th data-align="center">A</th>'));
+  assert.ok(received.includes('<td data-align="center">x</td>'));
 });
 
 test('passes undefined to VFM hooks for unaligned cells', () => {
@@ -72,8 +74,8 @@ test('passes undefined to VFM hooks for unaligned cells', () => {
         align === undefined ? { 'data-unaligned': 'yes' } : {},
     },
   });
-  expect(received).toContain('<th data-unaligned="yes">B</th>');
-  expect(received).toContain('<td data-unaligned="yes">y</td>');
+  assert.ok(received.includes('<th data-unaligned="yes">B</th>'));
+  assert.ok(received.includes('<td data-unaligned="yes">y</td>'));
 });
 
 test('adapts a table cell factory through VFM', () => {
@@ -87,6 +89,6 @@ test('adapts a table cell factory through VFM', () => {
           h(tagName, properties, h('span.cell', children)),
     },
   });
-  expect(received).toContain('<th><span class="cell">A</span></th>');
-  expect(received).toContain('<td><span class="cell">x</span></td>');
+  assert.ok(received.includes('<th><span class="cell">A</span></th>'));
+  assert.ok(received.includes('<td><span class="cell">x</span></td>'));
 });

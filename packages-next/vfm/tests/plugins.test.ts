@@ -6,14 +6,16 @@ import remarkGfm from 'remark-gfm';
 import type { Plugin, Processor } from 'unified';
 import { visit } from 'unist-util-visit';
 import * as v from 'valibot';
-import { describe, expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { inspect } from 'node:util';
 import {
   StringifyMarkdownOptionsSchema,
   VFM,
   stringify,
   type StringifyMarkdownOptions,
   type UserPlugins,
-} from '../src/index.js';
+} from '../src/index.ts';
 
 /**
  * Convert Markdown to a fragment with user plugins.
@@ -62,8 +64,8 @@ describe('insertion points', () => {
   test('no plugins and empty plugins give the same output', () => {
     const markdown = '# heading\n\n{a|b} text[^1]\n\n[^1]: note';
     const expected = render(markdown);
-    expect(render(markdown, {})).toBe(expected);
-    expect(
+    assert.strictEqual(render(markdown, {}), expected);
+    assert.strictEqual(
       render(markdown, {
         preMdast: [],
         postMdast: [],
@@ -71,22 +73,25 @@ describe('insertion points', () => {
         preHast: [],
         postHast: [],
       }),
-    ).toBe(expected);
+      expected,
+    );
   });
 
   test('plugins run in the order of the insertion points', () => {
-    expect(
+    assert.strictEqual(
       render('x', {
         postHast: [append('4')],
         preHast: [append('3')],
         postMdast: [append('2')],
         preMdast: [append('1')],
       }),
-    ).toBe('<p>x1234</p>');
+      '<p>x1234</p>',
+    );
   });
 
   test('plugins of one insertion point run in the order of the list', () => {
-    expect(render('x', { preHast: [append('1'), append('2')] })).toBe(
+    assert.strictEqual(
+      render('x', { preHast: [append('1'), append('2')] }),
       '<p>x12</p>',
     );
   });
@@ -98,8 +103,8 @@ describe('insertion points', () => {
       preMdast: [record(pre)],
       postMdast: [record(post)],
     });
-    expect(pre).toEqual(['root', 'heading', 'text']);
-    expect(post).toEqual(['root', 'section', 'heading', 'text']);
+    assert.deepStrictEqual(pre, ['root', 'heading', 'text']);
+    assert.deepStrictEqual(post, ['root', 'section', 'heading', 'text']);
   });
 
   test('preHast and postHast see raw HTML as elements', () => {
@@ -110,8 +115,8 @@ describe('insertion points', () => {
       postHast: [record(post)],
     });
     for (const seen of [pre, post]) {
-      expect(seen).toContain('div');
-      expect(seen).not.toContain('raw');
+      assert.ok(seen.includes('div'));
+      assert.ok(!seen.includes('raw'));
     }
   });
 
@@ -123,26 +128,29 @@ describe('insertion points', () => {
       postHast: [record(post)],
     });
     for (const seen of [pre, post]) {
-      expect(seen.filter((name) => name === 'math')).toHaveLength(3);
-      expect(seen).not.toContain('code');
-      expect(seen).not.toContain('pre');
-      expect(seen).not.toContain('span');
+      assert.strictEqual(seen.filter((name) => name === 'math').length, 3);
+      assert.ok(!seen.includes('code'));
+      assert.ok(!seen.includes('pre'));
+      assert.ok(!seen.includes('span'));
     }
   });
 
   test('preHast runs before and postHast after the VFM hast transforms', () => {
     const replace = [{ test: /foo/, match: () => () => 'BAR' }];
-    expect(
+    assert.match(
       render(
         'foo',
         { preHast: [append(' foo')], postHast: [append(' foo')] },
         { replace },
       ),
-    ).toMatch(/^<p>BAR.* foo<\/p>$/);
-    expect(render('x', { preHast: [append('foo')] }, { replace })).toBe(
+      /^<p>BAR.* foo<\/p>$/,
+    );
+    assert.strictEqual(
+      render('x', { preHast: [append('foo')] }, { replace }),
       '<p>xBAR</p>',
     );
-    expect(render('x', { postHast: [append('foo')] }, { replace })).toBe(
+    assert.strictEqual(
+      render('x', { postHast: [append('foo')] }, { replace }),
       '<p>xfoo</p>',
     );
   });
@@ -154,16 +162,10 @@ describe('insertion points', () => {
       plugins: { preHast: [record(pre)], postHast: [record(post)] },
     });
     for (const seen of [pre, post]) {
-      expect(seen.filter((type) => type !== 'text')).toEqual([
-        'root',
-        'doctype',
-        'html',
-        'head',
-        'meta',
-        'meta',
-        'body',
-        'p',
-      ]);
+      assert.deepStrictEqual(
+        seen.filter((type) => type !== 'text'),
+        ['root', 'doctype', 'html', 'head', 'meta', 'meta', 'body', 'p'],
+      );
     }
   });
 
@@ -182,7 +184,7 @@ describe('insertion points', () => {
     stringify('---\nlang: ja\nbody:\n  lang: en\n---\n\ntext', {
       plugins: { preHast: [recordLang], postHast: [recordLang] },
     });
-    expect(seen).toEqual(['ja', 'en', 'ja', 'en']);
+    assert.deepStrictEqual(seen, ['ja', 'en', 'ja', 'en']);
   });
 
   test('with `partial`, preHast and postHast see the content alone', () => {
@@ -190,13 +192,14 @@ describe('insertion points', () => {
     const post: string[] = [];
     render('text', { preHast: [record(pre)], postHast: [record(post)] });
     for (const seen of [pre, post]) {
-      expect(seen).toEqual(['root', 'p', 'text']);
+      assert.deepStrictEqual(seen, ['root', 'p', 'text']);
     }
   });
 
   test('`replace` leaves the text outside `<body>` as it is', () => {
     const replace = [{ test: /\n/, match: () => () => 'X' }];
-    expect(stringify('a\nb', { title: 'T', replace })).toBe(
+    assert.strictEqual(
+      stringify('a\nb', { title: 'T', replace }),
       stringify('a\nb', { title: 'T' }).replace('<p>a\nb</p>', '<p>aXb</p>'),
     );
   });
@@ -220,7 +223,7 @@ describe('insertion points', () => {
         postHast: [{ plugins: [[appendLater, '2']] }],
       },
     });
-    expect(String(await processor.process('x'))).toBe('<p>x12</p>');
+    assert.strictEqual(String(await processor.process('x')), '<p>x12</p>');
   });
 });
 
@@ -248,38 +251,44 @@ describe('syntax extensions', () => {
   };
 
   test('VFM has priority over preMdast', () => {
-    expect(render('{a|b}', { preMdast: [literalBrace] })).toContain('<ruby>');
+    assert.ok(render('{a|b}', { preMdast: [literalBrace] }).includes('<ruby>'));
   });
 
   test('postMdast has priority over VFM', () => {
-    expect(render('{a|b}', { postMdast: [literalBrace] })).toBe('<p>{a|b}</p>');
+    assert.strictEqual(
+      render('{a|b}', { postMdast: [literalBrace] }),
+      '<p>{a|b}</p>',
+    );
   });
 });
 
 describe('isolation', () => {
   test('one plugin can be given to several insertion points', () => {
     const plugin = append('!');
-    expect(
+    assert.strictEqual(
       render('x', {
         preMdast: [plugin],
         postMdast: [plugin],
         preHast: [plugin],
         postHast: [plugin],
       }),
-    ).toBe('<p>x!!!!</p>');
+      '<p>x!!!!</p>',
+    );
   });
 
   test('a built-in plugin cannot be turned off', () => {
     const markdown = '| a |\n| --- |\n| b |';
-    expect(render(markdown, { postMdast: [[remarkGfm, false]] })).toBe(
+    assert.strictEqual(
+      render(markdown, { postMdast: [[remarkGfm, false]] }),
       render(markdown),
     );
   });
 
   test('the same plugin in one list is one plugin, as in unified', () => {
     const plugin = append('!');
-    expect(render('x', { preHast: [plugin, plugin] })).toBe('<p>x!</p>');
-    expect(render('x', { preHast: [plugin, [plugin, false]] })).toBe(
+    assert.strictEqual(render('x', { preHast: [plugin, plugin] }), '<p>x!</p>');
+    assert.strictEqual(
+      render('x', { preHast: [plugin, [plugin, false]] }),
       '<p>x</p>',
     );
   });
@@ -301,15 +310,15 @@ describe('handlers', () => {
     };
 
   test('base is the default handler for a type VFM does not override', () => {
-    expect(render('> a', { handlers: { blockquote: wrapIn('div') } })).toBe(
+    assert.strictEqual(
+      render('> a', { handlers: { blockquote: wrapIn('div') } }),
       '<div><blockquote>\n<p>a</p>\n</blockquote></div>',
     );
   });
 
   test('base is the VFM handler for a type VFM overrides', () => {
-    expect(
+    assert.strictEqual(
       render('![cap](a.png)', { handlers: { paragraph: wrapIn('div') } }),
-    ).toBe(
       '<div><figure><img src="a.png" alt="cap"><figcaption aria-hidden="true">cap</figcaption></figure></div>',
     );
   });
@@ -322,7 +331,7 @@ describe('handlers', () => {
       { handlers: { footnoteDefinition: wrapIn('b') } },
       { footnote: 'pandoc' },
     );
-    expect(html).toContain('<b></b>');
+    assert.ok(html.includes('<b></b>'));
   });
 
   test('base is a fallback for an unknown type', () => {
@@ -336,17 +345,18 @@ describe('handlers', () => {
       ];
     };
     const postMdast = [addUnknown];
-    expect(render('x', { postMdast })).toBe('a\n<div>b</div>');
-    expect(
+    assert.strictEqual(render('x', { postMdast }), 'a\n<div>b</div>');
+    assert.strictEqual(
       render('x', {
         postMdast,
         handlers: { lit: wrapIn('i'), box: wrapIn('b') },
       }),
-    ).toBe('<i>a</i>\n<b><div>b</div></b>');
+      '<i>a</i>\n<b><div>b</div></b>',
+    );
   });
 
   test('a handler can replace the output without calling base', () => {
-    expect(
+    assert.ok(
       render('a\n\n---\n\nb', {
         handlers: {
           thematicBreak: () => () => ({
@@ -356,13 +366,14 @@ describe('handlers', () => {
             children: [],
           }),
         },
-      }),
-    ).toContain('<div class="break"></div>');
+      }).includes('<div class="break"></div>'),
+    );
   });
 
   test('a handler that is not curried throws', () => {
     const plain = (() => undefined) as unknown as () => Handler;
-    expect(() => VFM({ plugins: { handlers: { emphasis: plain } } })).toThrow(
+    assert.throws(
+      () => VFM({ plugins: { handlers: { emphasis: plain } } }),
       new TypeError(
         'plugins.handlers.emphasis must be curried: ({ base }) => (state, node, parent) => element',
       ),
@@ -383,12 +394,15 @@ describe('schema', () => {
         { plugins: [append('!'), [append('?')], { plugins: [append('.')] }] },
       ],
     };
-    expect(v.parse(StringifyMarkdownOptionsSchema, { plugins })).toEqual({
-      plugins,
-    });
+    assert.deepStrictEqual(
+      v.parse(StringifyMarkdownOptionsSchema, { plugins }),
+      {
+        plugins,
+      },
+    );
   });
 
-  test.each([
+  for (const plugins of [
     { preMdast: append('!') },
     { postHast: ['rehype-format'] },
     { handlers: { emphasis: 'em' } },
@@ -397,9 +411,14 @@ describe('schema', () => {
     { postHast: [{ plugins: [{ plugins: [[42]] }] }] },
     { postHast: [{ settings: 42 }] },
     { postHast: [{}] },
-  ])('rejects %o', (plugins) => {
-    expect(v.is(StringifyMarkdownOptionsSchema, { plugins })).toBe(false);
-  });
+  ]) {
+    test(`rejects ${inspect(plugins, { depth: null })}`, () => {
+      assert.strictEqual(
+        v.is(StringifyMarkdownOptionsSchema, { plugins }),
+        false,
+      );
+    });
+  }
 });
 
 test('the removed `editPlugins` option is ignored', () => {
@@ -409,5 +428,5 @@ test('the removed `editPlugins` option is ignored', () => {
       throw new Error('must not be called');
     },
   } as StringifyMarkdownOptions;
-  expect(String(VFM(options).processSync('text'))).toBe('<p>text</p>');
+  assert.strictEqual(String(VFM(options).processSync('text')), '<p>text</p>');
 });

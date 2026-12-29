@@ -1,5 +1,5 @@
-import { test } from 'vitest';
-import { buildHtmlTestingCode, buildProcessorTestingCode } from './utils.js';
+import { test } from 'node:test';
+import { buildHtmlTestingCode, buildProcessorTestingCode } from './utils.ts';
 
 // CJK friendly emphasis (#318, #193). CommonMark's flanking rules refuse a
 // delimiter run with punctuation inside and a letter outside. remark-parse 8

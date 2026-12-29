@@ -12,18 +12,18 @@ import { select } from 'unist-util-select';
 import { visit } from 'unist-util-visit';
 import type { VFile } from 'vfile';
 import * as v from 'valibot';
-import { debug } from '../utils.js';
-import { mdast as attr } from './attr.js';
-import { CodeOptionsSchema } from './code.js';
-import { DocumentSerializableOptionsSchema } from './document.js';
+import { debug } from '../utils.ts';
+import { mdast as attr } from './attr.ts';
+import { CodeOptionsSchema } from './code.ts';
+import { DocumentSerializableOptionsSchema } from './document.ts';
 import {
   FigcaptionInlineOptionsSchema,
   FigureOptionsSchema,
-} from './figure.js';
-import { mdast as footnotes, YamlFootnoteOptionsSchema } from './footnotes.js';
-import { LineBreaksOptionsSchema } from './line-breaks.js';
-import { RewriteRelativeHrefExtensionsOptionsSchema } from './rewrite-relative-href-extensions.js';
-import { YamlTableOptionsSchema } from './table.js';
+} from './figure.ts';
+import { mdast as footnotes, YamlFootnoteOptionsSchema } from './footnotes.ts';
+import { LineBreaksOptionsSchema } from './line-breaks.ts';
+import { RewriteRelativeHrefExtensionsOptionsSchema } from './rewrite-relative-href-extensions.ts';
+import { YamlTableOptionsSchema } from './table.ts';
 
 /** Attribute of HTML tag. */
 export type Attribute = {

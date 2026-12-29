@@ -1,11 +1,12 @@
 import { DEFAULT_IGNORE } from '@vivliostyle/rehype-east-asian-line-breaks-next';
-import { expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import {
   DEFAULT_LINE_BREAKS_IGNORE,
   type StringifyMarkdownOptions,
   stringify,
   VFM,
-} from '../src/index.js';
+} from '../src/index.ts';
 
 const convert = (md: string, options: StringifyMarkdownOptions = {}) =>
   String(
@@ -18,7 +19,7 @@ const convert = (md: string, options: StringifyMarkdownOptions = {}) =>
 
 const ja = { language: 'ja' };
 
-test.each<[string, string, StringifyMarkdownOptions, string]>([
+for (const [name, md, options, expected] of [
   [
     'between East Asian characters',
     '日本語の文章を書くときに、\n適当に改行を入れながら\n書けるようにしたい。',
@@ -39,9 +40,11 @@ test.each<[string, string, StringifyMarkdownOptions, string]>([
   ],
   ['CRLF', '日本語\r\n日本語', {}, '<p>日本語日本語</p>'],
   ['character reference', '日本語&#10;日本語', {}, '<p>日本語日本語</p>'],
-])('paragraph: %s', (_, md, options, expected) => {
-  expect(convert(md, options)).toBe(expected);
-});
+] satisfies [string, string, StringifyMarkdownOptions, string][]) {
+  test(`paragraph: ${name}`, () => {
+    assert.strictEqual(convert(md, options), expected);
+  });
+}
 
 const joinedTitle = '<title>見出し、Heading</title>';
 const joinedParagraph = '<p>日本語、English</p>';
@@ -55,47 +58,51 @@ test('language: the `language` option', () => {
     lineBreaks: 'east-asian',
     language: 'ja',
   });
-  expect(html).toContain('<html lang="ja">');
-  expect(html).toContain(joinedParagraph);
+  assert.ok(html.includes('<html lang="ja">'));
+  assert.ok(html.includes(joinedParagraph));
 });
 
 test('language: `lang` of the frontmatter', () => {
   const html = documentWith('lang: ja');
-  expect(html).toContain('<html lang="ja">');
-  expect(html).toContain(joinedTitle);
-  expect(html).toContain(joinedParagraph);
+  assert.ok(html.includes('<html lang="ja">'));
+  assert.ok(html.includes(joinedTitle));
+  assert.ok(html.includes(joinedParagraph));
 });
 
 test('language: the `lang` attribute of `html` in the frontmatter', () => {
   const html = documentWith('html:\n  lang: ja');
-  expect(html).toContain('<html lang="ja">');
-  expect(html).toContain(joinedTitle);
-  expect(html).toContain(joinedParagraph);
+  assert.ok(html.includes('<html lang="ja">'));
+  assert.ok(html.includes(joinedTitle));
+  assert.ok(html.includes(joinedParagraph));
 });
 
 test('language: the `lang` attribute of `body` is that of the content, and not of the title', () => {
   const japaneseBody = documentWith('body:\n  lang: ja');
-  expect(japaneseBody).toContain('<body lang="ja">');
-  expect(japaneseBody).not.toContain(joinedTitle);
-  expect(japaneseBody).toContain(joinedParagraph);
+  assert.ok(japaneseBody.includes('<body lang="ja">'));
+  assert.ok(!japaneseBody.includes(joinedTitle));
+  assert.ok(japaneseBody.includes(joinedParagraph));
 
   const englishBody = documentWith('lang: ja\nbody:\n  lang: en');
-  expect(englishBody).toContain('<html lang="ja">');
-  expect(englishBody).toContain('<body lang="en">');
-  expect(englishBody).toContain(joinedTitle);
-  expect(englishBody).not.toContain(joinedParagraph);
+  assert.ok(englishBody.includes('<html lang="ja">'));
+  assert.ok(englishBody.includes('<body lang="en">'));
+  assert.ok(englishBody.includes(joinedTitle));
+  assert.ok(!englishBody.includes(joinedParagraph));
 });
 
 test('language: a fragment has no `<html>`, so the `language` option is not its language', () => {
-  expect(convert('日本語、\nEnglish', ja)).toBe('<p>日本語、\nEnglish</p>');
-  expect(
+  assert.strictEqual(
+    convert('日本語、\nEnglish', ja),
+    '<p>日本語、\nEnglish</p>',
+  );
+  assert.strictEqual(
     stringify(
       '---\nlang: ja\nvfm:\n  partial: true\n  lineBreaks: east-asian\n---\n\n日本語、\nEnglish',
     ),
-  ).toBe('<p>日本語、\nEnglish</p>');
+    '<p>日本語、\nEnglish</p>',
+  );
 });
 
-test.each<[string, string, string]>([
+for (const [name, md, expected] of [
   [
     'inside strong',
     '**インライン\n要素**',
@@ -158,17 +165,20 @@ test.each<[string, string, string]>([
     '```\n日本語\n日本語\n```',
     '<pre class="language-text"><code class="language-text">日本語\n日本語</code></pre>',
   ],
-])('Markdown: %s', (_, md, expected) => {
-  expect(convert(md)).toBe(expected);
-});
+] satisfies [string, string, string][]) {
+  test(`Markdown: ${name}`, () => {
+    assert.strictEqual(convert(md), expected);
+  });
+}
 
 test('Markdown: around MathML', () => {
-  expect(convert('数式$x\ny$\n続き')).toBe(
+  assert.strictEqual(
+    convert('数式$x\ny$\n続き'),
     '<p>数式<math><mrow><mi>x</mi><mi>y</mi></mrow></math>\n続き</p>',
   );
 });
 
-test.each<[string, string, StringifyMarkdownOptions, string]>([
+for (const [name, md, options, expected] of [
   ['HTML block', '<p>インライン\n要素</p>', {}, '<p>インライン要素</p>'],
   [
     'inline element that starts an HTML block',
@@ -206,22 +216,24 @@ test.each<[string, string, StringifyMarkdownOptions, string]>([
     {},
     '<div lang="ja">\n<p>日本語、English</p>\n</div>',
   ],
-])('raw HTML: %s', (_, md, options, expected) => {
-  expect(convert(md, options)).toBe(expected);
-});
+] satisfies [string, string, StringifyMarkdownOptions, string][]) {
+  test(`raw HTML: ${name}`, () => {
+    assert.strictEqual(convert(md, options), expected);
+  });
+}
 
-test.each(['pandoc', 'dpub', 'gcpm'] as const)(
-  'footnote: the call is not a character around the line break: %s',
-  (footnote) => {
+for (const footnote of ['pandoc', 'dpub', 'gcpm'] as const) {
+  test(`footnote: the call is not a character around the line break: ${footnote}`, () => {
     const html = convert('本文^[脚注\n続き]\n本文', { footnote });
-    expect(html).toContain('脚注続き');
-    expect(html).not.toMatch(/\n本文/);
-    expect(convert('text^[脚注\n続き]\ntext', { footnote })).toMatch(/\ntext/);
-  },
-);
+    assert.ok(html.includes('脚注続き'));
+    assert.doesNotMatch(html, /\n本文/);
+    assert.match(convert('text^[脚注\n続き]\ntext', { footnote }), /\ntext/);
+  });
+}
 
 test('footnote: reference and definition', () => {
-  expect(convert('本文[^1]\n本文\n\n[^1]: 脚注\n    続き')).toBe(
+  assert.strictEqual(
+    convert('本文[^1]\n本文\n\n[^1]: 脚注\n    続き'),
     '<p>本文<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>本文</p>\n<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>脚注続き</aside>',
   );
 });
@@ -233,7 +245,7 @@ const code =
 const joinedCode =
   '<pre class="language-text"><code class="language-text">日本語日本語</code></pre>';
 
-test.each<[string, string | undefined, string]>([
+for (const [name, ignore, expected] of [
   [
     'default',
     undefined,
@@ -254,50 +266,59 @@ test.each<[string, string | undefined, string]>([
     '',
     `<div class="verse">\n<p>古池や蛙飛びこむ</p>\n</div>\n${joinedCode}`,
   ],
-])('ignore: %s', (_, ignore, expected) => {
-  const lineBreaks =
-    ignore === undefined
-      ? ({ mode: 'east-asian' } as const)
-      : ({ mode: 'east-asian', ignore } as const);
-  expect(convert(verse, { lineBreaks })).toBe(expected);
-});
+] satisfies [string, string | undefined, string][]) {
+  test(`ignore: ${name}`, () => {
+    const lineBreaks =
+      ignore === undefined
+        ? ({ mode: 'east-asian' } as const)
+        : ({ mode: 'east-asian', ignore } as const);
+    assert.strictEqual(convert(verse, { lineBreaks }), expected);
+  });
+}
 
 test('ignore: the default is the one of rehype-east-asian-line-breaks', () => {
-  expect(DEFAULT_LINE_BREAKS_IGNORE).toBe(DEFAULT_IGNORE);
+  assert.strictEqual(DEFAULT_LINE_BREAKS_IGNORE, DEFAULT_IGNORE);
 });
 
 test('ignore: an invalid selector is an error', () => {
-  expect(() =>
+  assert.throws(() =>
     convert('本文', { lineBreaks: { mode: 'east-asian', ignore: 'pre,,' } }),
-  ).toThrow();
+  );
 });
 
 test('title: the line break of a heading', () => {
   const md = '見出し\n続き\n===\n\n本文';
-  expect(stringify(md)).toContain('<title>見出し続き</title>');
-  expect(stringify(md, { lineBreaks: 'soft' })).toContain(
-    '<title>見出し\n続き</title>',
+  assert.ok(stringify(md).includes('<title>見出し続き</title>'));
+  assert.ok(
+    stringify(md, { lineBreaks: 'soft' }).includes(
+      '<title>見出し\n続き</title>',
+    ),
   );
 });
 
 test('title: the punctuation rule takes the language of the document', () => {
   const md = '見出し、\nHeading\n===\n\n本文';
-  expect(stringify(md, { lineBreaks: 'east-asian', language: 'ja' })).toContain(
-    '<title>見出し、Heading</title>',
+  assert.ok(
+    stringify(md, { lineBreaks: 'east-asian', language: 'ja' }).includes(
+      '<title>見出し、Heading</title>',
+    ),
   );
-  expect(stringify(md, { lineBreaks: 'east-asian' })).toContain(
-    '<title>見出し、\nHeading</title>',
+  assert.ok(
+    stringify(md, { lineBreaks: 'east-asian' }).includes(
+      '<title>見出し、\nHeading</title>',
+    ),
   );
 });
 
-test.each(['soft', 'hard'] as const)(
-  'the other modes keep the text as it is: %s',
-  (lineBreaks) => {
-    expect(convert('<p>日本語\n日本語</p>', { lineBreaks })).toBe(
+for (const lineBreaks of ['soft', 'hard'] as const) {
+  test(`the other modes keep the text as it is: ${lineBreaks}`, () => {
+    assert.strictEqual(
+      convert('<p>日本語\n日本語</p>', { lineBreaks }),
       '<p>日本語\n日本語</p>',
     );
-    expect(convert('`コード\nスパン`', { lineBreaks })).toBe(
+    assert.strictEqual(
+      convert('`コード\nスパン`', { lineBreaks }),
       '<p><code>コード スパン</code></p>',
     );
-  },
-);
+  });
+}

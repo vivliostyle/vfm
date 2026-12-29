@@ -71,3 +71,15 @@ Run every next test with:
 ```bash
 pnpm --filter './packages-next/**' test
 ```
+
+The tests use the [Node.js test runner](https://nodejs.org/api/test.html) (`node:test`) with `node:assert/strict`, where the current tree uses Vitest. Node.js runs the TypeScript sources as they are through [type stripping](https://nodejs.org/api/typescript.html#type-stripping), so the tests of a package run without building that package. The workspace packages it depends on are resolved to their `lib` and have to be built. The sources of the next tree follow two rules for this:
+
+- A relative import has the `.ts` extension (`import { stringify } from './index.ts'`). `tsc` rewrites it to `.js` in `lib` (`rewriteRelativeImportExtensions`).
+- Only erasable TypeScript syntax is used, which excludes `enum`, `namespace` and parameter properties (`erasableSyntaxOnly`).
+
+To run one test file, or the tests whose name matches a pattern, call the runner in the directory of the package:
+
+```bash
+node --test tests/figure.test.ts
+node --test --test-name-pattern "caption" "tests/*.test.ts"
+```

@@ -4,11 +4,12 @@ import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import { unified } from 'unified';
-import { expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import {
   createGcpmFootnotePlugin,
   type GcpmFootnoteOptions,
-} from '../src/index.js';
+} from '../src/index.ts';
 
 /**
  * Render Markdown through the footnote-relevant subset of the VFM pipeline so
@@ -59,14 +60,14 @@ test('basic', () => {
 [^1]: [VFM](https://github.com/vivliostyle/vfm)`;
   const received = stringify(md);
   const expected = `<p>VFM is developed in the GitHub repository<span class="footnote" id="fn-1" role="doc-footnote"><a href="https://github.com/vivliostyle/vfm">VFM</a></span>.</p>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('inline footnote', () => {
   const md = `Footnotes can also be written inline^[This part is a footnote.].`;
   const received = stringify(md);
   const expected = `<p>Footnotes can also be written inline<span class="footnote" id="fn-1" role="doc-footnote">This part is a footnote.</span>.</p>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('multiple footnotes', () => {
@@ -79,7 +80,7 @@ Second reference[^2].
   const received = stringify(md);
   const expected = `<p>First reference<span class="footnote" id="fn-1" role="doc-footnote">First footnote content</span>.
 Second reference<span class="footnote" id="fn-2" role="doc-footnote">Second footnote content</span>.</p>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('custom properties', () => {
@@ -91,7 +92,7 @@ test('custom properties', () => {
     body: { class: 'my-footnote', 'data-type': 'note' },
   });
   const expected = `<p>Reference<span id="fn-1" role="doc-footnote" class="my-footnote" data-type="note">Footnote with custom props</span>.</p>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('custom properties with id override', () => {
@@ -103,14 +104,14 @@ test('custom properties with id override', () => {
     body: { id: 'custom-id', class: 'my-footnote' },
   });
   const expected = `<p>Reference<span id="custom-id" role="doc-footnote" class="my-footnote">Footnote with custom id</span>.</p>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('no footnotes present', () => {
   const md = `Just plain text without footnotes.`;
   const received = stringify(md);
   const expected = `<p>Just plain text without footnotes.</p>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('factory selector class via shorthand', () => {
@@ -125,7 +126,7 @@ test('factory selector class via shorthand', () => {
         h('.foobar', props, ...children),
   });
   const expected = `<p>Reference<span class="foobar" id="fn-1" role="doc-footnote">Footnote content</span>.</p>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('outputs only the leading paragraph of a multi-block definition', () => {
@@ -138,7 +139,7 @@ test('outputs only the leading paragraph of a multi-block definition', () => {
     - item`;
   const received = stringify(md);
   const expected = `<p>Text<span class="footnote" id="fn-1" role="doc-footnote">First paragraph.</span>.</p>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('outputs an empty footnote when the definition does not start with a paragraph', () => {
@@ -149,7 +150,7 @@ test('outputs an empty footnote when the definition does not start with a paragr
     Paragraph after the list.`;
   const received = stringify(md);
   const expected = `<p>Text<span class="footnote" id="fn-1" role="doc-footnote"></span>.</p>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('warns once when multiple blocks follow the leading paragraph', () => {
@@ -161,14 +162,12 @@ test('warns once when multiple blocks follow the leading paragraph', () => {
 
     - item`;
   const { messages } = process(md);
-  expect(messages.map(String)).toEqual([
+  assert.deepStrictEqual(messages.map(String), [
     '5:5-5:22: Footnote content after the first paragraph is omitted in `gcpm` mode',
   ]);
-  expect(messages[0]).toMatchObject({
-    fatal: false,
-    source: 'remark-footnote-gcpm',
-    ruleId: 'leading-paragraph',
-  });
+  assert.strictEqual(messages[0]?.fatal, false);
+  assert.strictEqual(messages[0]?.source, 'remark-footnote-gcpm');
+  assert.strictEqual(messages[0]?.ruleId, 'leading-paragraph');
 });
 
 test('warns when a definition does not start with a paragraph', () => {
@@ -178,14 +177,12 @@ test('warns when a definition does not start with a paragraph', () => {
 
     Paragraph after the list.`;
   const { messages } = process(md);
-  expect(messages.map(String)).toEqual([
+  assert.deepStrictEqual(messages.map(String), [
     '3:7-3:13: Footnote definition does not start with a paragraph; content is omitted in `gcpm` mode',
   ]);
-  expect(messages[0]).toMatchObject({
-    fatal: false,
-    source: 'remark-footnote-gcpm',
-    ruleId: 'leading-paragraph',
-  });
+  assert.strictEqual(messages[0]?.fatal, false);
+  assert.strictEqual(messages[0]?.source, 'remark-footnote-gcpm');
+  assert.strictEqual(messages[0]?.ruleId, 'leading-paragraph');
 });
 
 test('does not warn for single-paragraph footnotes', () => {
@@ -193,7 +190,7 @@ test('does not warn for single-paragraph footnotes', () => {
 
 [^1]: First line
     second line.`;
-  expect(process(md).messages).toEqual([]);
+  assert.deepStrictEqual(process(md).messages, []);
 });
 
 // Each `float: footnote` element is its own footnote with its own
@@ -220,7 +217,7 @@ Ccc aaa[^a].
   const received = stringify(md);
   const expected = `<p>Aaa<span class="footnote" id="fn-a" role="doc-footnote">Aaaaaa</span> bbb<span class="footnote" id="fn-b" role="doc-footnote">Bbbbbb</span>.</p>
 <p>Ccc aaa<a href="#fn-a" class="footnote-duplicated-call" role="doc-noteref"></a>.</p>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('duplicatedCall with Properties customization', () => {
@@ -235,7 +232,7 @@ Bbb[^a].
   });
   const expected = `<p>Aaa<span class="footnote" id="fn-a" role="doc-footnote">Aaaaaa</span>.</p>
 <p>Bbb<a href="#fn-a" class="footnote-duplicated-call" role="doc-noteref" data-custom="true"></a>.</p>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('duplicatedCall with factory customization', () => {
@@ -253,7 +250,7 @@ Bbb[^a].
   });
   const expected = `<p>Aaa<span class="footnote" id="fn-a" role="doc-footnote">Aaaaaa</span>.</p>
 <p>Bbb<a href="#fn-a" class="footnote-duplicated-call" role="doc-noteref" data-factory="yes"></a>.</p>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 // Regression test for https://github.com/vivliostyle/vfm/issues/129
@@ -282,7 +279,7 @@ const expectInOrder = (received: string, fragments: string[]) => {
   fragments
     .map((fragment) => {
       const pos = received.indexOf(fragment);
-      expect(pos, `fragment not found: ${fragment}`).toBeGreaterThanOrEqual(0);
+      assert.ok(pos >= 0, `fragment not found: ${fragment}`);
       return { fragment, pos };
     })
     .flatMap((curr, i, arr) => {
@@ -290,10 +287,10 @@ const expectInOrder = (received: string, fragments: string[]) => {
       return prev === undefined ? [] : [{ prev, curr }];
     })
     .forEach(({ prev, curr }, i) => {
-      expect(
-        curr.pos,
+      assert.ok(
+        curr.pos > prev.pos,
         `fragments out of order at index ${i + 1}: ${curr.fragment}`,
-      ).toBeGreaterThan(prev.pos);
+      );
     });
 };
 

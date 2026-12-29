@@ -1,5 +1,5 @@
 import type * as unist from 'unist';
-import { rewriteExtension, type ExtensionResolver } from '../src/index.js';
+import { rewriteExtension, type ExtensionResolver } from '../src/index.ts';
 
 /**
  * Resolver that rewrites `md` to `html` and leaves other extensions alone.

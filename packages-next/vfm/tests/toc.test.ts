@@ -1,5 +1,5 @@
-import { test } from 'vitest';
-import { buildHtmlTestingCode, buildProcessorTestingCode } from './utils.js';
+import { test } from 'node:test';
+import { buildHtmlTestingCode, buildProcessorTestingCode } from './utils.ts';
 
 // `[[toc]]` is not a VFM syntax (#331). The remark 8 version turned it into
 // an empty `<div>` and dropped every other `[[name]]` line through
@@ -18,16 +18,18 @@ root[1]
   ),
 );
 
-test.each([
+for (const [name, md, html] of [
   ['with attributes', '[[toc id="toc"]]', '<p>[[toc id="toc"]]</p>'],
   ['followed by a line', '[[toc]]\n目次？', '<p>[[toc]]\n目次？</p>'],
   ['surrounded by whitespace', '  [[ toc ]]  ', '<p>[[ toc ]]</p>'],
   ['other name', '[[foobar]]', '<p>[[foobar]]</p>'],
   ['inline position', 'text [[toc]] text', '<p>text [[toc]] text</p>'],
   ['empty', '[[]]', '<p>[[]]</p>'],
-])('not a shortcode: %s', (_, md, html) => {
-  buildHtmlTestingCode(md, html)();
-});
+] as const) {
+  test(`not a shortcode: ${name}`, () => {
+    buildHtmlTestingCode(md, html)();
+  });
+}
 
 test(
   '[[toc]] between sections',

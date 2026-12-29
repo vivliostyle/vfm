@@ -34,7 +34,7 @@
   "scripts": {
     "build": "shx rm -rf lib && tsc && shx chmod +x lib/cli.js",
     "dev": "tsc -w",
-    "test": "tsc --project tests/tsconfig.json && vitest run",
+    "test": "tsc --project tests/tsconfig.json && node --test \"tests/*.test.ts\"",
     "mdast": "node scripts/mdast.mjs",
     "format": "prettier --write --ignore-path ../../.gitignore --ignore-path ../../.prettierignore .",
     "lint": "eslint --fix ."

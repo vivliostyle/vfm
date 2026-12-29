@@ -1,6 +1,7 @@
-import { test, expect } from 'vitest';
-import { stringify } from '../src/index.js';
-import { type Metadata, readMetadata } from '../src/plugins/metadata.js';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { stringify } from '../src/index.ts';
+import { type Metadata, readMetadata } from '../src/plugins/metadata.ts';
 
 test('Read all', () => {
   const received = readMetadata(
@@ -125,40 +126,51 @@ other-meta2: 'other2'
     },
   };
 
-  expect(received).toStrictEqual(expected);
+  assert.deepStrictEqual(received, expected);
 });
 
-test.each(['paragraph', 'figure', 'figure-with-figcaption'])(
-  'captionlessImagePolicy is removed and ignored: %s',
-  (value) => {
+for (const value of [
+  'paragraph',
+  'figure',
+  'figure-with-figcaption',
+] as const) {
+  test(`captionlessImagePolicy is removed and ignored: ${value}`, () => {
     const md = `---\nvfm:\n  captionlessImagePolicy: ${value}\n---\n\n![](a.png)\n`;
-    expect(readMetadata(md).vfm).not.toHaveProperty('captionlessImagePolicy');
-    expect(stringify(md, { partial: true })).toBe(
+    const { vfm } = readMetadata(md);
+    assert.ok(vfm !== undefined);
+    assert.ok(!('captionlessImagePolicy' in vfm));
+    assert.strictEqual(
+      stringify(md, { partial: true }),
       '<figure><img src="a.png" alt=""><figcaption aria-hidden="true"></figcaption></figure>',
     );
-  },
-);
+  });
+}
 
-test.each(['align-attribute', 'align-class', 'align-style'] as const)(
-  'table.cell: accepts %s',
-  (value) => {
+for (const value of [
+  'align-attribute',
+  'align-class',
+  'align-style',
+] as const) {
+  test(`table.cell: accepts ${value}`, () => {
     const received = readMetadata(
       `---\nvfm:\n  table:\n    cell: ${value}\n---\n`,
     );
-    expect(received.vfm?.table?.cell).toBe(value);
-  },
-);
+    assert.strictEqual(received.vfm?.table?.cell, value);
+  });
+}
 
-test.each([
+for (const [label, value] of [
   ['unknown string', 'inline-style'],
   ['boolean', true],
   ['number', 1],
-])('table.cell: %s falls back to undefined', (_label, value) => {
-  const received = readMetadata(
-    `---\nvfm:\n  table:\n    cell: ${JSON.stringify(value)}\n---\n`,
-  );
-  expect(received.vfm?.table?.cell).toBeUndefined();
-});
+] as const) {
+  test(`table.cell: ${label} falls back to undefined`, () => {
+    const received = readMetadata(
+      `---\nvfm:\n  table:\n    cell: ${JSON.stringify(value)}\n---\n`,
+    );
+    assert.strictEqual(received.vfm?.table?.cell, undefined);
+  });
+}
 
 test('Title from heading', () => {
   const received = readMetadata(
@@ -166,7 +178,7 @@ test('Title from heading', () => {
   );
   const expected = 'Heading Title with Ruby and HTML tag';
 
-  expect(received.title).toBe(expected);
+  assert.strictEqual(received.title, expected);
 });
 
 test('Title from heading with frontmatter', () => {
@@ -180,7 +192,7 @@ title: 'Title'
   );
   const expected = 'Title';
 
-  expect(received.title).toBe(expected);
+  assert.strictEqual(received.title, expected);
 });
 
 test('All documents', () => {
@@ -250,7 +262,7 @@ Text
 </body>
 </html>
 `;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('If the value is null or empty string, it will be an empty string', () => {
@@ -318,7 +330,7 @@ Text
 </body>
 </html>
 `;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('Specify null or empty string for Object', () => {
@@ -340,7 +352,7 @@ vfm:
 </body>
 </html>
 `;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('Style from options', () => {
@@ -365,7 +377,7 @@ link:
 </body>
 </html>
 `;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('Styles from options (String)', () => {
@@ -383,7 +395,7 @@ test('Styles from options (String)', () => {
 </body>
 </html>
 `;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('Styles from options (String[])', () => {
@@ -402,7 +414,7 @@ test('Styles from options (String[])', () => {
 </body>
 </html>
 `;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('Styles from options with frontmatter', () => {
@@ -428,7 +440,7 @@ link:
 </body>
 </html>
 `;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('Do not convert date and time', () => {
@@ -449,7 +461,7 @@ date2: "2021-06-27"
 </body>
 </html>
 `;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('Reserved for future use, `style` and `head`', () => {
@@ -475,7 +487,7 @@ head: |
 </body>
 </html>
 `;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('vfm.partial: true', () => {
@@ -488,7 +500,7 @@ Text
 `;
   const received = stringify(md, { partial: false });
   const expected = `<p>Text</p>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('vfm.lineBreaks: hard', () => {
@@ -513,7 +525,7 @@ Text</p>
 </body>
 </html>
 `;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('vfm.lineBreaks: the object form with `ignore`', () => {
@@ -536,11 +548,12 @@ vfm:
 本文
 続き
 `;
-  expect(readMetadata(md).vfm?.lineBreaks).toStrictEqual({
+  assert.deepStrictEqual(readMetadata(md).vfm?.lineBreaks, {
     mode: 'east-asian',
     ignore: '.verse',
   });
-  expect(stringify(md)).toBe(
+  assert.strictEqual(
+    stringify(md),
     '<div class="verse">\n<p>古池や\n蛙飛びこむ</p>\n</div>\n<p>本文続き</p>',
   );
 });
@@ -555,9 +568,14 @@ vfm:
 本文
 続き
 `;
-  expect(readMetadata(md).vfm).not.toHaveProperty('lineBreaks');
-  expect(stringify(md)).toBe('<p>本文続き</p>');
-  expect(stringify(md, { lineBreaks: 'soft' })).toBe('<p>本文\n続き</p>');
+  const { vfm } = readMetadata(md);
+  assert.ok(vfm !== undefined);
+  assert.ok(!('lineBreaks' in vfm));
+  assert.strictEqual(stringify(md), '<p>本文続き</p>');
+  assert.strictEqual(
+    stringify(md, { lineBreaks: 'soft' }),
+    '<p>本文\n続き</p>',
+  );
 });
 
 test('vfm.hardLineBreaks is removed and ignored', () => {
@@ -570,8 +588,10 @@ vfm:
 Text
 Text
 `;
-  expect(readMetadata(md).vfm).not.toHaveProperty('hardLineBreaks');
-  expect(stringify(md)).toBe('<p>Text\nText</p>');
+  const { vfm } = readMetadata(md);
+  assert.ok(vfm !== undefined);
+  assert.ok(!('hardLineBreaks' in vfm));
+  assert.strictEqual(stringify(md), '<p>Text\nText</p>');
 });
 
 test('vfm.disableFormatHtml is removed and ignored', () => {
@@ -582,7 +602,9 @@ vfm:
 
 Text
 `;
-  expect(readMetadata(md).vfm).not.toHaveProperty('disableFormatHtml');
+  const { vfm } = readMetadata(md);
+  assert.ok(vfm !== undefined);
+  assert.ok(!('disableFormatHtml' in vfm));
 
   const received = stringify(md);
   const expected = `<!doctype html>
@@ -596,35 +618,45 @@ Text
 </body>
 </html>
 `;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
-test.each(['mathjax', 'mathml'])(
-  'vfm.mathRenderer is removed and ignored: %s',
-  (value) => {
+for (const value of ['mathjax', 'mathml'] as const) {
+  test(`vfm.mathRenderer is removed and ignored: ${value}`, () => {
     const md = `---\nvfm:\n  partial: true\n  mathRenderer: ${value}\n---\n\n$x = y$\n`;
-    expect(readMetadata(md).vfm).not.toHaveProperty('mathRenderer');
-    expect(stringify(md)).toBe(
+    const { vfm } = readMetadata(md);
+    assert.ok(vfm !== undefined);
+    assert.ok(!('mathRenderer' in vfm));
+    assert.strictEqual(
+      stringify(md),
       '<p><math><mrow><mi>x</mi><mo>=</mo><mi>y</mi></mrow></math></p>',
     );
-  },
-);
+  });
+}
 
 test('vfm.languagesWithoutPreClass overrides the option', () => {
   const md = `---\nvfm:\n  partial: true\n  languagesWithoutPreClass:\n    - text\n---\n\n\`\`\`\na\n\`\`\`\n`;
-  expect(readMetadata(md).vfm?.languagesWithoutPreClass).toEqual(['text']);
-  expect(stringify(md, { languagesWithoutPreClass: ['js'] })).toBe(
+  assert.deepStrictEqual(readMetadata(md).vfm?.languagesWithoutPreClass, [
+    'text',
+  ]);
+  assert.strictEqual(
+    stringify(md, { languagesWithoutPreClass: ['js'] }),
     '<pre><code class="language-text">a</code></pre>',
   );
 });
 
-test.each([true, false])('vfm.math is removed and ignored: %s', (value) => {
-  const md = `---\nvfm:\n  partial: true\n  math: ${value}\n---\n\n$x = y$\n`;
-  expect(readMetadata(md).vfm).not.toHaveProperty('math');
-  expect(stringify(md)).toBe(
-    '<p><math><mrow><mi>x</mi><mo>=</mo><mi>y</mi></mrow></math></p>',
-  );
-});
+for (const value of [true, false] as const) {
+  test(`vfm.math is removed and ignored: ${value}`, () => {
+    const md = `---\nvfm:\n  partial: true\n  math: ${value}\n---\n\n$x = y$\n`;
+    const { vfm } = readMetadata(md);
+    assert.ok(vfm !== undefined);
+    assert.ok(!('math' in vfm));
+    assert.strictEqual(
+      stringify(md),
+      '<p><math><mrow><mi>x</mi><mo>=</mo><mi>y</mi></mrow></math></p>',
+    );
+  });
+}
 
 test('Merge `class` properties', () => {
   const md = `---
@@ -646,7 +678,7 @@ body:
 </body>
 </html>
 `;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('Merge `class` properties that share classes', () => {
@@ -671,7 +703,7 @@ body:
 </body>
 </html>
 `;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('Excludes key', () => {
@@ -687,7 +719,7 @@ tags: ["Foo", "Bar"]
       tags: ['Foo', 'Bar'],
     },
   };
-  expect(received).toStrictEqual(expected);
+  assert.deepStrictEqual(received, expected);
 });
 
 test('Overwrite key with excludes', () => {
@@ -701,7 +733,7 @@ title: ["Foo", "Bar"]
       title: ['Foo', 'Bar'],
     },
   };
-  expect(received).toStrictEqual(expected);
+  assert.deepStrictEqual(received, expected);
 });
 
 test('Exclude attribute syntax in title heading', () => {
@@ -710,7 +742,7 @@ test('Exclude attribute syntax in title heading', () => {
   const expected: Metadata = {
     title: 'Foo',
   };
-  expect(received).toStrictEqual(expected);
+  assert.deepStrictEqual(received, expected);
 });
 
 test('vfm: per-entry fallback keeps unrelated valid options when one is invalid', () => {
@@ -737,14 +769,14 @@ vfm:
     lineBreaks: 'hard',
     theme: 'theme.css',
   };
-  expect(received.vfm).toStrictEqual(expected);
+  assert.deepStrictEqual(received.vfm, expected);
 });
 
 test('vfm.toc: [[toc]] in the body does not change the metadata', () => {
   // Parity with the remark 8 version, where the `[[toc]]` detection in the
   // metadata processor never ran (see the `mdast` plugin in metadata.ts).
   // `vfm.toc` is set only by the frontmatter; `[[toc]]` is plain text (#331).
-  expect(readMetadata('# Title\n\n[[toc]]\n\nText.')).toStrictEqual({
+  assert.deepStrictEqual(readMetadata('# Title\n\n[[toc]]\n\nText.'), {
     title: 'Title',
   });
   const received = readMetadata(`---
@@ -753,6 +785,6 @@ vfm:
 ---
 [[toc id="toc"]]
 `);
-  expect(received.vfm?.toc).toBe(false);
-  expect(received.vfm?.partial).toBe(true);
+  assert.strictEqual(received.vfm?.toc, false);
+  assert.strictEqual(received.vfm?.partial, true);
 });

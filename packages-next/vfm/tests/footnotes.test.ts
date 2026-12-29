@@ -1,6 +1,7 @@
 import { VFile } from 'vfile';
-import { test, expect } from 'vitest';
-import { stringify, VFM } from '../src/index.js';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { stringify, VFM } from '../src/index.ts';
 
 // Switch-logic tests for VFM's footnote dispatcher. Per-mode HTML output
 // behaviour lives in the dedicated packages:
@@ -19,7 +20,7 @@ test('dpub: used by default', () => {
   const received = stringify(md, { partial: true });
   const expected = `<p>Reference<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
 <aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Footnote content</aside>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('"dpub" string behaves like default', () => {
@@ -31,7 +32,7 @@ test('"dpub" string behaves like default', () => {
     partial: true,
     footnote: 'dpub',
   });
-  expect(asDpub).toBe(asDefault);
+  assert.strictEqual(asDpub, asDefault);
 });
 
 test('"pandoc" string outputs the endnote section', () => {
@@ -46,7 +47,7 @@ test('"pandoc" string outputs the endnote section', () => {
 <li id="fn1"><p>Footnote content<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
 </ol>
 </section>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('"gcpm" string behaves like { mode: "gcpm" }', () => {
@@ -61,7 +62,7 @@ test('"gcpm" string behaves like { mode: "gcpm" }', () => {
     partial: true,
     footnote: 'gcpm',
   });
-  expect(asString).toBe(asObject);
+  assert.strictEqual(asString, asObject);
 });
 
 test('gcpm: via frontmatter', () => {
@@ -74,10 +75,10 @@ Text with footnote[^1].
 
 [^1]: Footnote via frontmatter`;
   const received = stringify(md, { partial: true });
-  expect(received).toContain(
-    '<span class="footnote" id="fn-1" role="doc-footnote">',
+  assert.ok(
+    received.includes('<span class="footnote" id="fn-1" role="doc-footnote">'),
   );
-  expect(received).not.toContain('class="footnotes"');
+  assert.ok(!received.includes('class="footnotes"'));
 });
 
 test('gcpm: custom properties via frontmatter', () => {
@@ -94,11 +95,13 @@ Text with footnote[^1].
 
 [^1]: Footnote via frontmatter props`;
   const received = stringify(md, { partial: true });
-  expect(received).toContain(
-    '<span id="fn-1" role="doc-footnote" class="my-footnote" data-type="note">',
+  assert.ok(
+    received.includes(
+      '<span id="fn-1" role="doc-footnote" class="my-footnote" data-type="note">',
+    ),
   );
-  expect(received).toContain('Footnote via frontmatter props');
-  expect(received).not.toContain('class="footnotes"');
+  assert.ok(received.includes('Footnote via frontmatter props'));
+  assert.ok(!received.includes('class="footnotes"'));
 });
 
 test('dpub: via frontmatter', () => {
@@ -113,7 +116,7 @@ Text with footnote[^1].
   const received = stringify(md, { partial: true });
   const expected = `<p>Text with footnote<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
 <aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Footnote via frontmatter</aside>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('Heading title and section id without inline footnotes text', () => {
@@ -131,7 +134,7 @@ test('Heading title and section id without inline footnotes text', () => {
 </body>
 </html>
 `;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 const multiBlockMd = `Reference[^1].
@@ -140,28 +143,29 @@ const multiBlockMd = `Reference[^1].
 
     Second paragraph.`;
 
-test.each(['dpub', 'gcpm'] as const)(
-  '%s: reports a warning on the file for omitted footnote content',
-  (mode) => {
+for (const mode of ['dpub', 'gcpm'] as const) {
+  test(`${mode}: reports a warning on the file for omitted footnote content`, () => {
     const file = VFM({ footnote: mode }).processSync(
       new VFile({ path: '/work/input.md', value: multiBlockMd }),
     );
-    expect(file.messages.map(String)).toEqual([
+    assert.deepStrictEqual(file.messages.map(String), [
       `/work/input.md:5:5-5:22: Footnote content after the first paragraph is omitted in \`${mode}\` mode`,
     ]);
-    expect(file.messages[0]?.fatal).toBe(false);
-  },
-);
+    assert.strictEqual(file.messages[0]?.fatal, false);
+  });
+}
 
 test('pandoc: reports no warning for a multi-block footnote', () => {
   const file = VFM({ footnote: 'pandoc' }).processSync(
     new VFile({ path: '/work/input.md', value: multiBlockMd }),
   );
-  expect(file.messages).toEqual([]);
+  assert.deepStrictEqual(file.messages, []);
 });
 
 test('DPUB footnote of a document is in `<body>`', () => {
-  expect(stringify('a^[n]\n\nb', { footnote: 'dpub' })).toContain(
-    '<body>\n<p>a<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></p><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>n</aside>\n<p>b</p>\n</body>',
+  assert.ok(
+    stringify('a^[n]\n\nb', { footnote: 'dpub' }).includes(
+      '<body>\n<p>a<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></p><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>n</aside>\n<p>b</p>\n</body>',
+    ),
   );
 });

@@ -1,14 +1,14 @@
 import * as v from 'valibot';
-import { CodeOptionsSchema } from './code.js';
-import { DocumentSerializableOptionsSchema } from './document.js';
+import { CodeOptionsSchema } from './code.ts';
+import { DocumentSerializableOptionsSchema } from './document.ts';
 import {
   FigcaptionInlineOptionsSchema,
   FigureOptionsSchema,
-} from './figure.js';
-import { FootnoteOptionsSchema } from './footnotes.js';
-import { LineBreaksOptionsSchema } from './line-breaks.js';
-import { RewriteRelativeHrefExtensionsOptionsSchema } from './rewrite-relative-href-extensions.js';
-import { TableOptionsSchema } from './table.js';
+} from './figure.ts';
+import { FootnoteOptionsSchema } from './footnotes.ts';
+import { LineBreaksOptionsSchema } from './line-breaks.ts';
+import { RewriteRelativeHrefExtensionsOptionsSchema } from './rewrite-relative-href-extensions.ts';
+import { TableOptionsSchema } from './table.ts';
 
 /**
  * Plugin options that can be expressed as serializable data.

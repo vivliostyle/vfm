@@ -24,12 +24,12 @@ import {
   attachCodeTitle,
   codeFromMarkdown,
   type CodeWithTitle,
-} from './code-mdast.js';
-import { codeSyntax } from './code-syntax.js';
+} from './code-mdast.ts';
+import { codeSyntax } from './code-syntax.ts';
 import {
   DEFAULT_PARSE_FIGCAPTION_AS_INLINE,
   type FigcaptionInlineOptions,
-} from './figure.js';
+} from './figure.ts';
 
 export const CodeOptionsSchema = v.object({
   assignIdToFigcaption: v.optional(

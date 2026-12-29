@@ -1,5 +1,6 @@
-import { test, expect } from 'vitest';
-import { stringify } from '../src/index.js';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { stringify } from '../src/index.ts';
 
 test('undefined', () => {
   const received = stringify('text');
@@ -14,7 +15,7 @@ test('undefined', () => {
 </body>
 </html>
 `;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('en', () => {
@@ -32,5 +33,5 @@ test('en', () => {
 </body>
 </html>
 `;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });

@@ -1,12 +1,13 @@
-import { test, expect } from 'vitest';
-import { stringify } from '../src/index.js';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { stringify } from '../src/index.ts';
 
 test('Heading with attributes', () => {
   const received = stringify('# Heading {#foo}', {
     partial: true,
   });
   const expected = `<section class="level1"><h1 id="foo">Heading</h1></section>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('Heading with several attribute lists', () => {
@@ -14,7 +15,7 @@ test('Heading with several attribute lists', () => {
     partial: true,
   });
   const expected = `<section class="level1"><h1 class="b" id="heading-a">Heading {.a}</h1></section>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('Boolean attribute without a value', () => {
@@ -22,7 +23,7 @@ test('Boolean attribute without a value', () => {
     partial: true,
   });
   const expected = `<p><strong disabled>bold</strong></p>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('Attribute names that are one attribute in HTML', () => {
@@ -30,7 +31,7 @@ test('Attribute names that are one attribute in HTML', () => {
     partial: true,
   });
   const expected = `<section class="level1"><h1 id="foo">Heading</h1></section>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('Attribute names inherited from Object.prototype', () => {
@@ -39,7 +40,7 @@ test('Attribute names inherited from Object.prototype', () => {
     { partial: true },
   );
   const expected = `<section class="level1"><h1 class="a" id="heading">Heading</h1><p><strong>bold</strong></p></section>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('Attribute list on the line after a heading', () => {
@@ -47,7 +48,7 @@ test('Attribute list on the line after a heading', () => {
     partial: true,
   });
   const expected = `<section class="level1"><h1 id="heading">Heading</h1><p>{#foo}</p></section>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('Attribute list on the line after a setext heading', () => {
@@ -55,7 +56,7 @@ test('Attribute list on the line after a setext heading', () => {
     partial: true,
   });
   const expected = `<section class="level1"><h1 id="heading">Heading</h1><p>{#foo}</p></section>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('Attribute list on the line after a heading in a list', () => {
@@ -67,5 +68,5 @@ test('Attribute list on the line after a heading in a list', () => {
 <section class="level1"><h1 id="heading">Heading</h1><p>{#foo}</p></section>
 </li>
 </ul>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });

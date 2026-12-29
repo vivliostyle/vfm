@@ -1,7 +1,7 @@
 import { defaultHandlers, type Handler } from 'mdast-util-to-hast';
 import type { Pluggable, PluggableList } from 'unified';
 import * as v from 'valibot';
-import type { AnyPlugin } from '../utils.js';
+import type { AnyPlugin } from '../utils.ts';
 
 /**
  * Factory of an mdast to hast handler for one node type.

@@ -17,7 +17,7 @@ import * as v from 'valibot';
 import {
   imageLabelFromMarkdown,
   takeImageLabelContent,
-} from './figure-mdast.js';
+} from './figure-mdast.ts';
 
 // Expressed as `v.union` of `v.literal` so consumers' schema walkers
 // (e.g. vivliostyle-cli's update-docs) can render the type via the

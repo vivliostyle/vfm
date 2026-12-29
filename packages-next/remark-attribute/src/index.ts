@@ -1,12 +1,12 @@
 import type { Extension as FromMarkdownExtension } from 'mdast-util-from-markdown';
 import type { Extension as MicromarkExtension } from 'micromark-util-types';
 import type { Plugin } from 'unified';
-import { attributeFromMarkdown, type Options } from './mdast-util.js';
-import { attributeSyntax } from './micromark-extension.js';
+import { attributeFromMarkdown, type Options } from './mdast-util.ts';
+import { attributeSyntax } from './micromark-extension.ts';
 
-export type { AttributeInline, Options, Scope } from './mdast-util.js';
-export { attributeFromMarkdown } from './mdast-util.js';
-export { attributeSyntax } from './micromark-extension.js';
+export type { AttributeInline, Options, Scope } from './mdast-util.ts';
+export { attributeFromMarkdown } from './mdast-util.ts';
+export { attributeSyntax } from './micromark-extension.ts';
 
 /**
  * remark plugin: parse `{#id .class key=value}` attribute lists and attach

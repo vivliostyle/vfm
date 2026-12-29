@@ -3,8 +3,9 @@ import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 import { inspectNoColor } from 'unist-util-inspect';
-import { expect, test } from 'vitest';
-import { mdast as footnoteInline } from '../src/index.js';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { mdast as footnoteInline } from '../src/index.ts';
 
 /**
  * Parse Markdown with remark-gfm and the inline footnote plugin.
@@ -23,7 +24,8 @@ const dump = (md: string): string =>
   inspectNoColor(parse(md)).replace(/ \(.+?\)$/gm, '');
 
 test('inline footnote', () => {
-  expect(dump('Text with inline^[Inline content].')).toBe(
+  assert.strictEqual(
+    dump('Text with inline^[Inline content].'),
     [
       'root[1]',
       '└─0 paragraph[3]',
@@ -36,7 +38,8 @@ test('inline footnote', () => {
 });
 
 test('inline syntax inside the note', () => {
-  expect(dump('a^[see *b* and `c`]')).toBe(
+  assert.strictEqual(
+    dump('a^[see *b* and `c`]'),
     [
       'root[1]',
       '└─0 paragraph[2]',
@@ -52,7 +55,8 @@ test('inline syntax inside the note', () => {
 });
 
 test('a link inside the note closes before the note', () => {
-  expect(dump('a^[see [b](c) d]')).toBe(
+  assert.strictEqual(
+    dump('a^[see [b](c) d]'),
     [
       'root[1]',
       '└─0 paragraph[2]',
@@ -69,7 +73,8 @@ test('a link inside the note closes before the note', () => {
 });
 
 test('brackets that are not a link stay text inside the note', () => {
-  expect(dump('a^[see [b] c]')).toBe(
+  assert.strictEqual(
+    dump('a^[see [b] c]'),
     [
       'root[1]',
       '└─0 paragraph[2]',
@@ -81,7 +86,8 @@ test('brackets that are not a link stay text inside the note', () => {
 });
 
 test('a note inside a link', () => {
-  expect(dump('[a^[b]](c)')).toBe(
+  assert.strictEqual(
+    dump('[a^[b]](c)'),
     [
       'root[1]',
       '└─0 paragraph[1]',
@@ -96,7 +102,8 @@ test('a note inside a link', () => {
 });
 
 test('coexists with GFM footnote references', () => {
-  expect(dump('a[^1] b^[c]\n\n[^1]: d')).toBe(
+  assert.strictEqual(
+    dump('a[^1] b^[c]\n\n[^1]: d'),
     [
       'root[2]',
       '├─0 paragraph[4]',
@@ -117,7 +124,8 @@ test('coexists with GFM footnote references', () => {
 });
 
 test('spans lines inside a paragraph', () => {
-  expect(dump('a^[b\nc] d')).toBe(
+  assert.strictEqual(
+    dump('a^[b\nc] d'),
     [
       'root[1]',
       '└─0 paragraph[3]',
@@ -130,19 +138,23 @@ test('spans lines inside a paragraph', () => {
 });
 
 test('an unclosed note, an empty note and a bare caret stay text', () => {
-  expect(dump('a^[b')).toBe(
+  assert.strictEqual(
+    dump('a^[b'),
     ['root[1]', '└─0 paragraph[1]', '    └─0 text "a^[b"'].join('\n'),
   );
-  expect(dump('a^[]b')).toBe(
+  assert.strictEqual(
+    dump('a^[]b'),
     ['root[1]', '└─0 paragraph[1]', '    └─0 text "a^[]b"'].join('\n'),
   );
-  expect(dump('x^2 and [y]')).toBe(
+  assert.strictEqual(
+    dump('x^2 and [y]'),
     ['root[1]', '└─0 paragraph[1]', '    └─0 text "x^2 and [y]"'].join('\n'),
   );
 });
 
 test('does not cross a blank line', () => {
-  expect(dump('a^[b\n\nc]')).toBe(
+  assert.strictEqual(
+    dump('a^[b\n\nc]'),
     [
       'root[2]',
       '├─0 paragraph[1]',
@@ -154,7 +166,8 @@ test('does not cross a blank line', () => {
 });
 
 test('a note inside an image label is left out of alt', () => {
-  expect(dump('![a^[note **b**] c](i.png)')).toBe(
+  assert.strictEqual(
+    dump('![a^[note **b**] c](i.png)'),
     [
       'root[1]',
       '└─0 paragraph[1]',
@@ -167,7 +180,8 @@ test('a note inside an image label is left out of alt', () => {
 });
 
 test('a note inside a link inside an image label is left out of alt', () => {
-  expect(dump('![[a^[note]](u) b](i.png)')).toBe(
+  assert.strictEqual(
+    dump('![[a^[note]](u) b](i.png)'),
     [
       'root[1]',
       '└─0 paragraph[1]',

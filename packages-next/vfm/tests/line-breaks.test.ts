@@ -1,7 +1,8 @@
-import { expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import { stripIndent } from 'common-tags';
-import { type StringifyMarkdownOptions, VFM } from '../src/index.js';
-import { buildHtmlTestingCode, buildProcessorTestingCode } from './utils.js';
+import { type StringifyMarkdownOptions, VFM } from '../src/index.ts';
+import { buildHtmlTestingCode, buildProcessorTestingCode } from './utils.ts';
 
 test(
   'default: GFM (EOL two-spaces)',
@@ -106,37 +107,38 @@ test(
   }),
 );
 
-test.each(['east-asian', { mode: 'east-asian' }] as const)(
-  'east-asian is the default: %j',
-  (lineBreaks) => {
+for (const lineBreaks of ['east-asian', { mode: 'east-asian' }] as const) {
+  test(`east-asian is the default: ${JSON.stringify(lineBreaks)}`, () => {
     const md = '日本語\n日本語\nEnglish';
     const received = String(VFM({ partial: true }).processSync(md));
-    expect(received).toBe('<p>日本語日本語\nEnglish</p>');
-    expect(String(VFM({ partial: true, lineBreaks }).processSync(md))).toBe(
+    assert.strictEqual(received, '<p>日本語日本語\nEnglish</p>');
+    assert.strictEqual(
+      String(VFM({ partial: true, lineBreaks }).processSync(md)),
       received,
     );
-  },
-);
+  });
+}
 
-test.each(['soft', { mode: 'soft' }] as const)(
-  'soft outputs every line break: %j',
-  (lineBreaks) => {
-    expect(
+for (const lineBreaks of ['soft', { mode: 'soft' }] as const) {
+  test(`soft outputs every line break: ${JSON.stringify(lineBreaks)}`, () => {
+    assert.strictEqual(
       String(
         VFM({ partial: true, lineBreaks }).processSync(
           '日本語\n日本語\nEnglish',
         ),
       ),
-    ).toBe('<p>日本語\n日本語\nEnglish</p>');
-  },
-);
+      '<p>日本語\n日本語\nEnglish</p>',
+    );
+  });
+}
 
 test('the removed `hardLineBreaks` option is ignored', () => {
   const options: Record<string, unknown> = {
     partial: true,
     hardLineBreaks: true,
   };
-  expect(
+  assert.strictEqual(
     String(VFM(options as StringifyMarkdownOptions).processSync('a\nb')),
-  ).toBe('<p>a\nb</p>');
+    '<p>a\nb</p>',
+  );
 });

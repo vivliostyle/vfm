@@ -1,5 +1,5 @@
-import { test } from 'vitest';
-import { buildHtmlTestingCode, buildProcessorTestingCode } from './utils.js';
+import { test } from 'node:test';
+import { buildHtmlTestingCode, buildProcessorTestingCode } from './utils.ts';
 
 // GFM strikethrough. remark-gfm 4 keeps its default `singleTilde: true`, so
 // one tilde works like two, as in the GFM specification ("one or two tildes")

@@ -5,13 +5,14 @@ import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import { unified } from 'unified';
-import { describe, expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
 import {
   attributeFromMarkdown,
   attributeSyntax,
   mdast as attribute,
   type Options,
-} from '../src/index.js';
+} from '../src/index.ts';
 
 /**
  * Parse Markdown to mdast with attribute support.
@@ -63,22 +64,24 @@ const render = (
 describe('inline', () => {
   test('attaches {.class} to strong and removes the list', () => {
     const p = first(parse('**bold**{.myclass}'), 'paragraph');
-    expect(p.children).toHaveLength(1);
-    expect(p.children[0]?.type).toBe('strong');
-    expect(p.children[0]?.data?.hProperties).toEqual({
+    assert.strictEqual(p.children.length, 1);
+    assert.strictEqual(p.children[0]?.type, 'strong');
+    assert.deepStrictEqual(p.children[0]?.data?.hProperties, {
       className: ['myclass'],
     });
   });
 
   test('attaches {#id} to emphasis', () => {
     const p = first(parse('*em*{#myid}'), 'paragraph');
-    expect(p.children[0]?.data?.hProperties).toEqual({ id: 'myid' });
+    assert.deepStrictEqual(p.children[0]?.data?.hProperties, { id: 'myid' });
   });
 
   test('attaches key=value to inline code', () => {
     const p = first(parse('`code`{style="color:red"}'), 'paragraph');
-    expect(p.children[0]?.type).toBe('inlineCode');
-    expect(p.children[0]?.data?.hProperties).toEqual({ style: 'color:red' });
+    assert.strictEqual(p.children[0]?.type, 'inlineCode');
+    assert.deepStrictEqual(p.children[0]?.data?.hProperties, {
+      style: 'color:red',
+    });
   });
 
   test('attaches several attributes in source order', () => {
@@ -86,59 +89,87 @@ describe('inline', () => {
       parse('**bold**{#id .class style="color:red"}'),
       'paragraph',
     );
-    expect(Object.entries(p.children[0]?.data?.hProperties ?? {})).toEqual([
-      ['id', 'id'],
-      ['className', ['class']],
-      ['style', 'color:red'],
-    ]);
+    assert.deepStrictEqual(
+      Object.entries(p.children[0]?.data?.hProperties ?? {}),
+      [
+        ['id', 'id'],
+        ['className', ['class']],
+        ['style', 'color:red'],
+      ],
+    );
   });
 
   test('joins class shortcuts and merges with an id shortcut', () => {
-    expect(render('*em*{#myid.cls1.cls2}')).toBe(
+    assert.strictEqual(
+      render('*em*{#myid.cls1.cls2}'),
       '<p><em id="myid" class="cls1 cls2">em</em></p>',
     );
   });
 
   test('keeps the first value of a repeated name other than class', () => {
-    expect(render('**s**{#x #y}')).toBe('<p><strong id="x">s</strong></p>');
-    expect(render('**s**{id=x #y}')).toBe('<p><strong id="x">s</strong></p>');
-    expect(render('**s**{#x id=y}')).toBe('<p><strong id="x">s</strong></p>');
-    expect(render('**s**{k=1 k=2}')).toBe('<p><strong k="1">s</strong></p>');
-    expect(render('**s**{k k=2}')).toBe('<p><strong k="">s</strong></p>');
-    expect(render('**s**{.a class=b .c}')).toBe(
+    assert.strictEqual(
+      render('**s**{#x #y}'),
+      '<p><strong id="x">s</strong></p>',
+    );
+    assert.strictEqual(
+      render('**s**{id=x #y}'),
+      '<p><strong id="x">s</strong></p>',
+    );
+    assert.strictEqual(
+      render('**s**{#x id=y}'),
+      '<p><strong id="x">s</strong></p>',
+    );
+    assert.strictEqual(
+      render('**s**{k=1 k=2}'),
+      '<p><strong k="1">s</strong></p>',
+    );
+    assert.strictEqual(
+      render('**s**{k k=2}'),
+      '<p><strong k="">s</strong></p>',
+    );
+    assert.strictEqual(
+      render('**s**{.a class=b .c}'),
       '<p><strong class="a b c">s</strong></p>',
     );
   });
 
   test('joins the values of class into a set of class names', () => {
-    expect(render('**s**{.a .b .a}')).toBe(
+    assert.strictEqual(
+      render('**s**{.a .b .a}'),
       '<p><strong class="a b">s</strong></p>',
     );
-    expect(render('**s**{.a class="b a" .c}')).toBe(
+    assert.strictEqual(
+      render('**s**{.a class="b a" .c}'),
       '<p><strong class="a b c">s</strong></p>',
     );
-    expect(render('**s**{class=" a&#9;b  c "}')).toBe(
+    assert.strictEqual(
+      render('**s**{class=" a&#9;b  c "}'),
       '<p><strong class="a b c">s</strong></p>',
     );
-    expect(render('**s**{class="a&nbsp;b"}')).toBe(
+    assert.strictEqual(
+      render('**s**{class="a&nbsp;b"}'),
       '<p><strong class="a\u00A0b">s</strong></p>',
     );
   });
 
   test('joins the classes that follow an empty class', () => {
-    expect(render('**s**{class="" .a}')).toBe(
+    assert.strictEqual(
+      render('**s**{class="" .a}'),
       '<p><strong class="a">s</strong></p>',
     );
-    expect(render('**s**{class .a}')).toBe(
+    assert.strictEqual(
+      render('**s**{class .a}'),
       '<p><strong class="a">s</strong></p>',
     );
-    expect(render('**s**{class=""}')).toBe(
+    assert.strictEqual(
+      render('**s**{class=""}'),
       '<p><strong class="">s</strong></p>',
     );
   });
 
   test('keeps class where it is first written among the other names', () => {
-    expect(render('**s**{#i .a title=t .b}')).toBe(
+    assert.strictEqual(
+      render('**s**{#i .a title=t .b}'),
       '<p><strong id="i" class="a b" title="t">s</strong></p>',
     );
   });
@@ -158,10 +189,13 @@ describe('inline', () => {
         attributeFromMarkdown(),
       ],
     });
-    expect(first(tree, 'paragraph').children[0]?.data?.hProperties).toEqual({
-      className: ['x', 'y', 'a'],
-      id: 'i',
-    });
+    assert.deepStrictEqual(
+      first(tree, 'paragraph').children[0]?.data?.hProperties,
+      {
+        className: ['x', 'y', 'a'],
+        id: 'i',
+      },
+    );
   });
 
   test('writes attributes under their hast property names', () => {
@@ -171,44 +205,65 @@ describe('inline', () => {
       }),
       'paragraph',
     );
-    expect(Object.entries(p.children[0]?.data?.hProperties ?? {})).toEqual([
-      ['dataFooBar', 'x'],
-      ['ariaHidden', 'true'],
-      ['disabled', true],
-      ['key', 'value'],
-    ]);
+    assert.deepStrictEqual(
+      Object.entries(p.children[0]?.data?.hProperties ?? {}),
+      [
+        ['dataFooBar', 'x'],
+        ['ariaHidden', 'true'],
+        ['disabled', true],
+        ['key', 'value'],
+      ],
+    );
   });
 
   test('keeps a boolean attribute written without a value', () => {
-    expect(render('**s**{disabled}')).toBe(
+    assert.strictEqual(
+      render('**s**{disabled}'),
       '<p><strong disabled>s</strong></p>',
     );
-    expect(render('**s**{hidden}')).toBe('<p><strong hidden>s</strong></p>');
+    assert.strictEqual(
+      render('**s**{hidden}'),
+      '<p><strong hidden>s</strong></p>',
+    );
   });
 
   test('keeps the first value of names that are one attribute in HTML', () => {
-    expect(render('**s**{TITLE=a title=b}')).toBe(
+    assert.strictEqual(
+      render('**s**{TITLE=a title=b}'),
       '<p><strong title="a">s</strong></p>',
     );
-    expect(render('**s**{ID=a #b}')).toBe('<p><strong id="a">s</strong></p>');
-    expect(render('**s**{.a CLASS=b}')).toBe(
+    assert.strictEqual(
+      render('**s**{ID=a #b}'),
+      '<p><strong id="a">s</strong></p>',
+    );
+    assert.strictEqual(
+      render('**s**{.a CLASS=b}'),
       '<p><strong class="a b">s</strong></p>',
     );
   });
 
   test('merges classes written under other names in source order', () => {
-    expect(render('**s**{CLASS=a CLASS=b}')).toBe(
+    assert.strictEqual(
+      render('**s**{CLASS=a CLASS=b}'),
       '<p><strong class="a b">s</strong></p>',
     );
-    expect(render('**s**{.a CLASS=b .c}')).toBe(
+    assert.strictEqual(
+      render('**s**{.a CLASS=b .c}'),
       '<p><strong class="a b c">s</strong></p>',
     );
   });
 
   test('drops the names that property-information does not resolve', () => {
-    expect(render('**s**{__proto__=x}')).toBe('<p><strong>s</strong></p>');
-    expect(render('**s**{constructor=x}')).toBe('<p><strong>s</strong></p>');
-    expect(render('**s**{.a __PROTO__=x #i Constructor=y toString=z}')).toBe(
+    assert.strictEqual(
+      render('**s**{__proto__=x}'),
+      '<p><strong>s</strong></p>',
+    );
+    assert.strictEqual(
+      render('**s**{constructor=x}'),
+      '<p><strong>s</strong></p>',
+    );
+    assert.strictEqual(
+      render('**s**{.a __PROTO__=x #i Constructor=y toString=z}'),
       '<p><strong class="a" id="i" tostring="z">s</strong></p>',
     );
   });
@@ -228,71 +283,92 @@ describe('inline', () => {
         attributeFromMarkdown(),
       ],
     });
-    expect(first(tree, 'paragraph').children[0]?.data?.hProperties).toEqual({
-      dataX: '2',
-    });
+    assert.deepStrictEqual(
+      first(tree, 'paragraph').children[0]?.data?.hProperties,
+      {
+        dataX: '2',
+      },
+    );
   });
 
   test('attaches to image, link and link reference', () => {
-    expect(render('![alt](img.jpg){height=50}')).toBe(
+    assert.strictEqual(
+      render('![alt](img.jpg){height=50}'),
       '<p><img src="img.jpg" alt="alt" height="50"></p>',
     );
-    expect(render('[link](url){rel="external"}')).toBe(
+    assert.strictEqual(
+      render('[link](url){rel="external"}'),
       '<p><a href="url" rel="external">link</a></p>',
     );
-    expect(
+    assert.strictEqual(
       render('[Google][google]{hreflang="en"}\n\n[google]: https://g.com'),
-    ).toBe('<p><a href="https://g.com" hreflang="en">Google</a></p>');
+      '<p><a href="https://g.com" hreflang="en">Google</a></p>',
+    );
   });
 
   test('attaches to delete and footnote reference (GFM)', () => {
-    expect(render('~~gone~~{.x}')).toBe('<p><del class="x">gone</del></p>');
-    expect(render('text[^1]{.note}\n\n[^1]: Note')).toContain('class="note"');
+    assert.strictEqual(
+      render('~~gone~~{.x}'),
+      '<p><del class="x">gone</del></p>',
+    );
+    assert.ok(render('text[^1]{.note}\n\n[^1]: Note').includes('class="note"'));
   });
 
   test('handles several lists in one paragraph', () => {
-    expect(render('*a*{.x} and **b**{.y}')).toBe(
+    assert.strictEqual(
+      render('*a*{.x} and **b**{.y}'),
       '<p><em class="x">a</em> and <strong class="y">b</strong></p>',
     );
   });
 
   test('boolean and empty lists', () => {
-    expect(render('**bold**{awesome}')).toBe(
+    assert.strictEqual(
+      render('**bold**{awesome}'),
       '<p><strong awesome="">bold</strong></p>',
     );
-    expect(render('**bold**{}')).toBe('<p><strong>bold</strong></p>');
+    assert.strictEqual(render('**bold**{}'), '<p><strong>bold</strong></p>');
   });
 
   test('decodes character references in values', () => {
-    expect(render('**bold**{title="a &amp; b"}')).toBe(
+    assert.strictEqual(
+      render('**bold**{title="a &amp; b"}'),
       '<p><strong title="a &#x26; b">bold</strong></p>',
     );
   });
 
   test('a list that follows text stays text, as written', () => {
-    expect(render('This is {not, valid} text')).toBe(
+    assert.strictEqual(
+      render('This is {not, valid} text'),
       '<p>This is {not, valid} text</p>',
     );
-    expect(render('{.class} some text')).toBe('<p>{.class} some text</p>');
-    expect(render('word {key=value} word')).toBe(
+    assert.strictEqual(
+      render('{.class} some text'),
+      '<p>{.class} some text</p>',
+    );
+    assert.strictEqual(
+      render('word {key=value} word'),
       '<p>word {key=value} word</p>',
     );
   });
 
   test('a list separated from the target by a space stays text', () => {
-    expect(render('**bold** {.class}')).toBe(
+    assert.strictEqual(
+      render('**bold** {.class}'),
       '<p><strong>bold</strong> {.class}</p>',
     );
   });
 
   test('invalid lists stay text', () => {
-    expect(render('**bold**{.class')).toBe(
+    assert.strictEqual(
+      render('**bold**{.class'),
       '<p><strong>bold</strong>{.class</p>',
     );
-    expect(render('**bold**{=value}')).toBe(
+    assert.strictEqual(
+      render('**bold**{=value}'),
       '<p><strong>bold</strong>{=value}</p>',
     );
-    expect(render('**bold**{.class\n}')).toBe(
+    assert.strictEqual(
+      render('**bold**{.class\n}'),
       '<p><strong>bold</strong>{.class\n}</p>',
     );
   });
@@ -301,52 +377,74 @@ describe('inline', () => {
 describe('heading', () => {
   test('attaches a trailing list to the heading and trims the text', () => {
     const heading = first(parse('# Title {.class}'), 'heading');
-    expect(heading.data?.hProperties).toEqual({ className: ['class'] });
-    expect(heading.children).toEqual([
-      expect.objectContaining({ type: 'text', value: 'Title' }),
-    ]);
+    assert.deepStrictEqual(heading.data?.hProperties, { className: ['class'] });
+    assert.strictEqual(heading.children.length, 1);
+    assert.partialDeepStrictEqual(heading.children[0], {
+      type: 'text',
+      value: 'Title',
+    });
   });
 
   test('works without a space before the list', () => {
-    expect(render('# Title{.class}')).toBe('<h1 class="class">Title</h1>');
+    assert.strictEqual(
+      render('# Title{.class}'),
+      '<h1 class="class">Title</h1>',
+    );
   });
 
   test('works when the heading ends with an inline element (#46)', () => {
-    expect(render('# Heading *test* {#foo}')).toBe(
+    assert.strictEqual(
+      render('# Heading *test* {#foo}'),
       '<h1 id="foo">Heading <em>test</em></h1>',
     );
-    expect(render('## Heading <span>Test</span>  {#test lang=en}')).toBe(
+    assert.strictEqual(
+      render('## Heading <span>Test</span>  {#test lang=en}'),
       '<h2 id="test" lang="en">Heading <span>Test</span></h2>',
     );
   });
 
   test('works with closing hashes', () => {
-    expect(render('## Title {.just-a-heading} ##')).toBe(
+    assert.strictEqual(
+      render('## Title {.just-a-heading} ##'),
       '<h2 class="just-a-heading">Title</h2>',
     );
   });
 
   test('attaches only the last of several trailing lists', () => {
-    expect(render('# Title {.a} {.b}')).toBe('<h1 class="b">Title {.a}</h1>');
-    expect(render('# Title {.a}{.b}')).toBe('<h1 class="b">Title {.a}</h1>');
-    expect(render('# Title {#x} {#y}')).toBe('<h1 id="y">Title {#x}</h1>');
-    expect(render('# *Title*{.a} {.b}')).toBe(
+    assert.strictEqual(
+      render('# Title {.a} {.b}'),
+      '<h1 class="b">Title {.a}</h1>',
+    );
+    assert.strictEqual(
+      render('# Title {.a}{.b}'),
+      '<h1 class="b">Title {.a}</h1>',
+    );
+    assert.strictEqual(
+      render('# Title {#x} {#y}'),
+      '<h1 id="y">Title {#x}</h1>',
+    );
+    assert.strictEqual(
+      render('# *Title*{.a} {.b}'),
       '<h1 class="b"><em class="a">Title</em></h1>',
     );
   });
 
   test('a heading that holds only a list keeps it as text', () => {
     const heading = first(parse('# {.class}'), 'heading');
-    expect(heading.data).toBeUndefined();
-    expect(render('# {.class}')).toBe('<h1>{.class}</h1>');
+    assert.strictEqual(heading.data, undefined);
+    assert.strictEqual(render('# {.class}'), '<h1>{.class}</h1>');
   });
 
   test('a list in the middle of a heading attaches to the inline before it', () => {
-    expect(render('# A *b*{.x} c')).toBe('<h1>A <em class="x">b</em> c</h1>');
+    assert.strictEqual(
+      render('# A *b*{.x} c'),
+      '<h1>A <em class="x">b</em> c</h1>',
+    );
   });
 
   test('can be disabled', () => {
-    expect(render('# Title {.class}', { enableAtxHeaderInline: false })).toBe(
+    assert.strictEqual(
+      render('# Title {.class}', { enableAtxHeaderInline: false }),
       '<h1>Title {.class}</h1>',
     );
   });
@@ -354,66 +452,80 @@ describe('heading', () => {
 
 describe('list alone on its line', () => {
   test('is a paragraph after a heading', () => {
-    expect(render('# Title\n{.class}')).toBe('<h1>Title</h1>\n<p>{.class}</p>');
-    expect(render('Title\n=====\n{.class}')).toBe(
+    assert.strictEqual(
+      render('# Title\n{.class}'),
       '<h1>Title</h1>\n<p>{.class}</p>',
     );
-    expect(render('> # Title\n> {.class}')).toBe(
+    assert.strictEqual(
+      render('Title\n=====\n{.class}'),
+      '<h1>Title</h1>\n<p>{.class}</p>',
+    );
+    assert.strictEqual(
+      render('> # Title\n> {.class}'),
       '<blockquote>\n<h1>Title</h1>\n<p>{.class}</p>\n</blockquote>',
     );
   });
 
   test('is a paragraph after fenced code', () => {
-    expect(render('```\nx\n```\n{.class}')).toBe(
+    assert.strictEqual(
+      render('```\nx\n```\n{.class}'),
       '<pre><code>x\n</code></pre>\n<p>{.class}</p>',
     );
   });
 
   test('continues a paragraph', () => {
-    expect(render('text\n{.class}')).toBe('<p>text\n{.class}</p>');
+    assert.strictEqual(render('text\n{.class}'), '<p>text\n{.class}</p>');
   });
 });
 
 describe('scope', () => {
   test('extended (default) keeps global, aria-* and data-*, drops the rest', () => {
-    expect(
+    assert.strictEqual(
       render('**bold**{style="color:red" onclick="evil()" custom="x"}', {}),
-    ).toBe('<p><strong style="color:red">bold</strong></p>');
-    expect(render('**bold**{aria-label="t" data-id="1"}', {})).toBe(
+      '<p><strong style="color:red">bold</strong></p>',
+    );
+    assert.strictEqual(
+      render('**bold**{aria-label="t" data-id="1"}', {}),
       '<p><strong aria-label="t" data-id="1">bold</strong></p>',
     );
-    expect(render('![t](i.jpg){data--id=2}', {})).toBe(
+    assert.strictEqual(
+      render('![t](i.jpg){data--id=2}', {}),
       '<p><img src="i.jpg" alt="t"></p>',
     );
   });
 
   test('extended keeps element-specific attributes', () => {
-    expect(render('![t](i.jpg){height=50}', {})).toBe(
+    assert.strictEqual(
+      render('![t](i.jpg){height=50}', {}),
       '<p><img src="i.jpg" alt="t" height="50"></p>',
     );
   });
 
   test('extend adds names per node type or for every type', () => {
-    expect(
+    assert.strictEqual(
       render('![t](i.jpg){quality="80" awesomeness="max"}', {
         extend: { image: ['quality'] },
       }),
-    ).toBe('<p><img src="i.jpg" alt="t" quality="80"></p>');
-    expect(
+      '<p><img src="i.jpg" alt="t" quality="80"></p>',
+    );
+    assert.strictEqual(
       render('**b**{ex-attr="true"}', { extend: { '*': ['ex-attr'] } }),
-    ).toBe('<p><strong ex-attr="true">b</strong></p>');
+      '<p><strong ex-attr="true">b</strong></p>',
+    );
   });
 
   test('permissive keeps everything but DOM event handlers', () => {
-    expect(render('**b**{custom="v" onclick="evil()"}')).toBe(
+    assert.strictEqual(
+      render('**b**{custom="v" onclick="evil()"}'),
       '<p><strong custom="v">b</strong></p>',
     );
-    expect(
+    assert.strictEqual(
       render('**b**{onclick="fn()"}', {
         scope: 'permissive',
         allowDangerousDOMEventHandlers: true,
       }),
-    ).toBe('<p><strong onclick="fn()">b</strong></p>');
+      '<p><strong onclick="fn()">b</strong></p>',
+    );
   });
 
   test('a list whose attributes are all filtered leaves no data', () => {
@@ -421,11 +533,12 @@ describe('scope', () => {
       parse('**b**{onclick="evil()"}', { scope: 'permissive' }),
       'paragraph',
     );
-    expect(p.children[0]?.data).toBeUndefined();
+    assert.strictEqual(p.children[0]?.data, undefined);
   });
 
   test('none drops everything', () => {
-    expect(render('**b**{.x}', { scope: 'none' })).toBe(
+    assert.strictEqual(
+      render('**b**{.x}', { scope: 'none' }),
       '<p><strong>b</strong></p>',
     );
   });
@@ -434,8 +547,8 @@ describe('scope', () => {
 describe('fenced code info string', () => {
   test('is left to the consumer (meta is kept as written)', () => {
     const code = first(parse('```js title=app.js {#code-id}\nx\n```'), 'code');
-    expect(code.lang).toBe('js');
-    expect(code.meta).toBe('title=app.js {#code-id}');
-    expect(code.data).toBeUndefined();
+    assert.strictEqual(code.lang, 'js');
+    assert.strictEqual(code.meta, 'title=app.js {#code-id}');
+    assert.strictEqual(code.data, undefined);
   });
 });

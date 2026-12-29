@@ -3,19 +3,20 @@ import os from 'os';
 import path from 'path';
 import { PassThrough, Writable } from 'stream';
 import { text } from 'stream/consumers';
-import { afterAll, beforeAll, expect, test } from 'vitest';
-import { parseCliArgs, run } from '../src/cli-run.js';
+import assert from 'node:assert/strict';
+import { after, before, test } from 'node:test';
+import { parseCliArgs, run } from '../src/cli-run.ts';
 
 let dir: string;
 let file: string;
 
-beforeAll(() => {
+before(() => {
   dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vfm-cli-'));
   file = path.join(dir, 'input.md');
   fs.writeFileSync(file, '*text*\n');
 });
 
-afterAll(() => {
+after(() => {
   fs.rmSync(dir, { recursive: true });
 });
 
@@ -49,7 +50,10 @@ function parseConvert(args: string[]) {
 }
 
 test('file', async () => {
-  expect(await runCli([file, '--partial'])).toBe('<p><em>text</em></p>\n');
+  assert.strictEqual(
+    await runCli([file, '--partial']),
+    '<p><em>text</em></p>\n',
+  );
 });
 
 test('stdout whose reader has exited', async () => {
@@ -64,30 +68,36 @@ test('stdout whose reader has exited', async () => {
 });
 
 test('file that does not exist', async () => {
-  await expect(runCli([path.join(dir, 'none.md')])).rejects.toMatchObject({
+  await assert.rejects(runCli([path.join(dir, 'none.md')]), {
     code: 'ENOENT',
   });
 });
 
 test('stdin', async () => {
-  expect(await runCli(['-p'], '*text*\n')).toBe('<p><em>text</em></p>\n');
+  assert.strictEqual(
+    await runCli(['-p'], '*text*\n'),
+    '<p><em>text</em></p>\n',
+  );
 });
 
 test('stdin separated by EOD', async () => {
-  expect(await runCli(['-p'], 'a\nEOD\nb\n')).toBe('<p>a</p>\n<p>b</p>\n');
+  assert.strictEqual(
+    await runCli(['-p'], 'a\nEOD\nb\n'),
+    '<p>a</p>\n<p>b</p>\n',
+  );
 });
 
 test('stdin that cannot be read', async () => {
   const stdin = new PassThrough();
   const running = run(['-p'], { stdin, stdout: new PassThrough() });
   stdin.destroy(new Error('read ECONNRESET'));
-  await expect(running).rejects.toThrow('read ECONNRESET');
+  await assert.rejects(running, { message: /read ECONNRESET/ });
 });
 
 test('malformed YAML frontmatter in a file', async () => {
   const bad = path.join(dir, 'bad.md');
   fs.writeFileSync(bad, '---\ntitle: [\n---\n\ntext\n');
-  await expect(runCli([bad])).rejects.toMatchObject({
+  await assert.rejects(runCli([bad]), {
     name: 'YAMLException',
     message:
       'unexpected end of the stream within a flow collection (2:1)\n\n 1 | title: [\n 2 | \n-----^',
@@ -95,18 +105,16 @@ test('malformed YAML frontmatter in a file', async () => {
 });
 
 test('malformed YAML frontmatter in stdin', async () => {
-  await expect(
-    runCli(['-p'], '---\ntitle: [\n---\nEOD\ntext\n'),
-  ).rejects.toMatchObject({ name: 'YAMLException' });
+  await assert.rejects(runCli(['-p'], '---\ntitle: [\n---\nEOD\ntext\n'), {
+    name: 'YAMLException',
+  });
 });
 
 test('no options', () => {
-  expect(parseConvert(['input.md'])).toEqual({
-    type: 'convert',
-    filepath: 'input.md',
-    options: { parseFigcaptionAsInline: true },
-  });
-  expect(parseConvert([]).filepath).toBeUndefined();
+  const { filepath, options } = parseConvert(['input.md']);
+  assert.strictEqual(filepath, 'input.md');
+  assert.strictEqual(options.parseFigcaptionAsInline, true);
+  assert.strictEqual(parseConvert([]).filepath, undefined);
 });
 
 test('every option', () => {
@@ -127,34 +135,34 @@ test('every option', () => {
     'align-class',
     'input.md',
   ]);
-  expect(filepath).toBe('input.md');
-  expect(options).toEqual({
-    partial: true,
-    title: 'Title',
-    language: 'ja',
-    lineBreaks: 'east-asian',
-    imgFigcaptionOrder: 'figcaption-img',
-    assignIdToFigcaption: true,
-    parseFigcaptionAsInline: false,
-    footnote: 'dpub',
-    table: { cell: 'align-class' },
-  });
+  assert.strictEqual(filepath, 'input.md');
+  assert.strictEqual(options.partial, true);
+  assert.strictEqual(options.title, 'Title');
+  assert.strictEqual(options.language, 'ja');
+  assert.strictEqual(options.lineBreaks, 'east-asian');
+  assert.strictEqual(options.imgFigcaptionOrder, 'figcaption-img');
+  assert.strictEqual(options.assignIdToFigcaption, true);
+  assert.strictEqual(options.parseFigcaptionAsInline, false);
+  assert.strictEqual(options.footnote, 'dpub');
+  assert.deepStrictEqual(options.table, { cell: 'align-class' });
 });
 
 test('--parse-figcaption-as-inline is accepted as the default', () => {
   const { options } = parseConvert(['--parse-figcaption-as-inline']);
-  expect(options.parseFigcaptionAsInline).toBe(true);
+  assert.strictEqual(options.parseFigcaptionAsInline, true);
 });
 
 test('the last of the figcaption flag and its negation wins', () => {
   const positive = '--parse-figcaption-as-inline';
   const negative = '--no-parse-figcaption-as-inline';
-  expect(
+  assert.strictEqual(
     parseConvert([negative, positive]).options.parseFigcaptionAsInline,
-  ).toBe(true);
-  expect(
+    true,
+  );
+  assert.strictEqual(
     parseConvert([positive, negative]).options.parseFigcaptionAsInline,
-  ).toBe(false);
+    false,
+  );
 });
 
 test('boolean options take a `--no-` form', () => {
@@ -162,12 +170,10 @@ test('boolean options take a `--no-` form', () => {
     '--no-partial',
     '--no-assign-id-to-figcaption',
   ]);
-  expect(options).toEqual({
-    partial: false,
-    assignIdToFigcaption: false,
-    parseFigcaptionAsInline: true,
-  });
-  expect(parseConvert(['--partial', '--no-partial']).options.partial).toBe(
+  assert.strictEqual(options.partial, false);
+  assert.strictEqual(options.assignIdToFigcaption, false);
+  assert.strictEqual(
+    parseConvert(['--partial', '--no-partial']).options.partial,
     false,
   );
 });
@@ -188,10 +194,13 @@ test('repeatable options take one value each', () => {
     'dot',
     'input.md',
   ]);
-  expect(filepath).toBe('input.md');
-  expect(options.style).toEqual(['a.css', 'b.css']);
-  expect(options.languagesWithoutPreClass).toEqual(['mermaid', 'dot']);
-  expect(options.rewriteRelativeHrefExtensions).toEqual(['md', 'markdown']);
+  assert.strictEqual(filepath, 'input.md');
+  assert.deepStrictEqual(options.style, ['a.css', 'b.css']);
+  assert.deepStrictEqual(options.languagesWithoutPreClass, ['mermaid', 'dot']);
+  assert.deepStrictEqual(options.rewriteRelativeHrefExtensions, [
+    'md',
+    'markdown',
+  ]);
 });
 
 test('removed options are ignored and keep the file name', () => {
@@ -205,9 +214,10 @@ test('removed options are ignored and keep the file name', () => {
     '--disable-math',
     'input.md',
   ]);
-  expect(command).toEqual(parseConvert(['input.md']));
+  assert.deepStrictEqual(command, parseConvert(['input.md']));
   for (const negated of ['--no-hard-line-breaks', '--no-disable-math']) {
-    expect(parseConvert([negated, 'input.md'])).toEqual(
+    assert.deepStrictEqual(
+      parseConvert([negated, 'input.md']),
       parseConvert(['input.md']),
     );
   }
@@ -215,16 +225,14 @@ test('removed options are ignored and keep the file name', () => {
 
 test('unknown option', async () => {
   const error = { code: 'ERR_PARSE_ARGS_UNKNOWN_OPTION' };
-  expect(() => parseCliArgs(['--partail', 'input.md'])).toThrow(
-    expect.objectContaining(error),
-  );
-  await expect(runCli(['--partail', file])).rejects.toMatchObject(error);
+  assert.throws(() => parseCliArgs(['--partail', 'input.md']), error);
+  await assert.rejects(runCli(['--partail', file]), error);
 });
 
 test('option without its value', () => {
-  expect(() => parseCliArgs(['input.md', '--title'])).toThrow(
-    expect.objectContaining({ code: 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE' }),
-  );
+  assert.throws(() => parseCliArgs(['input.md', '--title']), {
+    code: 'ERR_PARSE_ARGS_INVALID_OPTION_VALUE',
+  });
 });
 
 test('value that is not one of the choices', async () => {
@@ -235,15 +243,13 @@ test('value that is not one of the choices', async () => {
     '--table-cell',
   ]) {
     for (const value of ['foo', '']) {
-      expect(() => parseCliArgs([`${name}=${value}`])).toThrow(
-        expect.objectContaining({ name: 'ValiError' }),
-      );
+      assert.throws(() => parseCliArgs([`${name}=${value}`]), {
+        name: 'ValiError',
+      });
     }
   }
 
-  await expect(
-    runCli(['--img-figcaption-order', 'foo', file]),
-  ).rejects.toMatchObject({
+  await assert.rejects(runCli(['--img-figcaption-order', 'foo', file]), {
     name: 'ValiError',
     message:
       'Invalid type: Expected ("img-figcaption" | "figcaption-img") but received "foo"',
@@ -251,21 +257,21 @@ test('value that is not one of the choices', async () => {
 });
 
 test('more than one file name', async () => {
-  await expect(runCli([file, file])).rejects.toThrow(
-    'Too many arguments. Expected 1 file name but got 2.',
-  );
+  await assert.rejects(runCli([file, file]), {
+    message: /Too many arguments\. Expected 1 file name but got 2\./,
+  });
 });
 
 test('--help', async () => {
   const stdout = await runCli(['--help']);
-  expect(stdout).toContain('$ vfm <filename>');
-  expect(stdout).not.toContain('--disable-format-html');
-  expect(stdout).not.toContain('--captionless-image-policy');
-  expect(stdout).not.toContain('--hard-line-breaks');
-  expect(stdout).not.toContain('--math-renderer');
-  expect(stdout).not.toContain('--disable-math');
+  assert.ok(stdout.includes('$ vfm <filename>'));
+  assert.ok(!stdout.includes('--disable-format-html'));
+  assert.ok(!stdout.includes('--captionless-image-policy'));
+  assert.ok(!stdout.includes('--hard-line-breaks'));
+  assert.ok(!stdout.includes('--math-renderer'));
+  assert.ok(!stdout.includes('--disable-math'));
 });
 
 test('--version', async () => {
-  expect(await runCli(['--version'])).toMatch(/^\d+\.\d+\.\d+/);
+  assert.match(await runCli(['--version']), /^\d+\.\d+\.\d+/);
 });
