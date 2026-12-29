@@ -60,26 +60,27 @@ const isActive = (
 
 const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
 
-const segmentsOf = (nodes: readonly hast.ElementContent[]): string[] =>
-  nodes.flatMap((node) => {
-    if (node.type === 'element') {
-      return segmentsOf(node.children);
-    }
-    if (node.type !== 'text') {
-      return [];
-    }
-    return Array.from(graphemes.segment(node.value), ({ segment }) => segment);
-  });
+const textOf = (nodes: readonly hast.ElementContent[]): string =>
+  nodes
+    .map((node) => {
+      if (node.type === 'element') {
+        return textOf(node.children);
+      }
+      return node.type === 'text' ? node.value : '';
+    })
+    .join('');
 
 const isLineTerminator = (segment: string): boolean =>
   segment === '\n' || segment === '\r\n';
 
 type Widths = { breakAtEm: number; markEm: number; tabStopEm: number };
 
-const breakPositions = (
-  segments: readonly string[],
+const breakOffsets = (
+  text: string,
   { breakAtEm, markEm, tabStopEm }: Widths,
-): Set<number> => {
+): number[] => {
+  const segments = Array.from(graphemes.segment(text));
+
   const advance = (segment: string, filled: number): number =>
     segment === '\t'
       ? tabStopEm - (filled % tabStopEm)
@@ -88,7 +89,7 @@ const breakPositions = (
   const restOfLineFitsInMarkSpace = (from: number, filled: number): boolean => {
     let end = filled;
     for (let position = from; position < segments.length; position++) {
-      const segment = segments[position];
+      const segment = segments[position]?.segment;
       if (segment === undefined || isLineTerminator(segment)) {
         break;
       }
@@ -100,10 +101,10 @@ const breakPositions = (
     return true;
   };
 
-  const positions = new Set<number>();
+  const offsets: number[] = [];
   let filled = 0;
   let restOfLineFits = false;
-  segments.forEach((segment, position) => {
+  segments.forEach(({ segment, index }, position) => {
     if (isLineTerminator(segment)) {
       filled = 0;
       restOfLineFits = false;
@@ -117,21 +118,22 @@ const breakPositions = (
       if (restOfLineFitsInMarkSpace(position, filled)) {
         restOfLineFits = true;
       } else {
-        positions.add(position);
+        offsets.push(index);
         filled = 0;
       }
     }
     filled += advance(segment, filled);
   });
-  return positions;
+  return offsets;
 };
 
 const withBreakMarkers = (
   code: readonly hast.ElementContent[],
   widths: Widths,
 ): hast.ElementContent[] => {
-  const positions = breakPositions(segmentsOf(code), widths);
-  let position = 0;
+  const offsets = breakOffsets(textOf(code), widths);
+  let nextBreak = 0;
+  let offset = 0;
   const mark = (nodes: readonly hast.ElementContent[]): hast.ElementContent[] =>
     nodes.flatMap((node): hast.ElementContent[] => {
       if (node.type === 'element') {
@@ -141,21 +143,25 @@ const withBreakMarkers = (
       if (node.type !== 'text') {
         return [node];
       }
+      const start = offset;
+      const end = start + node.value.length;
+      offset = end;
       const marked: hast.ElementContent[] = [];
-      let row = '';
-      for (const { segment } of graphemes.segment(node.value)) {
-        if (positions.has(position)) {
-          if (row !== '') {
-            marked.push(u('text', row));
-          }
-          marked.push(h('span', { className: ['code-break-marker'] }));
-          row = '';
+      let rowStart = start;
+      let breakAt = offsets[nextBreak];
+      while (breakAt !== undefined && breakAt < end) {
+        if (breakAt > rowStart) {
+          marked.push(
+            u('text', node.value.slice(rowStart - start, breakAt - start)),
+          );
         }
-        row += segment;
-        position++;
+        marked.push(h('span', { className: ['code-break-marker'] }));
+        rowStart = breakAt;
+        nextBreak++;
+        breakAt = offsets[nextBreak];
       }
-      if (row !== '') {
-        marked.push(u('text', row));
+      if (end > rowStart) {
+        marked.push(u('text', node.value.slice(rowStart - start)));
       }
       return marked;
     });

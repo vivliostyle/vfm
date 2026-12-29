@@ -1070,3 +1070,12 @@ for (const [name, insertCodeBreakMarker, html] of [
     }),
   );
 }
+
+test(
+  'inserts no break marker inside a grapheme cluster that the highlighter divides',
+  buildHtmlTestingCode(
+    '```bash\necho abc 1\uFE0F\u20E3 x\n```\n',
+    '<pre class="language-bash"><code class="language-bash"><span class="token builtin class-name">echo</span> abc <span class="token number">1</span>\uFE0F\u20E3<span class="code-break-marker"></span> x</code></pre>',
+    { insertCodeBreakMarker: { breakAtEm: 5, markEm: 0 } },
+  ),
+);

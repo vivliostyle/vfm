@@ -105,6 +105,46 @@ test('starts a new row after a CRLF line terminator', () => {
   );
 });
 
+test('starts a new row after a CRLF line terminator that spans nodes', () => {
+  const tree = h(null, h('pre', h('code', 'ab', h('span', 'c\r'), '\nabcde')));
+  insertCodeBreakMarker({ breakAtEm: 1.5, markEm: 0 })(tree);
+  assert.strictEqual(
+    toHtml(tree),
+    `<pre><code>ab<span>c\r</span>\nabc${marker}de</code></pre>`,
+  );
+});
+
+test('inserts no break marker inside a grapheme cluster that spans nodes', () => {
+  const tree = h(null, h('pre', h('code', 'abcd', h('span', '\u0301e'))));
+  insertCodeBreakMarker({ breakAtEm: 2, markEm: 0 })(tree);
+  assert.strictEqual(
+    toHtml(tree),
+    `<pre><code>abcd<span>\u0301${marker}e</span></code></pre>`,
+  );
+});
+
+test('breaks the same text at the same characters however it is divided into nodes', () => {
+  const text =
+    'ab\u0301c\u{1F468}\u200D\u{1F469}de\r\nf1\uFE0F\u20E3ghi\tj\u{1F1EF}\u{1F1F5}k';
+  const rowsOf = (code: ReturnType<typeof h>) => {
+    const tree = h(null, h('pre', code));
+    insertCodeBreakMarker({ breakAtEm: 1.5, markEm: 0 })(tree);
+    return toHtml(tree)
+      .replaceAll(marker, '<wbr>')
+      .replaceAll(/<\/?span>/g, '');
+  };
+  const expected = rowsOf(h('code', text));
+  let offset = 0;
+  for (const codePoint of text) {
+    offset += codePoint.length;
+    assert.strictEqual(
+      rowsOf(h('code', text.slice(0, offset), h('span', text.slice(offset)))),
+      expected,
+      `divided at offset ${String(offset)}`,
+    );
+  }
+});
+
 for (const [name, text, options, marked] of [
   [
     'counts a tab at the start of a row as `tabStopEm`',
