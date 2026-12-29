@@ -2,7 +2,7 @@
   "name": "@vivliostyle/rehype-code-src-loader-next",
   "private": true,
   "version": "0.0.0",
-  "description": "rehype plugin to load the file referenced by `data-vfm-src` into a `<code>` element.",
+  "description": "rehype plugin to load the file referenced by `data-vfm-src` into a code block.",
   "license": "Apache-2.0",
   "engines": {
     "node": ">= 22"

@@ -1,6 +1,6 @@
 # @vivliostyle/rehype-code-src-loader
 
-rehype plugin that replaces the content of a `<code>` element with the file referenced by its `data-vfm-src` attribute. [VFM](https://github.com/vivliostyle/vfm) runs it once raw HTML is resolved, before it converts math and highlights code.
+rehype plugin that replaces the content of a code block with the file referenced by the `data-vfm-src` attribute of its `<code>` element. [VFM](https://github.com/vivliostyle/vfm) runs it once raw HTML is resolved, before it converts math and highlights code.
 
 ```html
 <pre><code data-vfm-src="./app.js" class="language-javascript"></code></pre>
@@ -57,7 +57,7 @@ const fileSystem = {
 
 ## Reference
 
-The plugin processes every `<code>` element that has a `data-vfm-src` attribute.
+The plugin processes every `<code>` element that is a child of `<pre>` and has a `data-vfm-src` attribute.
 
 - `data-vfm-src` is a URL reference. It is resolved against the `file:` URL of the processed file (`file.path`, relative to `file.cwd`).
 - The path of the resolved URL identifies the file. It is percent-decoded, so characters with a special meaning in URLs must be percent-encoded in the file name: `%23` for `#`, `%3F` for `?` and `%25` for `%`. Both `/` and `\` are accepted as path separators. A reference that starts with `/` is an absolute path.

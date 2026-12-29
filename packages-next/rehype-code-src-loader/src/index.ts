@@ -137,8 +137,9 @@ const stripsIndent = (
 };
 
 /**
- * rehype plugin: replace the content of every `<code>` element that has a
- * `data-vfm-src` attribute with the text of the referenced file.
+ * rehype plugin: replace the content of every code block, a `<code>` element
+ * that is a child of `<pre>`, that has a `data-vfm-src` attribute with the
+ * text of the referenced file.
  *
  * `data-vfm-src` is a URL reference, resolved against the `file:` URL of the
  * processed file (`file.path`, relative to `file.cwd`). The path of the
@@ -187,7 +188,12 @@ export const codeSrcLoader =
   (tree: unist.Node, file: VFile) => {
     const root = tree as hast.Root;
     visitParents(root, 'element', (code, ancestors) => {
-      if (code.tagName !== 'code') {
+      const pre = ancestors.at(-1);
+      if (
+        code.tagName !== 'code' ||
+        pre?.type !== 'element' ||
+        pre.tagName !== 'pre'
+      ) {
         return;
       }
       const src = getAttribute(code, 'data-vfm-src', { root });

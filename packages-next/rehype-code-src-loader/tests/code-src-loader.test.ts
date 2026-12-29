@@ -49,14 +49,15 @@ test('replaces existing content and keeps the attributes of `<code>`', () => {
   );
 });
 
-test('loads the file into a `<code>` outside `<pre>`', () => {
-  assert.strictEqual(
-    transform(
-      '<p><code data-vfm-src="answer.js"></code></p>',
-      documentInFixtures(),
-    ),
-    '<p><code data-vfm-src="answer.js">export const answer = 42;</code></p>',
-  );
+test('leaves a `<code>` that is not a child of `<pre>` unchanged', () => {
+  const file = documentInFixtures();
+  for (const html of [
+    '<p><code data-vfm-src="answer.js">inline</code></p>',
+    '<pre><span><code data-vfm-src="answer.js">nested</code></span></pre>',
+  ]) {
+    assert.strictEqual(transform(html, file), html);
+  }
+  assert.deepStrictEqual(file.messages, []);
 });
 
 test('leaves a `<code>` without `data-vfm-src` unchanged', () => {
