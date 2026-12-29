@@ -9,6 +9,7 @@ VFM の記法と機能を見出しカッコ内のアルファベット昇順（`
 - [コード (Code)](#%E3%82%B3%E3%83%BC%E3%83%89-code)
   - [キャプションをつける (with caption)](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%82%92%E3%81%A4%E3%81%91%E3%82%8B-with-caption)
   - [pre にクラスを付けない言語 (Languages without the class of pre)](#pre-%E3%81%AB%E3%82%AF%E3%83%A9%E3%82%B9%E3%82%92%E4%BB%98%E3%81%91%E3%81%AA%E3%81%84%E8%A8%80%E8%AA%9E-languages-without-the-class-of-pre)
+  - [ファイルから読み込む (Load from a file)](#%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%81%8B%E3%82%89%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%82%80-load-from-a-file)
 - [コマンドライン (Command line)](#%E3%82%B3%E3%83%9E%E3%83%B3%E3%83%89%E3%83%A9%E3%82%A4%E3%83%B3-command-line)
 - [強調と CJK (Emphasis and CJK)](#%E5%BC%B7%E8%AA%BF%E3%81%A8-cjk-emphasis-and-cjk)
 - [脚注 (Footnotes)](#%E8%84%9A%E6%B3%A8-footnotes)
@@ -166,6 +167,112 @@ graph TD
 ```
 
 `math` は、オプションの指定にかかわらず常にこの言語に含まれます。言語が `math` のフェンス コード ブロックはディスプレイ数式になり、変換処理は `language-math` クラスを持つ `<pre>` をインライン数式として扱うためです。[数式レンダラー (Math renderer)](#%E6%95%B0%E5%BC%8F%E3%83%AC%E3%83%B3%E3%83%80%E3%83%A9%E3%83%BC-math-renderer) を参照してください。
+
+### ファイルから読み込む (Load from a file)
+
+VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) では、`data-vfm-src` 属性を持つコードブロックに、属性で指定したファイルの内容を読み込みます。属性は、フェンス コード ブロックの info string 末尾の属性リストに書きます。値は Markdown ファイルを基準にした相対 URL です。ファイル名に URL で特別な意味を持つ文字が含まれる場合は、`#` を `%23`、`%` を `%25` のようにパーセント エンコードします。
+
+**VFM**
+
+````md
+```javascript {data-vfm-src="./app.js"}
+```
+````
+
+**app.js**
+
+```javascript
+function main() {}
+```
+
+**HTML**
+
+```html
+<pre class="language-javascript"><code data-vfm-src="./app.js" class="language-javascript"><span class="token keyword">function</span> <span class="token function">main</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">{</span><span class="token punctuation">}</span></code></pre>
+```
+
+読み込んだファイルの内容は、そのブロックの言語でハイライトされます。フェンス コード ブロックの中にテキストが書かれていた場合は、読み込んだ内容で置き換えられます。ファイル末尾の改行は取り除かれるため、同じコードをフェンス コード ブロックに直接書いた場合と同じ出力になります。`data-vfm-src` は `<code>` 要素の属性なので、Raw HTML の `<code>` 要素に指定した場合も同じようにファイルを読み込みます。
+
+URL のフラグメントで、読み込む行を指定できます。形式は GitHub の行指定と同じです。
+
+| フラグメント | 行 |
+| --- | --- |
+| `#L2` | 2 行目。 |
+| `#L2-L4` | 2 行目から 4 行目まで。開始行を終了行より大きくすることはできません。 |
+
+**VFM**
+
+````md
+```javascript {data-vfm-src="./app.js#L2-L3"}
+```
+````
+
+フラグメントが有効な行指定でない場合は、ファイル全体を読み込み、警告を報告します。書式が不正なもの (`#L0`、`#L2-4` など)、開始行が終了行より大きいもの (`#L4-L2` など)、ファイルにない行を含むもの (3 行のファイルに対する `#L2-L9` など) が該当します。
+
+```
+input.md:1:1-2:4: Invalid fragment in `./app.js#L2-L9`: expected `L<n>` or `L<first>-L<last>` within the file's line range (first <= last); loading the whole file
+```
+
+読み込んだ行から先頭のインデントを取り除きます。スペースとタブ以外の文字を含む行を対象に、先頭のスペースとタブの最小文字数だけ、各行の先頭からインデントを取り除きます。次のファイルの 2 行目と 3 行目は、`if (x) {` と `  y();` として読み込まれます。
+
+```javascript
+function main() {
+  if (x) {
+    y();
+  }
+}
+```
+
+コードブロックまたはその祖先要素に `data-vfm-no-strip-indent` 属性を付けると、インデントを残します。祖先要素に付けた場合でも、その内側にあるコードブロックまたはより近い祖先要素に `data-vfm-strip-indent` 属性を付けると、インデントを取り除きます。両方の属性が指定されている場合は、コードブロックにより近い要素の属性が優先されます。
+
+````md
+```javascript {data-vfm-no-strip-indent data-vfm-src="./app.js#L2-L3"}
+```
+````
+
+次の例では、1 つ目のコードブロックはインデントを残し、2 つ目のコードブロックはインデントを取り除きます。
+
+````md
+<div data-vfm-no-strip-indent>
+
+```javascript {data-vfm-src="./app.js#L2-L3"}
+```
+
+```javascript {data-vfm-strip-indent data-vfm-src="./app.js#L2-L3"}
+```
+
+</div>
+````
+
+`codeSrcLoader` オプションの `stripIndent` を `false` にすると、ファイルから読み込むコードブロックのインデントを既定で残します。この場合でも、コードブロックまたはその祖先要素に `data-vfm-strip-indent` 属性を付けると、インデントを取り除きます。
+
+- `VFM` API のオプション : `codeSrcLoader: { stripIndent: false }`
+- フロントマター : `vfm:` プロパティへ `codeSrcLoader: { stripIndent: false }`
+
+相対 URL の基準になるパスは、プロセッサーが処理するファイルの `path` です。`VFM(options).process(new VFile({ path: 'input.md', value }))` のように指定します。[Vivliostyle CLI](https://github.com/vivliostyle/vivliostyle-cli) はこのパスを設定します。`stringify` と `vfm` コマンドは、パスを設定せずに Markdown を処理します。
+
+ファイルを読み込めない場合は、コードブロックの内容をそのまま出力し、警告を報告します。Markdown にパスがない場合、`data-vfm-src` がローカルのファイルを指していない場合 (`https:` の URL など)、ファイルの読み取りに失敗した場合が該当します。
+
+```
+input.md:1:1-2:4: Cannot load `./missing.js`: ENOENT: no such file or directory, open '/work/missing.js'
+```
+
+警告は `VFM(options).process()` が返すファイルの `messages` プロパティに格納され、Vivliostyle CLI ではログに出力されます。
+
+`VFM` API の `fileSystem` オプションには、`readFileSync` メソッドを持つファイル読み込み用のオブジェクトを指定します。`readFileSync` は `/` 区切りの絶対パスを受け取ってファイルのテキストを返し、読み取れない場合は例外を投げます。デフォルトは `nodeFileSystem` で、Node.js を使ってファイルを UTF-8 として読み込みます。
+
+```js
+import { VFM, nodeFileSystem } from '@vivliostyle/vfm';
+
+const files = new Map([['/work/app.js', 'function main() {}\n']]);
+
+const processor = VFM({
+  fileSystem: {
+    readFileSync: (path) =>
+      files.get(path) ?? nodeFileSystem.readFileSync(path),
+  },
+});
+```
 
 ## コマンドライン (Command line)
 
@@ -508,6 +615,7 @@ author: 'Author'
 | `theme`             | `String`  | -       | Vivliostyle の theme パッケージか、CSS ファイルをそのまま指定する。 |
 | `imgFigcaptionOrder` | `String` | `'img-figcaption'` | `figure` 内の `img` と `figcaption` の順序。指定可能な値は `'img-figcaption'` または `'figcaption-img'`。[img と figcaption の順序 (Order of img and figcaption)](#img-%E3%81%A8-figcaption-%E3%81%AE%E9%A0%86%E5%BA%8F-order-of-img-and-figcaption) を参照。 |
 | `assignIdToFigcaption` | `Boolean` | `false` | ID を `img` / `code` ではなく `figcaption` へ付与する。[figcaption への ID 付与 (Assign ID to figcaption)](#figcaption-%E3%81%B8%E3%81%AE-id-%E4%BB%98%E4%B8%8E-assign-id-to-figcaption) を参照。 |
+| `codeSrcLoader` | `Object` | -     | `data-vfm-src` で読み込むコードの設定。例 : `stripIndent: false`。次期バージョンのみ。[ファイルから読み込む (Load from a file)](#%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%81%8B%E3%82%89%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%82%80-load-from-a-file) を参照。 |
 | `languagesWithoutPreClass` | `String[]` | -     | `<pre>` に `language-*` クラスを付けないフェンス コード ブロックの言語。次期バージョンのみ。[pre にクラスを付けない言語 (Languages without the class of pre)](#pre-%E3%81%AB%E3%82%AF%E3%83%A9%E3%82%B9%E3%82%92%E4%BB%98%E3%81%91%E3%81%AA%E3%81%84%E8%A8%80%E8%AA%9E-languages-without-the-class-of-pre) を参照。 |
 | `captionlessImagePolicy` | `String` | `'paragraph'` | `alt` が空の画像だけからなる段落の出力方法。指定可能な値は `'paragraph'`、`'figure'` または `'figure-with-figcaption'`。[キャプションなし画像のポリシー (Captionless image policy)](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AA%E3%81%97%E7%94%BB%E5%83%8F%E3%81%AE%E3%83%9D%E3%83%AA%E3%82%B7%E3%83%BC-captionless-image-policy) を参照。次期バージョンでは廃止。 |
 | `parseFigcaptionAsInline` | `Boolean` | `false` | キャプションのテキストをインライン Markdown として再解析する。[キャプションのインライン Markdown 解析 (Parse figcaption as inline markdown)](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AE%E3%82%A4%E3%83%B3%E3%83%A9%E3%82%A4%E3%83%B3-markdown-%E8%A7%A3%E6%9E%90-parse-figcaption-as-inline-markdown) を参照。 |

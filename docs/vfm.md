@@ -13,6 +13,7 @@ VFM syntax and features are listed in ascending alphabetical (`A`-`Z`) order.
 - [Code](#code)
   - [with caption](#with-caption)
   - [Languages without the class of pre](#languages-without-the-class-of-pre)
+  - [Load from a file](#load-from-a-file)
 - [Command line](#command-line)
 - [Emphasis and CJK](#emphasis-and-cjk)
 - [Footnotes](#footnotes)
@@ -172,6 +173,112 @@ graph TD
 ```
 
 `math` is always one of these languages, whatever the option lists. Fenced code of the language `math` is a display equation, and the converter takes a `<pre>` with the class `language-math` as an inline formula. Refer to [Math renderer](#math-renderer).
+
+### Load from a file
+
+In the next version of VFM (`packages-next/vfm`, remark 13 generation), a code block with a `data-vfm-src` attribute loads its content from the referenced file. Specify the attribute in the attribute list at the end of a fenced code block's info string. The value is a URL relative to the Markdown file. In the file name, percent-encode characters that have a special meaning in URLs (such as `%23` for `#` and `%25` for `%`).
+
+**VFM**
+
+````md
+```javascript {data-vfm-src="./app.js"}
+```
+````
+
+**app.js**
+
+```javascript
+function main() {}
+```
+
+**HTML**
+
+```html
+<pre class="language-javascript"><code data-vfm-src="./app.js" class="language-javascript"><span class="token keyword">function</span> <span class="token function">main</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">{</span><span class="token punctuation">}</span></code></pre>
+```
+
+The content of the file replaces whatever is written in the fenced code block and is highlighted in the language of that block. The output is the same as when the lines are written directly in the fenced code block: the trailing line break of the file is removed. Because `data-vfm-src` is an attribute of the `<code>` element, raw HTML `<code>` elements with `data-vfm-src` load files in the same way.
+
+The URL fragment selects lines from the file in GitHub's format.
+
+| Fragment | Lines |
+| --- | --- |
+| `#L2` | Line 2. |
+| `#L2-L4` | Lines 2 through 4. The first line must not be after the last. |
+
+**VFM**
+
+````md
+```javascript {data-vfm-src="./app.js#L2-L3"}
+```
+````
+
+When the fragment is not a valid line specification, the whole file is loaded and a warning is reported. This covers malformed fragments (such as `#L0` or `#L2-4`), ranges whose first line is after the last (such as `#L4-L2`), and lines beyond the end of the file (such as `#L2-L9` for a 3-line file).
+
+```
+input.md:1:1-2:4: Invalid fragment in `./app.js#L2-L9`: expected `L<n>` or `L<first>-L<last>` within the file's line range (first <= last); loading the whole file
+```
+
+Leading indentation is removed from the loaded lines: among lines that contain characters other than spaces and tabs, the smallest number of leading spaces and tabs is removed from each line. Lines 2 and 3 of the file below are loaded as `if (x) {` and `  y();`.
+
+```javascript
+function main() {
+  if (x) {
+    y();
+  }
+}
+```
+
+Add `data-vfm-no-strip-indent` to a code block or an ancestor element to keep the indentation. Inside an ancestor with that attribute, add `data-vfm-strip-indent` to a code block or a closer ancestor to remove the indentation again. When both attributes apply, the nearest one takes precedence.
+
+````md
+```javascript {data-vfm-no-strip-indent data-vfm-src="./app.js#L2-L3"}
+```
+````
+
+In the following example, the first code block keeps the indentation and the second does not.
+
+````md
+<div data-vfm-no-strip-indent>
+
+```javascript {data-vfm-src="./app.js#L2-L3"}
+```
+
+```javascript {data-vfm-strip-indent data-vfm-src="./app.js#L2-L3"}
+```
+
+</div>
+````
+
+Set `stripIndent` to `false` in the `codeSrcLoader` option to keep the indentation by default in code blocks loaded from a file. Even then, adding `data-vfm-strip-indent` to a code block or an ancestor element removes its indentation.
+
+- `VFM` API options: `codeSrcLoader: { stripIndent: false }`
+- Frontmatter: `codeSrcLoader: { stripIndent: false }` of `vfm:` property
+
+The URL is resolved against the `path` of the file given to the processor, as in `VFM(options).process(new VFile({ path: 'input.md', value }))`. [Vivliostyle CLI](https://github.com/vivliostyle/vivliostyle-cli) sets this path. `stringify` and the `vfm` command process the Markdown without a path.
+
+When a file cannot be loaded, the code block is output as written and a warning is reported. This happens when the Markdown has no path, when `data-vfm-src` does not refer to a local file (such as an `https:` URL), or when the file cannot be read.
+
+```
+input.md:1:1-2:4: Cannot load `./missing.js`: ENOENT: no such file or directory, open '/work/missing.js'
+```
+
+These warnings are available in the `messages` property of the file returned by `VFM(options).process()`, and Vivliostyle CLI logs them.
+
+The `fileSystem` option of the `VFM` API specifies the file system used to read the files. Its `readFileSync` method takes a `/`-separated absolute path and returns the text of the file, or throws if the file cannot be read. The default is `nodeFileSystem`, which reads files as UTF-8 using Node.js.
+
+```js
+import { VFM, nodeFileSystem } from '@vivliostyle/vfm';
+
+const files = new Map([['/work/app.js', 'function main() {}\n']]);
+
+const processor = VFM({
+  fileSystem: {
+    readFileSync: (path) =>
+      files.get(path) ?? nodeFileSystem.readFileSync(path),
+  },
+});
+```
 
 ## Command line
 
@@ -514,6 +621,7 @@ Text
 | `theme`             | `String`  | -       | Vivliostyle theme package or bare CSS file. |
 | `imgFigcaptionOrder` | `String` | `'img-figcaption'` | Order of `img` and `figcaption` elements in `figure`, value is `'img-figcaption'` or `'figcaption-img'`. Refer to [Order of img and figcaption](#order-of-img-and-figcaption). |
 | `assignIdToFigcaption` | `Boolean` | `false` | Assign ID to `figcaption` instead of `img` / `code`. Refer to [Assign ID to figcaption](#assign-id-to-figcaption). |
+| `codeSrcLoader` | `Object` | -     | Options for code loaded with `data-vfm-src`, e.g. `stripIndent: false`. Only in the next version. Refer to [Load from a file](#load-from-a-file). |
 | `languagesWithoutPreClass` | `String[]` | -     | Languages of fenced code whose `<pre>` gets no `language-*` class. Only in the next version. Refer to [Languages without the class of pre](#languages-without-the-class-of-pre). |
 | `captionlessImagePolicy` | `String` | `'paragraph'` | How to render an image-only paragraph whose `alt` is empty, value is `'paragraph'`, `'figure'` or `'figure-with-figcaption'`. Removed in the next version. Refer to [Captionless image policy](#captionless-image-policy). |
 | `parseFigcaptionAsInline` | `Boolean` | `false` | Re-parse figcaption text as inline markdown. Refer to [Parse figcaption as inline markdown](#parse-figcaption-as-inline-markdown). |

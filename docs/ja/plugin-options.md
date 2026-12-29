@@ -28,6 +28,8 @@ const options = v.parse(StringifyMarkdownOptionsSchema, userInput);
 | `FootnoteOptionsSchema` / `FootnoteModeSchema` / `YamlFootnoteOptionsSchema` | `footnote`。`Yaml` 版はカスタマイズ用フィールドを YAML で表現できる値に制限する。 |
 | `ReplaceOptionsSchema` / `ReplaceRuleSchema` | `replace` フックのルール。 |
 | `PluginsOptionsSchema` / `UserPluginsSchema` | `plugins`。次期バージョン (`packages-next/vfm`) のみ。 |
+| `FileSystemOptionsSchema` | `fileSystem`。次期バージョン (`packages-next/vfm`) のみ。[vfm.md](./vfm.md#%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%81%8B%E3%82%89%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%82%80-load-from-a-file) の「ファイルから読み込む (Load from a file)」を参照。 |
+| `CodeSrcLoaderOptionsSchema` | `codeSrcLoader`。次期バージョン (`packages-next/vfm`) のみ。[vfm.md](./vfm.md#%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%81%8B%E3%82%89%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%82%80-load-from-a-file) の「ファイルから読み込む (Load from a file)」を参照。 |
 | `RewriteRelativeHrefExtensionsOptionsSchema` | `rewriteRelativeHrefExtensions`。 |
 | `TableOptionsSchema` / `TableCellPresetSchema` / `YamlTableOptionsSchema` | `table`。`Yaml` 版は文字列プリセットのみ受け付ける。 |
 
