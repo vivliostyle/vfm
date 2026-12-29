@@ -87,6 +87,43 @@ importers:
         specifier: ^11.0.5
         version: 11.0.5
 
+  packages-next/rehype-code-src-loader:
+    dependencies:
+      '@types/hast':
+        specifier: ^3.0.5
+        version: 3.0.5
+      '@types/unist':
+        specifier: ^3.0.0
+        version: 3.0.3
+      hast-util-dom-attributes:
+        specifier: ^5.0.1
+        version: 5.0.1
+      strip-indent:
+        specifier: ^4.1.1
+        version: 4.1.1
+      unist-builder:
+        specifier: ^4.0.0
+        version: 4.0.0
+      unist-util-visit-parents:
+        specifier: ^6.0.2
+        version: 6.0.2
+      upath:
+        specifier: ^3.0.8
+        version: 3.0.8
+      valibot:
+        specifier: 1.4.2
+        version: 1.4.2(typescript@6.0.2)
+      vfile:
+        specifier: ^6.0.0
+        version: 6.0.3
+    devDependencies:
+      hast-util-from-html:
+        specifier: ^2.0.3
+        version: 2.0.3
+      hast-util-to-html:
+        specifier: ^9.0.5
+        version: 9.0.5
+
   packages-next/rehype-east-asian-line-breaks:
     dependencies:
       '@types/hast':
@@ -505,6 +542,9 @@ importers:
       '@vivliostyle/mdast-to-hast-table-cell-next':
         specifier: workspace:*
         version: link:../mdast-to-hast-table-cell
+      '@vivliostyle/rehype-code-src-loader-next':
+        specifier: workspace:*
+        version: link:../rehype-code-src-loader
       '@vivliostyle/rehype-east-asian-line-breaks-next':
         specifier: workspace:*
         version: link:../rehype-east-asian-line-breaks
@@ -2946,6 +2986,10 @@ packages:
   strip-eof@1.0.0:
     resolution: {integrity: sha512-7FCwGGmx8mD5xQd3RPUvnSpUXHM3BWuzjtpD4TXsfcZ9EL4azvVVUscFYwD9nx8Kh+uCBC00XBtAykoMHwTh8Q==}
     engines: {node: '>=0.10.0'}
+
+  strip-indent@4.1.1:
+    resolution: {integrity: sha512-SlyRoSkdh1dYP0PzclLE7r0M9sgbFKKMFXpFRUMNuKhQSbC6VQIGzq3E0qsfvGJaUFJPGv6Ws1NZ/haTAjfbMA==}
+    engines: {node: '>=12'}
 
   style-to-object@0.3.0:
     resolution: {integrity: sha512-CzFnRRXhzWIdItT3OmF8SQfWyahHhjq3HwcMNCNLn+N7klOOqPjMeG/4JSu77D7ypZdGvSzvkrbyeTMizz2VrA==}
@@ -5579,6 +5623,8 @@ snapshots:
   strip-bom@3.0.0: {}
 
   strip-eof@1.0.0: {}
+
+  strip-indent@4.1.1: {}
 
   style-to-object@0.3.0:
     dependencies:

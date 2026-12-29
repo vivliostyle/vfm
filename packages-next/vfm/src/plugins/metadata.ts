@@ -14,6 +14,7 @@ import type { VFile } from 'vfile';
 import * as v from 'valibot';
 import { debug } from '../utils.ts';
 import { mdast as attr } from './attr.ts';
+import { CodeSrcLoaderOptionsSchema } from './code-src-loader.ts';
 import { CodeOptionsSchema } from './code.ts';
 import { DocumentSerializableOptionsSchema } from './document.ts';
 import {
@@ -43,6 +44,7 @@ export const VFMSettingsSchema = v.intersect([
   YamlFootnoteOptionsSchema,
   RewriteRelativeHrefExtensionsOptionsSchema,
   YamlTableOptionsSchema,
+  CodeSrcLoaderOptionsSchema,
   v.object({
     theme: v.optional(v.pipe(v.string(), v.description('Path of theme.'))),
     toc: v.optional(v.pipe(v.boolean(), v.description('Enable TOC mode.'))),
