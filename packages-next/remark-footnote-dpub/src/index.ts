@@ -328,15 +328,20 @@ const createDpubInlineFootnoteHandler =
   };
 
 /**
- * Emit a placeholder element at the footnote definition position.
+ * Emit a placeholder element at the footnote definition position and record
+ * the definition it stands for.
  * The default mdast-util-to-hast handler ignores footnoteDefinition nodes;
  * this override preserves the position in the hast tree so the `root` handler
  * can replace the placeholder with the queued aside.
+ * @param definitions - Definition identifier by placeholder element.
+ * @returns Handler.
  */
 const createDpubFootnoteDefinitionHandler =
-  (): ToHastHandler => (_state, node) => {
-    const identifier = String(node.identifier);
-    return h('div', { dataFootnotePlaceholder: identifier });
+  (definitions: WeakMap<hast.Element, string>): ToHastHandler =>
+  (_state, node) => {
+    const placeholder = h('div');
+    definitions.set(placeholder, String(node.identifier));
+    return placeholder;
   };
 
 /**
@@ -345,11 +350,13 @@ const createDpubFootnoteDefinitionHandler =
  * inline-footnote asides after their nearest non-flow-container ancestor.
  * @param pending - Queued bodies by definition identifier.
  * @param inlinePending - Queued bodies by call id.
+ * @param definitions - Definition identifier by placeholder element.
  * @returns Handler.
  */
 const createDpubRootHandler = (
   pending: Map<string, hast.Element>,
   inlinePending: Map<string, hast.Element>,
+  definitions: WeakMap<hast.Element, string>,
 ): ToHastHandler =>
   // The `Handler` type of mdast-util-to-hast returns element content, even
   // though `defaultHandlers.root` returns a hast root.
@@ -359,7 +366,7 @@ const createDpubRootHandler = (
 
     // Phase 1: Replace placeholders with asides from reference footnotes
     /**
-     * Replace each `<div data-footnote-placeholder>` with its queued `<aside>`;
+     * Replace each placeholder element with its queued `<aside>`;
      * placeholders of definitions that were never referenced are dropped.
      * @param parent - Node whose children are rewritten in place.
      */
@@ -367,10 +374,8 @@ const createDpubRootHandler = (
       const newChildren: (hast.RootContent | hast.ElementContent)[] = [];
       for (const child of parent.children) {
         const id =
-          child.type === 'element' && child.tagName === 'div'
-            ? getAttribute(child, 'data-footnote-placeholder')
-            : null;
-        if (id) {
+          child.type === 'element' ? definitions.get(child) : undefined;
+        if (id !== undefined) {
           const aside = pending.get(id);
           if (aside) {
             newChildren.push(aside);
@@ -607,10 +612,11 @@ export const createDpubFootnotePlugin = (
    * Allocate the next note number.
    */
   const nextIndex = () => ++counter;
+  const definitions = new WeakMap<hast.Element, string>();
   return {
     toHastHandlers: {
-      root: createDpubRootHandler(pending, inlinePending),
-      footnoteDefinition: createDpubFootnoteDefinitionHandler(),
+      root: createDpubRootHandler(pending, inlinePending, definitions),
+      footnoteDefinition: createDpubFootnoteDefinitionHandler(definitions),
       footnoteReference: createDpubFootnoteReferenceHandler(
         pending,
         nextIndex,
