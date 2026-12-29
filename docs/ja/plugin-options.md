@@ -31,6 +31,7 @@ const options = v.parse(StringifyMarkdownOptionsSchema, userInput);
 | `FileSystemOptionsSchema` | `fileSystem`。次期バージョン (`packages-next/vfm`) のみ。[vfm.md](./vfm.md#%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%81%8B%E3%82%89%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%82%80-load-from-a-file) の「ファイルから読み込む (Load from a file)」を参照。 |
 | `CodeSrcLoaderOptionsSchema` | `codeSrcLoader`。次期バージョン (`packages-next/vfm`) のみ。[vfm.md](./vfm.md#%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%81%8B%E3%82%89%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%82%80-load-from-a-file) の「ファイルから読み込む (Load from a file)」を参照。 |
 | `WrapCodeLinesOptionsSchema` | `wrapCodeLines`。次期バージョン (`packages-next/vfm`) のみ。[vfm.md](./vfm.md#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%AE%E8%A1%8C%E3%82%92%E5%9B%B2%E3%82%80-wrap-code-lines) の「コードの行を囲む (Wrap code lines)」を参照。 |
+| `InsertCodeBreakMarkerOptionsSchema` | `insertCodeBreakMarker`。次期バージョン (`packages-next/vfm`) のみ。[vfm.md](./vfm.md#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%AB%E6%94%B9%E8%A1%8C%E3%83%9E%E3%83%BC%E3%82%AB%E3%83%BC%E3%82%92%E6%8C%BF%E5%85%A5%E3%81%99%E3%82%8B-insert-code-break-markers) の「コードに改行マーカーを挿入する (Insert code break markers)」を参照。 |
 | `RewriteRelativeHrefExtensionsOptionsSchema` | `rewriteRelativeHrefExtensions`。 |
 | `TableOptionsSchema` / `TableCellPresetSchema` / `YamlTableOptionsSchema` | `table`。`Yaml` 版は文字列プリセットのみ受け付ける。 |
 
