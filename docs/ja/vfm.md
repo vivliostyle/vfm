@@ -191,7 +191,7 @@ function main() {}
 <pre class="language-javascript"><code data-vfm-src="./app.js" class="language-javascript"><span class="token keyword">function</span> <span class="token function">main</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">{</span><span class="token punctuation">}</span></code></pre>
 ```
 
-読み込んだファイルの内容は、そのブロックの言語でハイライトされます。フェンス コード ブロックの中にテキストが書かれていた場合は、読み込んだ内容で置き換えられます。ファイル末尾の改行は取り除かれるため、同じコードをフェンス コード ブロックに直接書いた場合と同じ出力になります。`data-vfm-src` は `<code>` 要素の属性なので、Raw HTML の `<code>` 要素に指定した場合も同じようにファイルを読み込みます。
+読み込んだファイルの内容は、そのブロックの言語でハイライトされます。フェンス コード ブロックの中にテキストが書かれていた場合は、読み込んだ内容で置き換えられます。ファイル末尾の改行は取り除かれるため、同じコードをフェンス コード ブロックに直接書いた場合と同じ出力になります。`data-vfm-src` は `<code>` 要素の属性なので、Raw HTML で書いたコードブロック (`<pre><code data-vfm-src="./app.js"></code></pre>`) でも同じようにファイルを読み込みます。言語が `math` のフェンス コード ブロックでは、読み込んだ内容が数式として MathML に変換されます。
 
 URL のフラグメントで、読み込む行を指定できます。形式は GitHub の行指定と同じです。
 

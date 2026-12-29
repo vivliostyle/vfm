@@ -197,7 +197,7 @@ function main() {}
 <pre class="language-javascript"><code data-vfm-src="./app.js" class="language-javascript"><span class="token keyword">function</span> <span class="token function">main</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">{</span><span class="token punctuation">}</span></code></pre>
 ```
 
-The content of the file replaces whatever is written in the fenced code block and is highlighted in the language of that block. The output is the same as when the lines are written directly in the fenced code block: the trailing line break of the file is removed. Because `data-vfm-src` is an attribute of the `<code>` element, raw HTML `<code>` elements with `data-vfm-src` load files in the same way.
+The content of the file replaces whatever is written in the fenced code block and is highlighted in the language of that block. The output is the same as when the lines are written directly in the fenced code block: the trailing line break of the file is removed. Because `data-vfm-src` is an attribute of the `<code>` element, a code block written in raw HTML (`<pre><code data-vfm-src="./app.js"></code></pre>`) loads its file in the same way. In a fenced code block of the language `math`, the loaded content is the formula that is converted to MathML.
 
 The URL fragment selects lines from the file in GitHub's format.
 
