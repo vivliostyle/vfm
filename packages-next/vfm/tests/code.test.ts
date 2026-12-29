@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { test } from 'node:test';
 import { stripIndent } from 'common-tags';
+import type * as hast from 'hast';
+import { toString } from 'hast-util-to-string';
 import type { Extension as FromMarkdownExtension } from 'mdast-util-from-markdown';
 import type { Processor } from 'unified';
 import { visit } from 'unist-util-visit';
@@ -756,6 +758,73 @@ test('warns and loads the whole file for an invalid fragment in `data-vfm-src`',
     "/work/input.md:1:1-2:4: Invalid fragment in `a.js#L3-L9`: expected `L<n>` or `L<first>-L<last>` within the file's line range (first <= last); loading the whole file",
   ]);
   assert.strictEqual(file.messages[0]?.fatal, false);
+});
+
+const sourcesByExtension: FileSystem = {
+  readFileSync: (path) =>
+    path.endsWith('.tex')
+      ? '% Pythagorean theorem\nx^2 + y^2 = z^2\n'
+      : 'const a = 1;\nconst b = 2;\n',
+};
+
+const loadedEquation = `<math display="block" class="tml-display" style="display:block math;"><mrow><msup><mi>x</mi><mn class="tml-sml-pad">2</mn></msup><mo>+</mo><msup><mi>y</mi><mn class="tml-sml-pad">2</mn></msup><mo>=</mo><msup><mi>z</mi><mn class="tml-sml-pad">2</mn></msup></mrow></math>`;
+
+test('converts the formula that `data-vfm-src` loads into a `math` code block', () => {
+  const file = VFM({
+    partial: true,
+    fileSystem: sourcesByExtension,
+  }).processSync(
+    new VFile({
+      path: '/work/input.md',
+      value: '```math {data-vfm-src="eq.tex#L2"}\n```',
+    }),
+  );
+  assert.strictEqual(String(file), loadedEquation);
+  assert.deepStrictEqual(file.messages, []);
+});
+
+test('loads the files referenced by `data-vfm-src` in a footnote', () => {
+  const file = VFM({
+    partial: true,
+    fileSystem: sourcesByExtension,
+    footnote: 'pandoc',
+  }).processSync(
+    new VFile({
+      path: '/work/input.md',
+      value:
+        'text[^a]\n\n[^a]: note\n\n    ```math {data-vfm-src="eq.tex#L2"}\n    ```\n\n    ```js {data-vfm-src="a.js#L1"}\n    ```',
+    }),
+  );
+  assert.strictEqual(
+    String(file),
+    `<p>text<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>\n<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">\n<hr>\n<ol>\n<li id="fn1"><p>note</p>\n${loadedEquation}\n<pre class="language-js"><code data-vfm-src="a.js#L1" class="language-js"><span class="token keyword">const</span> a <span class="token operator">=</span> <span class="token number">1</span><span class="token punctuation">;</span></code></pre>\n<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></li>\n</ol>\n</section>`,
+  );
+  assert.deepStrictEqual(file.messages, []);
+});
+
+test('`preHast` plugins see the code that `data-vfm-src` loads', () => {
+  const seen: string[] = [];
+  VFM({
+    partial: true,
+    fileSystem: sourcesByExtension,
+    plugins: {
+      preHast: [
+        () => (tree) => {
+          visit(tree as hast.Root, 'element', (node) => {
+            if (node.tagName === 'code') {
+              seen.push(toString(node));
+            }
+          });
+        },
+      ],
+    },
+  }).processSync(
+    new VFile({
+      path: '/work/input.md',
+      value: '```js {data-vfm-src="a.js#L2"}\n```',
+    }),
+  );
+  assert.deepStrictEqual(seen, ['const b = 2;']);
 });
 
 const indentedStatement: FileSystem = {

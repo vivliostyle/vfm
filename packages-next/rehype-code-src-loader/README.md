@@ -1,6 +1,6 @@
 # @vivliostyle/rehype-code-src-loader
 
-rehype plugin that replaces the content of a `<code>` element with the file referenced by its `data-vfm-src` attribute. [VFM](https://github.com/vivliostyle/vfm) runs it right before syntax highlighting.
+rehype plugin that replaces the content of a `<code>` element with the file referenced by its `data-vfm-src` attribute. [VFM](https://github.com/vivliostyle/vfm) runs it once raw HTML is resolved, before it converts math and highlights code.
 
 ```html
 <pre><code data-vfm-src="./app.js" class="language-javascript"></code></pre>
