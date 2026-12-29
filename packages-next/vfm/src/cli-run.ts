@@ -23,9 +23,9 @@ const usage = `
     --assign-id-to-figcaption    Assign ID to figcaption instead of img/code
     --languages-without-pre-class   Language of fenced code whose <pre> gets no language class (repeatable, e.g. mermaid)
     --wrap-code-lines            Wrap each line of code blocks in <span class="code-line">
-    --insert-code-break-marker-break-at-em   Row width in em for inserting break markers into long code lines (e.g. 40)
-    --insert-code-break-marker-mark-em   Width in em of the mark displayed at break markers (required with --insert-code-break-marker-break-at-em, e.g. 1.5)
-    --insert-code-break-marker-tab-stop-em   Distance between tab stops in em when inserting break markers (default: 2)
+    --insert-code-break-marker-break-at   Row width in half-width characters for inserting break markers into long code lines (e.g. 80)
+    --insert-code-break-marker-mark-size   Width in half-width characters of the mark displayed at break markers (required with --insert-code-break-marker-break-at, e.g. 3)
+    --insert-code-break-marker-tab-size   Distance between tab stops in half-width characters when inserting break markers (default: 4)
     --no-parse-figcaption-as-inline   Output figcaption as plain text instead of inline markdown (math, ruby, footnotes, etc.)
     --footnote                   Footnote output mode (pandoc, dpub, or gcpm)
     --table-cell                 How each table cell is emitted (align-attribute, align-class, or align-style)
@@ -51,9 +51,9 @@ const optionsConfig = {
   'assign-id-to-figcaption': { type: 'boolean' },
   'languages-without-pre-class': { type: 'string', multiple: true },
   'wrap-code-lines': { type: 'boolean' },
-  'insert-code-break-marker-break-at-em': { type: 'string' },
-  'insert-code-break-marker-mark-em': { type: 'string' },
-  'insert-code-break-marker-tab-stop-em': { type: 'string' },
+  'insert-code-break-marker-break-at': { type: 'string' },
+  'insert-code-break-marker-mark-size': { type: 'string' },
+  'insert-code-break-marker-tab-size': { type: 'string' },
   // The default. Declared so that the flag of the earlier versions is
   // accepted and can be negated as `--no-parse-figcaption-as-inline`.
   'parse-figcaption-as-inline': { type: 'boolean' },
@@ -115,9 +115,9 @@ export function parseCliArgs(args: string[]): CliCommand {
 
   const breakMarkerWidths = Object.fromEntries(
     [
-      ['breakAtEm', values['insert-code-break-marker-break-at-em']],
-      ['markEm', values['insert-code-break-marker-mark-em']],
-      ['tabStopEm', values['insert-code-break-marker-tab-stop-em']],
+      ['breakAt', values['insert-code-break-marker-break-at']],
+      ['markSize', values['insert-code-break-marker-mark-size']],
+      ['tabSize', values['insert-code-break-marker-tab-size']],
     ].flatMap(([name, value]) =>
       value === undefined
         ? []

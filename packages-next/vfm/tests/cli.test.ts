@@ -134,17 +134,17 @@ test('every option', () => {
     'dpub',
     '--table-cell',
     'align-class',
-    '--insert-code-break-marker-break-at-em',
-    '37.5',
-    '--insert-code-break-marker-mark-em',
-    '1.5',
+    '--insert-code-break-marker-break-at',
+    '75',
+    '--insert-code-break-marker-mark-size',
+    '3',
     'input.md',
   ]);
   assert.strictEqual(filepath, 'input.md');
   assert.strictEqual(options.partial, true);
   assert.deepStrictEqual(options.insertCodeBreakMarker, {
-    breakAtEm: 37.5,
-    markEm: 1.5,
+    breakAt: 75,
+    markSize: 3,
   });
   assert.strictEqual(options.title, 'Title');
   assert.strictEqual(options.language, 'ja');
@@ -268,74 +268,74 @@ test('value that is not one of the choices', async () => {
   });
 });
 
-test('--insert-code-break-marker-break-at-em that is not a positive number', () => {
-  for (const value of ['foo', '', '0', '-1', 'Infinity']) {
+test('--insert-code-break-marker-break-at that is not a positive integer', () => {
+  for (const value of ['foo', '', '0', '-1', '36.5', 'Infinity']) {
     assert.throws(
       () =>
         parseCliArgs([
-          `--insert-code-break-marker-break-at-em=${value}`,
-          '--insert-code-break-marker-mark-em=1.5',
+          `--insert-code-break-marker-break-at=${value}`,
+          '--insert-code-break-marker-mark-size=3',
         ]),
       { name: 'ValiError' },
     );
   }
 });
 
-test('--insert-code-break-marker-break-at-em without --insert-code-break-marker-mark-em', () => {
+test('--insert-code-break-marker-break-at without --insert-code-break-marker-mark-size', () => {
   assert.throws(
-    () => parseCliArgs(['--insert-code-break-marker-break-at-em=40']),
+    () => parseCliArgs(['--insert-code-break-marker-break-at=80']),
     { name: 'ValiError' },
   );
 });
 
-test('--insert-code-break-marker-mark-em accepts 0', () => {
+test('--insert-code-break-marker-mark-size accepts 0', () => {
   assert.deepStrictEqual(
     parseConvert([
-      '--insert-code-break-marker-break-at-em=40',
-      '--insert-code-break-marker-mark-em=0',
+      '--insert-code-break-marker-break-at=80',
+      '--insert-code-break-marker-mark-size=0',
     ]).options.insertCodeBreakMarker,
-    { breakAtEm: 40, markEm: 0 },
+    { breakAt: 80, markSize: 0 },
   );
 });
 
-test('--insert-code-break-marker-mark-em that is not a number of 0 or more', () => {
-  for (const value of ['foo', '', '-1', 'Infinity']) {
+test('--insert-code-break-marker-mark-size that is not an integer of 0 or more', () => {
+  for (const value of ['foo', '', '-1', '1.5', 'Infinity']) {
     assert.throws(
       () =>
         parseCliArgs([
-          '--insert-code-break-marker-break-at-em=40',
-          `--insert-code-break-marker-mark-em=${value}`,
+          '--insert-code-break-marker-break-at=80',
+          `--insert-code-break-marker-mark-size=${value}`,
         ]),
       { name: 'ValiError' },
     );
   }
 });
 
-test('--insert-code-break-marker-tab-stop-em sets `tabStopEm` with or without the row width', () => {
+test('--insert-code-break-marker-tab-size sets `tabSize` with or without the row width', () => {
   assert.deepStrictEqual(
     parseConvert([
-      '--insert-code-break-marker-break-at-em=40',
-      '--insert-code-break-marker-mark-em=1.5',
-      '--insert-code-break-marker-tab-stop-em=4',
+      '--insert-code-break-marker-break-at=80',
+      '--insert-code-break-marker-mark-size=3',
+      '--insert-code-break-marker-tab-size=8',
     ]).options.insertCodeBreakMarker,
-    { breakAtEm: 40, markEm: 1.5, tabStopEm: 4 },
+    { breakAt: 80, markSize: 3, tabSize: 8 },
   );
   assert.deepStrictEqual(
     parseConvert([
-      '--insert-code-break-marker-mark-em=1.5',
-      '--insert-code-break-marker-tab-stop-em=4',
+      '--insert-code-break-marker-mark-size=3',
+      '--insert-code-break-marker-tab-size=8',
     ]).options.insertCodeBreakMarker,
-    { markEm: 1.5, tabStopEm: 4 },
+    { markSize: 3, tabSize: 8 },
   );
 });
 
-test('--insert-code-break-marker-tab-stop-em that is not a positive number', () => {
-  for (const value of ['foo', '', '0', '-1', 'Infinity']) {
+test('--insert-code-break-marker-tab-size that is not a positive integer', () => {
+  for (const value of ['foo', '', '0', '-1', '2.4', 'Infinity']) {
     assert.throws(
       () =>
         parseCliArgs([
-          '--insert-code-break-marker-mark-em=1.5',
-          `--insert-code-break-marker-tab-stop-em=${value}`,
+          '--insert-code-break-marker-mark-size=3',
+          `--insert-code-break-marker-tab-size=${value}`,
         ]),
       { name: 'ValiError' },
     );

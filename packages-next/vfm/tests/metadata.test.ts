@@ -655,13 +655,13 @@ test('vfm.wrapCodeLines overrides the option', () => {
 });
 
 test('vfm.insertCodeBreakMarker overrides the option', () => {
-  const md = `---\nvfm:\n  partial: true\n  insertCodeBreakMarker:\n    breakAtEm: 2\n    markEm: 0\n---\n\n\`\`\`text\nabcde\n\`\`\`\n`;
+  const md = `---\nvfm:\n  partial: true\n  insertCodeBreakMarker:\n    breakAt: 4\n    markSize: 0\n---\n\n\`\`\`text\nabcde\n\`\`\`\n`;
   assert.deepStrictEqual(readMetadata(md).vfm?.insertCodeBreakMarker, {
-    breakAtEm: 2,
-    markEm: 0,
+    breakAt: 4,
+    markSize: 0,
   });
   assert.strictEqual(
-    stringify(md, { insertCodeBreakMarker: { breakAtEm: 40, markEm: 0 } }),
+    stringify(md, { insertCodeBreakMarker: { breakAt: 80, markSize: 0 } }),
     '<pre class="language-text"><code class="language-text">abcd<span class="code-break-marker"></span>e</code></pre>',
   );
 });

@@ -21,7 +21,7 @@ import { unified } from 'unified';
 const html = String(
   unified()
     .use(rehypeParse, { fragment: true })
-    .use(insertCodeBreakMarker, { breakAtEm: 10, markEm: 1.5 })
+    .use(insertCodeBreakMarker, { breakAt: 20, markSize: 3 })
     .use(rehypeStringify)
     .processSync('<pre><code>あいうえおかきくけこさしすせそ</code></pre>'),
 );
@@ -36,18 +36,18 @@ const html = String(
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `breakAtEm` | `number` | - | Row width in em (a positive number). When omitted, no markers are inserted. |
-| `markEm` | `number` | Required | Width in em of the mark that CSS displays at a break marker (0 or more). |
-| `tabStopEm` | `number` | `2` | Distance between tab stops in em (a positive number). The default matches `tab-size: 4` in CSS. |
+| `breakAt` | `number` | - | Row width in half-width characters (a positive integer). When omitted, no markers are inserted. |
+| `markSize` | `number` | Required | Width in half-width characters of the mark that CSS displays at a break marker (an integer, 0 or more). |
+| `tabSize` | `number` | `4` | Distance between tab stops in half-width characters (a positive integer). The default matches `tab-size: 4` in CSS. |
 
 ## Rows
 
-- A row fits as many characters as possible without exceeding `breakAtEm`. The break marker is inserted before the first character that does not fit, and a new row starts there.
-- [East Asian Width](https://www.unicode.org/reports/tr11/) Wide and Fullwidth characters count as 1em, and all other characters as 0.5em. A grapheme cluster, such as a letter with a combining character, has the width of its first code point.
-- A tab advances to the next tab stop of its row. Tab stops are `tabStopEm` apart, starting from the beginning of the row.
+- A row fits as many characters as possible without exceeding `breakAt`. The break marker is inserted before the first character that does not fit, and a new row starts there.
+- Widths are counted in half-width characters: [East Asian Width](https://www.unicode.org/reports/tr11/) Wide and Fullwidth characters count as 2, and all other characters as 1. A grapheme cluster, such as a letter with a combining character, has the width of its first code point.
+- A tab advances to the next tab stop of its row. Tab stops are `tabSize` apart, starting from the beginning of the row.
 - A line ends with LF (`\n`) or CRLF (`\r\n`), and the next line starts a new row.
-- A character wider than `breakAtEm` gets a row of its own.
-- When the rest of a line after a break position is no wider than `markEm`, no break marker is inserted there, because the rest fits in the space left for the mark.
+- A character wider than `breakAt` gets a row of its own.
+- When the rest of a line after a break position is no wider than `markSize`, no break marker is inserted there, because the rest fits in the space left for the mark.
 - The break marker is inserted inside the element that contains the character starting the new row (for example, inside a syntax highlighting token).
 
 ```html
@@ -69,7 +69,7 @@ The plugin inserts break markers into every `<pre><code>` element. Two attribute
 
 ## CSS
 
-The following CSS displays a mark at each break marker and breaks the line after it. Because the mark comes after the characters of a full row, set `breakAtEm` to the width of the code block minus `markEm`. `<pre>` does not wrap lines, so a row that is still too wide overflows the code block.
+The following CSS displays a mark at each break marker and breaks the line after it. Because the mark comes after the characters of a full row, set `breakAt` to the number of half-width characters that fit in the width of the code block, minus `markSize`. `<pre>` does not wrap lines, so a row that is still too wide overflows the code block.
 
 ```css
 pre {
@@ -82,4 +82,4 @@ pre {
 
 The line feed (`\A`) in `content` breaks the line because the pseudo-element inherits `white-space: pre` from `<pre>`.
 
-A tab advances to the next tab stop. `tabStopEm` sets the distance between tab stops in em of the code font and defaults to `2`, which matches `tab-size: 4` when `<pre>` and `<code>` have the same font size. CSS measures tab stops with the font of the `<pre>` element, so when only `<code>` has a font size, give `tab-size` a length instead (for example, `tab-size: 6mm` for a 3mm font).
+A tab advances to the next tab stop. `tabSize` sets the distance between tab stops in half-width characters of the code font and defaults to `4`, which matches `tab-size: 4` when `<pre>` and `<code>` have the same font size. CSS measures tab stops with the font of the `<pre>` element, so when only `<code>` has a font size, give `tab-size` a length instead (for example, `tab-size: 6mm` for a 3mm font).

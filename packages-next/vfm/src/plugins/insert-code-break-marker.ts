@@ -9,7 +9,7 @@ export const InsertCodeBreakMarkerOptionsSchema = v.object({
     v.pipe(
       RehypeInsertCodeBreakMarkerOptionsSchema,
       v.description(
-        'Insert break markers into code block lines that exceed the row width. `breakAtEm` is the row width in em, and `markEm` is the width in em of the mark displayed at a break marker.',
+        'Insert break markers into code block lines that exceed the row width. `breakAt` is the row width, `markSize` is the width of the mark displayed at a break marker, and `tabSize` is the distance between tab stops, all in half-width characters.',
       ),
     ),
   ),

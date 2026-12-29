@@ -995,11 +995,11 @@ const tenNarrowThenWide = stripIndent`
 `;
 
 test(
-  'inserts break markers into highlighted code with `insertCodeBreakMarker.breakAtEm`',
+  'inserts break markers into highlighted code with `insertCodeBreakMarker.breakAt`',
   buildHtmlTestingCode(
     `\`\`\`js\n${tenNarrowThenWide}\n\`\`\``,
     `<pre class="language-js"><code class="language-js"><span class="token keyword">const</span> a <span class="token operator">=</span> <span class="token string"><span class="code-break-marker"></span>"あいう"</span><span class="token punctuation">;</span>\nb<span class="token punctuation">;</span></code></pre>`,
-    { insertCodeBreakMarker: { breakAtEm: 5, markEm: 0 } },
+    { insertCodeBreakMarker: { breakAt: 10, markSize: 0 } },
   ),
 );
 
@@ -1008,7 +1008,7 @@ test(
   buildHtmlTestingCode(
     `\`\`\`js {data-vfm-wrap-code-lines}\n${tenNarrowThenWide}\n\`\`\``,
     `<pre class="language-js"><code data-vfm-wrap-code-lines="" class="language-js"><span class="code-line"><span class="token keyword">const</span> a <span class="token operator">=</span> <span class="token string"><span class="code-break-marker"></span>"あいう"</span><span class="token punctuation">;</span></span>\n<span class="code-line">b<span class="token punctuation">;</span></span></code></pre>`,
-    { insertCodeBreakMarker: { breakAtEm: 5, markEm: 0 } },
+    { insertCodeBreakMarker: { breakAt: 10, markSize: 0 } },
   ),
 );
 
@@ -1021,12 +1021,12 @@ test(
     \`\`\`
     `,
     `<pre class="language-text"><code data-vfm-no-insert-code-break-marker="" class="language-text">abcdefghijk</code></pre>`,
-    { insertCodeBreakMarker: { breakAtEm: 5, markEm: 0 } },
+    { insertCodeBreakMarker: { breakAt: 10, markSize: 0 } },
   ),
 );
 
 test(
-  'inserts no break marker when the rest of the line is as wide as `insertCodeBreakMarker.markEm`',
+  'inserts no break marker when the rest of the line is as wide as `insertCodeBreakMarker.markSize`',
   buildHtmlTestingCode(
     stripIndent`
     \`\`\`text
@@ -1035,12 +1035,12 @@ test(
     \`\`\`
     `,
     `<pre class="language-text"><code class="language-text">abcdefghijk\nabcdefghij<span class="code-break-marker"></span>kl</code></pre>`,
-    { insertCodeBreakMarker: { breakAtEm: 5, markEm: 0.5 } },
+    { insertCodeBreakMarker: { breakAt: 10, markSize: 1 } },
   ),
 );
 
 test(
-  'inserts no break markers without `insertCodeBreakMarker.breakAtEm`',
+  'inserts no break markers without `insertCodeBreakMarker.breakAt`',
   buildHtmlTestingCode(
     stripIndent`
     \`\`\`text
@@ -1053,13 +1053,13 @@ test(
 
 for (const [name, insertCodeBreakMarker, html] of [
   [
-    'advances a tab to the next tab stop, 2em apart, when inserting break markers',
-    { breakAtEm: 3, markEm: 0 },
+    'advances a tab to the next tab stop, 4 half-width characters apart, when inserting break markers',
+    { breakAt: 6, markSize: 0 },
     '<pre class="language-text"><code class="language-text">\tab<span class="code-break-marker"></span>cde</code></pre>',
   ],
   [
-    'places tab stops `insertCodeBreakMarker.tabStopEm` apart',
-    { breakAtEm: 3, markEm: 0, tabStopEm: 1 },
+    'places tab stops `insertCodeBreakMarker.tabSize` apart',
+    { breakAt: 6, markSize: 0, tabSize: 2 },
     '<pre class="language-text"><code class="language-text">\tabcd<span class="code-break-marker"></span>e</code></pre>',
   ],
 ] as const) {
@@ -1076,6 +1076,6 @@ test(
   buildHtmlTestingCode(
     '```bash\necho abc 1\uFE0F\u20E3 x\n```\n',
     '<pre class="language-bash"><code class="language-bash"><span class="token builtin class-name">echo</span> abc <span class="token number">1</span>\uFE0F\u20E3<span class="code-break-marker"></span> x</code></pre>',
-    { insertCodeBreakMarker: { breakAtEm: 5, markEm: 0 } },
+    { insertCodeBreakMarker: { breakAt: 10, markSize: 0 } },
   ),
 );

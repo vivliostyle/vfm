@@ -24,73 +24,73 @@ for (const [name, content] of [
 ] as const) {
   test(`inserts no break marker when a line fits in the row: ${name}`, () => {
     const html = `<pre><code>${content}</code></pre>`;
-    assert.strictEqual(transform(html, { breakAtEm: 2, markEm: 0 }), html);
+    assert.strictEqual(transform(html, { breakAt: 4, markSize: 0 }), html);
   });
 }
 
-for (const [name, content, breakAtEm, marked] of [
+for (const [name, content, breakAt, marked] of [
   [
     'narrow characters over the width',
     'abcdefghi',
-    2,
+    4,
     `abcd${marker}efgh${marker}i`,
   ],
   [
     'wide characters over the width',
     'あいうえお',
-    2,
+    4,
     `あい${marker}うえ${marker}お`,
   ],
-  ['fullwidth characters', 'ＡＢＣ', 2, `ＡＢ${marker}Ｃ`],
-  ['halfwidth characters', 'ｱｲｳｴｵ', 2, `ｱｲｳｴ${marker}ｵ`],
+  ['fullwidth characters', 'ＡＢＣ', 4, `ＡＢ${marker}Ｃ`],
+  ['halfwidth characters', 'ｱｲｳｴｵ', 4, `ｱｲｳｴ${marker}ｵ`],
   [
     'a wide character that does not fit in the rest of a row',
     'あああ',
-    1.5,
+    3,
     `あ${marker}あ${marker}あ`,
   ],
-  ['narrow and wide characters', 'aあaあ', 2, `aあa${marker}あ`],
+  ['narrow and wide characters', 'aあaあ', 4, `aあa${marker}あ`],
   [
     'combining characters',
     'e\u0301'.repeat(5),
-    2,
+    4,
     `${'e\u0301'.repeat(4)}${marker}e\u0301`,
   ],
   [
     'each line',
     'ab\nabcde\n\nあいう\n',
-    2,
+    4,
     `ab\nabcd${marker}e\n\nあい${marker}う\n`,
   ],
-  ['a character wider than the width', 'ああ', 0.5, `あ${marker}あ`],
+  ['a character wider than the width', 'ああ', 1, `あ${marker}あ`],
   [
     'characters across several elements',
     '<span class="x">ab</span>cd<span class="y">ef</span>',
-    2,
+    4,
     `<span class="x">ab</span>cd<span class="y">${marker}ef</span>`,
   ],
   [
     'characters across nested elements',
     '<span class="x">abc<span class="y">def</span>g</span>',
-    2,
+    4,
     `<span class="x">abc<span class="y">d${marker}ef</span>g</span>`,
   ],
   [
     'multiple lines inside one element',
     '<span class="x">abcde\nabcde</span>',
-    2,
+    4,
     `<span class="x">abcd${marker}e\nabcd${marker}e</span>`,
   ],
   [
     'lines in separate elements',
     '<span class="code-line">abcde</span>\n<span class="code-line">abcde</span>',
-    2,
+    4,
     `<span class="code-line">abcd${marker}e</span>\n<span class="code-line">abcd${marker}e</span>`,
   ],
 ] as const) {
   test(`inserts a break marker where a row is full: ${name}`, () => {
     assert.strictEqual(
-      transform(`<pre><code>${content}</code></pre>`, { breakAtEm, markEm: 0 }),
+      transform(`<pre><code>${content}</code></pre>`, { breakAt, markSize: 0 }),
       `<pre><code>${marked}</code></pre>`,
     );
   });
@@ -98,7 +98,7 @@ for (const [name, content, breakAtEm, marked] of [
 
 test('starts a new row after a CRLF line terminator', () => {
   const tree = h(null, h('pre', h('code', 'abcd\r\nabcde')));
-  insertCodeBreakMarker({ breakAtEm: 2, markEm: 0 })(tree);
+  insertCodeBreakMarker({ breakAt: 4, markSize: 0 })(tree);
   assert.strictEqual(
     toHtml(tree),
     `<pre><code>abcd\r\nabcd${marker}e</code></pre>`,
@@ -107,7 +107,7 @@ test('starts a new row after a CRLF line terminator', () => {
 
 test('starts a new row after a CRLF line terminator that spans nodes', () => {
   const tree = h(null, h('pre', h('code', 'ab', h('span', 'c\r'), '\nabcde')));
-  insertCodeBreakMarker({ breakAtEm: 1.5, markEm: 0 })(tree);
+  insertCodeBreakMarker({ breakAt: 3, markSize: 0 })(tree);
   assert.strictEqual(
     toHtml(tree),
     `<pre><code>ab<span>c\r</span>\nabc${marker}de</code></pre>`,
@@ -116,7 +116,7 @@ test('starts a new row after a CRLF line terminator that spans nodes', () => {
 
 test('inserts no break marker inside a grapheme cluster that spans nodes', () => {
   const tree = h(null, h('pre', h('code', 'abcd', h('span', '\u0301e'))));
-  insertCodeBreakMarker({ breakAtEm: 2, markEm: 0 })(tree);
+  insertCodeBreakMarker({ breakAt: 4, markSize: 0 })(tree);
   assert.strictEqual(
     toHtml(tree),
     `<pre><code>abcd<span>\u0301${marker}e</span></code></pre>`,
@@ -128,7 +128,7 @@ test('breaks the same text at the same characters however it is divided into nod
     'ab\u0301c\u{1F468}\u200D\u{1F469}de\r\nf1\uFE0F\u20E3ghi\tj\u{1F1EF}\u{1F1F5}k';
   const rowsOf = (code: ReturnType<typeof h>) => {
     const tree = h(null, h('pre', code));
-    insertCodeBreakMarker({ breakAtEm: 1.5, markEm: 0 })(tree);
+    insertCodeBreakMarker({ breakAt: 3, markSize: 0 })(tree);
     return toHtml(tree)
       .replaceAll(marker, '<wbr>')
       .replaceAll(/<\/?span>/g, '');
@@ -147,34 +147,40 @@ test('breaks the same text at the same characters however it is divided into nod
 
 for (const [name, text, options, marked] of [
   [
-    'counts a tab at the start of a row as `tabStopEm`',
+    'counts a tab at the start of a row as `tabSize`',
     '\tabcd',
-    { breakAtEm: 3, markEm: 0 },
+    { breakAt: 6, markSize: 0 },
     `\tab${marker}cd`,
   ],
   [
     'advances a tab in the middle of a row to the next tab stop',
     'a\tbcde',
-    { breakAtEm: 3, markEm: 0 },
+    { breakAt: 6, markSize: 0 },
     `a\tbc${marker}de`,
   ],
   [
     'inserts a break marker before a tab that passes the end of the row',
     'abcde\tf',
-    { breakAtEm: 3, markEm: 0 },
+    { breakAt: 6, markSize: 0 },
     `abcde${marker}\tf`,
   ],
   [
     'measures tab stops from the start of each row',
     'abcdef\tg',
-    { breakAtEm: 2, markEm: 0 },
+    { breakAt: 4, markSize: 0 },
     `abcd${marker}ef\t${marker}g`,
   ],
   [
-    'places tab stops `tabStopEm` apart',
+    'places tab stops `tabSize` apart',
     '\tabcde',
-    { breakAtEm: 3, markEm: 0, tabStopEm: 1 },
+    { breakAt: 6, markSize: 0, tabSize: 2 },
     `\tabcd${marker}e`,
+  ],
+  [
+    'advances each of several tabs by `tabSize`',
+    '\t\t\t\tab',
+    { breakAt: 13, markSize: 0, tabSize: 3 },
+    `\t\t\t\ta${marker}b`,
   ],
 ] as const) {
   test(name, () => {
@@ -186,51 +192,51 @@ for (const [name, text, options, marked] of [
 
 for (const [name, content, options, marked] of [
   [
-    'inserts no break marker when the rest of the line is as wide as `markEm`',
+    'inserts no break marker when the rest of the line is as wide as `markSize`',
     'abcde',
-    { breakAtEm: 2, markEm: 0.5 },
+    { breakAt: 4, markSize: 1 },
     'abcde',
   ],
   [
-    'inserts a break marker when the rest of the line is wider than `markEm`',
+    'inserts a break marker when the rest of the line is wider than `markSize`',
     'abcdef',
-    { breakAtEm: 2, markEm: 0.5 },
+    { breakAt: 4, markSize: 1 },
     `abcd${marker}ef`,
   ],
   [
-    'compares only the end of a line with `markEm`',
+    'compares only the end of a line with `markSize`',
     'abcdefghi',
-    { breakAtEm: 2, markEm: 0.5 },
+    { breakAt: 4, markSize: 1 },
     `abcd${marker}efghi`,
   ],
   [
     'measures the rest of each line separately',
     'abcde\nabcdef\nabcde',
-    { breakAtEm: 2, markEm: 0.5 },
+    { breakAt: 4, markSize: 1 },
     `abcde\nabcd${marker}ef\nabcde`,
   ],
   [
     'measures the rest of the line across elements',
     'abcd<span class="x">e</span><span class="y"></span>',
-    { breakAtEm: 2, markEm: 0.5 },
+    { breakAt: 4, markSize: 1 },
     'abcd<span class="x">e</span><span class="y"></span>',
   ],
   [
-    'inserts a break marker when the rest of the line across elements is wider than `markEm`',
+    'inserts a break marker when the rest of the line across elements is wider than `markSize`',
     'abcd<span class="x">e</span>f',
-    { breakAtEm: 2, markEm: 0.5 },
+    { breakAt: 4, markSize: 1 },
     `abcd<span class="x">${marker}e</span>f`,
   ],
   [
-    'inserts no break marker before a wide character as wide as `markEm`',
+    'inserts no break marker before a wide character as wide as `markSize`',
     'ああい',
-    { breakAtEm: 2, markEm: 1 },
+    { breakAt: 4, markSize: 2 },
     'ああい',
   ],
   [
-    'inserts a break marker before a wide character wider than `markEm`',
+    'inserts a break marker before a wide character wider than `markSize`',
     'ああい',
-    { breakAtEm: 2, markEm: 0.5 },
+    { breakAt: 4, markSize: 1 },
     `ああ${marker}い`,
   ],
 ] as const) {
@@ -242,21 +248,21 @@ for (const [name, content, options, marked] of [
   });
 }
 
-for (const [name, markEm, marked] of [
+for (const [name, markSize, marked] of [
   [
-    'inserts no break marker before a tab that ends within `markEm`',
-    1,
+    'inserts no break marker before a tab that ends within `markSize`',
+    2,
     'abcdef\t',
   ],
   [
-    'inserts a break marker before a tab that ends beyond `markEm`',
-    0.5,
+    'inserts a break marker before a tab that ends beyond `markSize`',
+    1,
     `abcdef${marker}\t`,
   ],
 ] as const) {
   test(name, () => {
     const tree = h(null, h('pre', h('code', 'abcdef\t')));
-    insertCodeBreakMarker({ breakAtEm: 3, markEm })(tree);
+    insertCodeBreakMarker({ breakAt: 6, markSize })(tree);
     assert.strictEqual(toHtml(tree), `<pre><code>${marked}</code></pre>`);
   });
 }
@@ -266,9 +272,9 @@ test('inserts nothing without options', () => {
   assert.strictEqual(transform(html), html);
 });
 
-test('inserts nothing without `breakAtEm`', () => {
+test('inserts nothing without `breakAt`', () => {
   const html = `<pre><code>${'a'.repeat(1000)}</code></pre>`;
-  assert.strictEqual(transform(html, { markEm: 1.5 }), html);
+  assert.strictEqual(transform(html, { markSize: 3 }), html);
 });
 
 for (const [name, html] of [
@@ -287,7 +293,7 @@ for (const [name, html] of [
   ['`<code>` outside `<pre>`', '<p><code>abcde</code></p>'],
 ] as const) {
   test(`leaves code unchanged: ${name}`, () => {
-    assert.strictEqual(transform(html, { breakAtEm: 2, markEm: 0 }), html);
+    assert.strictEqual(transform(html, { breakAt: 4, markSize: 0 }), html);
   });
 }
 
@@ -310,68 +316,75 @@ for (const [name, start, end] of [
 ] as const) {
   test(`inserts break markers with ${name}`, () => {
     assert.strictEqual(
-      transform(`${start}abcde${end}`, { breakAtEm: 2, markEm: 0 }),
+      transform(`${start}abcde${end}`, { breakAt: 4, markSize: 0 }),
       `${start}abcd${marker}e${end}`,
     );
   });
 }
 
-test('`InsertCodeBreakMarkerOptionsSchema` accepts a positive `breakAtEm` and options without `breakAtEm`', () => {
+test('`InsertCodeBreakMarkerOptionsSchema` accepts a positive integer `breakAt` and options without `breakAt`', () => {
   assert.deepStrictEqual(
     v.parse(InsertCodeBreakMarkerOptionsSchema, {
-      breakAtEm: 37.5,
-      markEm: 1.5,
+      breakAt: 75,
+      markSize: 3,
     }),
-    { breakAtEm: 37.5, markEm: 1.5 },
+    { breakAt: 75, markSize: 3 },
   );
   assert.deepStrictEqual(
-    v.parse(InsertCodeBreakMarkerOptionsSchema, { markEm: 1.5 }),
-    { markEm: 1.5 },
+    v.parse(InsertCodeBreakMarkerOptionsSchema, { markSize: 3 }),
+    { markSize: 3 },
   );
 });
 
-test('`InsertCodeBreakMarkerOptionsSchema` accepts a positive `tabStopEm`', () => {
+test('`InsertCodeBreakMarkerOptionsSchema` accepts a positive integer `tabSize`', () => {
   assert.deepStrictEqual(
     v.parse(InsertCodeBreakMarkerOptionsSchema, {
-      breakAtEm: 40,
-      markEm: 1.5,
-      tabStopEm: 4,
+      breakAt: 80,
+      markSize: 3,
+      tabSize: 8,
     }),
-    { breakAtEm: 40, markEm: 1.5, tabStopEm: 4 },
+    { breakAt: 80, markSize: 3, tabSize: 8 },
   );
 });
 
-test('`InsertCodeBreakMarkerOptionsSchema` requires `markEm` and accepts 0', () => {
+test('`InsertCodeBreakMarkerOptionsSchema` requires `markSize` and accepts 0', () => {
   assert.throws(() =>
-    v.parse(InsertCodeBreakMarkerOptionsSchema, { breakAtEm: 40 }),
+    v.parse(InsertCodeBreakMarkerOptionsSchema, { breakAt: 80 }),
   );
   assert.throws(() => v.parse(InsertCodeBreakMarkerOptionsSchema, {}));
   assert.deepStrictEqual(
-    v.parse(InsertCodeBreakMarkerOptionsSchema, { breakAtEm: 40, markEm: 0 }),
-    { breakAtEm: 40, markEm: 0 },
+    v.parse(InsertCodeBreakMarkerOptionsSchema, { breakAt: 80, markSize: 0 }),
+    { breakAt: 80, markSize: 0 },
   );
 });
 
-for (const markEm of [-1, Number.NaN, Number.POSITIVE_INFINITY, '1.5']) {
-  test(`\`InsertCodeBreakMarkerOptionsSchema\` rejects \`markEm\` ${String(markEm)} (${typeof markEm})`, () => {
+for (const markSize of [-1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, '3']) {
+  test(`\`InsertCodeBreakMarkerOptionsSchema\` rejects \`markSize\` ${String(markSize)} (${typeof markSize})`, () => {
     assert.throws(() =>
-      v.parse(InsertCodeBreakMarkerOptionsSchema, { breakAtEm: 40, markEm }),
+      v.parse(InsertCodeBreakMarkerOptionsSchema, { breakAt: 80, markSize }),
     );
   });
 }
 
-for (const tabStopEm of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, '2']) {
-  test(`\`InsertCodeBreakMarkerOptionsSchema\` rejects \`tabStopEm\` ${String(tabStopEm)} (${typeof tabStopEm})`, () => {
+for (const tabSize of [0, -1, 2.4, Number.NaN, Number.POSITIVE_INFINITY, '4']) {
+  test(`\`InsertCodeBreakMarkerOptionsSchema\` rejects \`tabSize\` ${String(tabSize)} (${typeof tabSize})`, () => {
     assert.throws(() =>
-      v.parse(InsertCodeBreakMarkerOptionsSchema, { markEm: 0, tabStopEm }),
+      v.parse(InsertCodeBreakMarkerOptionsSchema, { markSize: 0, tabSize }),
     );
   });
 }
 
-for (const breakAtEm of [0, -1, Number.NaN, Number.POSITIVE_INFINITY, '40']) {
-  test(`\`InsertCodeBreakMarkerOptionsSchema\` rejects \`breakAtEm\` ${String(breakAtEm)} (${typeof breakAtEm})`, () => {
+for (const breakAt of [
+  0,
+  -1,
+  36.5,
+  Number.NaN,
+  Number.POSITIVE_INFINITY,
+  '80',
+]) {
+  test(`\`InsertCodeBreakMarkerOptionsSchema\` rejects \`breakAt\` ${String(breakAt)} (${typeof breakAt})`, () => {
     assert.throws(() =>
-      v.parse(InsertCodeBreakMarkerOptionsSchema, { breakAtEm, markEm: 0 }),
+      v.parse(InsertCodeBreakMarkerOptionsSchema, { breakAt, markSize: 0 }),
     );
   });
 }

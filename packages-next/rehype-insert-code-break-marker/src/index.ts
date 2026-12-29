@@ -8,31 +8,31 @@ import { visitParents } from 'unist-util-visit-parents';
 import * as v from 'valibot';
 
 export const InsertCodeBreakMarkerOptionsSchema = v.object({
-  breakAtEm: v.optional(
+  breakAt: v.optional(
     v.pipe(
       v.number(),
-      v.finite(),
-      v.gtValue(0),
+      v.integer(),
+      v.minValue(1),
       v.description(
-        'Row width in em, counting East Asian Wide and Fullwidth characters as 1em and all other characters as 0.5em. An empty `<span class="code-break-marker">` is inserted into a code line wherever the next character does not fit in the row. When omitted, no markers are inserted.',
+        'Row width in half-width characters (a positive integer), counting East Asian Wide and Fullwidth characters as 2 and all other characters as 1. An empty `<span class="code-break-marker">` is inserted into a code line wherever the next character does not fit in the row. When omitted, no markers are inserted.',
       ),
     ),
   ),
-  markEm: v.pipe(
+  markSize: v.pipe(
     v.number(),
-    v.finite(),
+    v.integer(),
     v.minValue(0),
     v.description(
-      'Width in em of the mark that CSS displays at a break marker. When the rest of a line after a break position is no wider than this, no marker is inserted there, because the rest fits in the space left for the mark.',
+      'Width in half-width characters of the mark that CSS displays at a break marker (an integer, 0 or more). When the rest of a line after a break position is no wider than this, no marker is inserted there, because the rest fits in the space left for the mark.',
     ),
   ),
-  tabStopEm: v.optional(
+  tabSize: v.optional(
     v.pipe(
       v.number(),
-      v.finite(),
-      v.gtValue(0),
+      v.integer(),
+      v.minValue(1),
       v.description(
-        'Distance between tab stops in em. A tab advances to the next tab stop of its row. Defaults to `2`, which matches `tab-size: 4` in CSS.',
+        'Distance between tab stops in half-width characters (a positive integer). A tab advances to the next tab stop of its row. Defaults to `4`, like `tab-size: 4` in CSS.',
       ),
     ),
   ),
@@ -73,18 +73,18 @@ const textOf = (nodes: readonly hast.ElementContent[]): string =>
 const isLineTerminator = (segment: string): boolean =>
   segment === '\n' || segment === '\r\n';
 
-type Widths = { breakAtEm: number; markEm: number; tabStopEm: number };
+type Widths = { breakAt: number; markSize: number; tabSize: number };
 
 const breakOffsets = (
   text: string,
-  { breakAtEm, markEm, tabStopEm }: Widths,
+  { breakAt, markSize, tabSize }: Widths,
 ): number[] => {
   const segments = Array.from(graphemes.segment(text));
 
   const advance = (segment: string, filled: number): number =>
     segment === '\t'
-      ? tabStopEm - (filled % tabStopEm)
-      : eastAsianWidth(segment.codePointAt(0) ?? 0) / 2;
+      ? tabSize - (filled % tabSize)
+      : eastAsianWidth(segment.codePointAt(0) ?? 0);
 
   const restOfLineFitsInMarkSpace = (from: number, filled: number): boolean => {
     let end = filled;
@@ -94,7 +94,7 @@ const breakOffsets = (
         break;
       }
       end += advance(segment, end);
-      if (end > breakAtEm + markEm) {
+      if (end > breakAt + markSize) {
         return false;
       }
     }
@@ -113,7 +113,7 @@ const breakOffsets = (
     if (
       !restOfLineFits &&
       filled > 0 &&
-      filled + advance(segment, filled) > breakAtEm
+      filled + advance(segment, filled) > breakAt
     ) {
       if (restOfLineFitsInMarkSpace(position, filled)) {
         restOfLineFits = true;
@@ -172,14 +172,14 @@ const withBreakMarkers = (
  * rehype plugin: insert an empty `<span class="code-break-marker">` into every
  * `<pre><code>` element wherever a line exceeds the row width.
  *
- * A row fits as many characters as possible without exceeding `breakAtEm`,
- * counting East Asian Wide and Fullwidth characters as 1em and all other
- * characters as 0.5em. A tab advances to the next tab stop of its row, and
- * tab stops are `tabStopEm` apart. A line ends with LF (`\n`) or CRLF
- * (`\r\n`). The marker is inserted before the first character that does not
- * fit in the row, inside the element that contains that character. No marker
- * is inserted when the rest of the line is no wider than `markEm`, because
- * the rest fits in the space left for the mark.
+ * Widths are counted in half-width characters: East Asian Wide and Fullwidth
+ * characters count as 2 and all other characters as 1. A row fits as many
+ * characters as possible without exceeding `breakAt`. A tab advances to the
+ * next tab stop of its row, and tab stops are `tabSize` apart. A line ends
+ * with LF (`\n`) or CRLF (`\r\n`). The marker is inserted before the first
+ * character that does not fit in the row, inside the element that contains
+ * that character. No marker is inserted when the rest of the line is no wider
+ * than `markSize`, because the rest fits in the space left for the mark.
  *
  * `data-vfm-no-insert-code-break-marker` on the `<code>` element or any of
  * its ancestors disables the markers, and
@@ -187,20 +187,20 @@ const withBreakMarkers = (
  * with either attribute takes precedence, and
  * `data-vfm-insert-code-break-marker` wins when one element has both.
  * @param options - Plugin options. When omitted, no markers are inserted.
- * @param options.breakAtEm - Row width in em. When omitted, no markers are
- *   inserted.
- * @param options.markEm - Width in em of the mark that CSS displays at a
- *   break marker.
- * @param options.tabStopEm - Distance between tab stops in em. Defaults to
- *   `2`.
+ * @param options.breakAt - Row width in half-width characters. When omitted,
+ *   no markers are inserted.
+ * @param options.markSize - Width in half-width characters of the mark that
+ *   CSS displays at a break marker.
+ * @param options.tabSize - Distance between tab stops in half-width
+ *   characters. Defaults to `4`.
  * @returns Transformer.
  */
 export const insertCodeBreakMarker =
   (options?: InsertCodeBreakMarkerOptions) => (tree: unist.Node) => {
-    if (options?.breakAtEm === undefined) {
+    if (options?.breakAt === undefined) {
       return;
     }
-    const { breakAtEm, markEm, tabStopEm = 2 } = options;
+    const { breakAt, markSize, tabSize = 4 } = options;
     const root = tree as hast.Root;
     visitParents(root, 'element', (code, ancestors) => {
       const pre = ancestors.at(-1);
@@ -213,9 +213,9 @@ export const insertCodeBreakMarker =
         return;
       }
       code.children = withBreakMarkers(code.children, {
-        breakAtEm,
-        markEm,
-        tabStopEm,
+        breakAt,
+        markSize,
+        tabSize,
       });
     });
   };
