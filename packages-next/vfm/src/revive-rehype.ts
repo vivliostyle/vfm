@@ -6,33 +6,33 @@ import {
   handler as code,
   hast as highlightCode,
   type CodeOptions,
-} from './plugins/code.js';
+} from './plugins/code.ts';
 import {
   mdast as doc,
   formatBody,
   type DocumentOptions,
-} from './plugins/document.js';
+} from './plugins/document.ts';
 import {
   buildFigure,
   hast as deriveImgAltFromFigcaption,
   type FigcaptionInlineOptions,
   type FigureOptions,
-} from './plugins/figure.js';
+} from './plugins/figure.ts';
 import {
   createFootnotePlugin,
   type FootnoteOptions,
-} from './plugins/footnotes.js';
+} from './plugins/footnotes.ts';
 import {
   handlerInlineCode as inlineCode,
   hast as lineBreaks,
   type LineBreaksOptions,
-} from './plugins/line-breaks.js';
+} from './plugins/line-breaks.ts';
 import {
   isolatePlugins,
   resolveHandlers,
   type PluginsOptions,
-} from './plugins/plugins.js';
-import { replace, type ReplaceOptions } from './plugins/replace.js';
+} from './plugins/plugins.ts';
+import { replace, type ReplaceOptions } from './plugins/replace.ts';
 import {
   rewriteExtension,
   type RewriteExtensionOptions,
@@ -40,11 +40,11 @@ import {
 import {
   resolveRewriteRelativeHrefExtensions,
   type RewriteRelativeHrefExtensionsOptions,
-} from './plugins/rewrite-relative-href-extensions.js';
+} from './plugins/rewrite-relative-href-extensions.ts';
 import { withTableCellTransform } from '@vivliostyle/mdast-to-hast-table-cell-next';
-import { resolveTableCellHook, type TableOptions } from './plugins/table.js';
+import { resolveTableCellHook, type TableOptions } from './plugins/table.ts';
 import { handler as ruby } from '@vivliostyle/remark-ruby-next';
-import { partial } from './utils.js';
+import { partial } from './utils.ts';
 
 export type ReviveRehypeOptions = FigureOptions &
   FigcaptionInlineOptions &

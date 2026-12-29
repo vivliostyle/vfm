@@ -1,6 +1,7 @@
-import { test, expect } from 'vitest';
-import { stringify } from '../src/index.js';
-import type { ReplaceRule } from '../src/plugins/replace.js';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { stringify } from '../src/index.ts';
+import type { ReplaceRule } from '../src/plugins/replace.ts';
 
 test('replace', () => {
   const rules = [
@@ -18,7 +19,7 @@ test('replace', () => {
         },
     },
   ] as ReplaceRule[];
-  expect(
+  assert.strictEqual(
     stringify(
       `
 [icon1][Notice]
@@ -29,9 +30,9 @@ test('replace', () => {
         replace: rules,
       },
     ),
-  )
-    .toBe(`<p><div class="balloon"><img src="./img/icon1.png"><span>Notice</span></div></p>
-<p><div class="balloon"><img src="./img/person.png"><span>Nod nod</span></div></p>`);
+    `<p><div class="balloon"><img src="./img/icon1.png"><span>Notice</span></div></p>
+<p><div class="balloon"><img src="./img/person.png"><span>Nod nod</span></div></p>`,
+  );
 });
 
 test('replace calls the outer function once per rule and the inner function once per match', () => {
@@ -52,28 +53,30 @@ test('replace calls the outer function once per rule and the inner function once
       },
     },
   ];
-  expect(
+  assert.strictEqual(
     stringify('foo foo\n\nfoo', {
       partial: true,
       replace: rules,
     }),
-  ).toBe('<p>BAR1 BAR2</p>\n<p>BAR3</p>');
-  expect(outerCalls).toBe(1);
-  expect(innerCalls).toBe(3);
+    '<p>BAR1 BAR2</p>\n<p>BAR3</p>',
+  );
+  assert.strictEqual(outerCalls, 1);
+  assert.strictEqual(innerCalls, 3);
 });
 
 test('replace rejects a rule that is not curried', () => {
   const rules = [
     { test: /foo/, match: () => 'BAR' },
   ] as unknown as ReplaceRule[];
-  expect(() => stringify('foo', { partial: true, replace: rules })).toThrow(
+  assert.throws(
+    () => stringify('foo', { partial: true, replace: rules }),
     TypeError,
   );
 });
 
 test('empty replace', () => {
   const rules = [] as ReplaceRule[];
-  expect(
+  assert.strictEqual(
     stringify(
       `
 [icon1][Notice]
@@ -84,8 +87,9 @@ test('empty replace', () => {
         replace: rules,
       },
     ),
-  ).toBe(`<p>[icon1][Notice]</p>
-<p>[person][Nod nod]</p>`);
+    `<p>[icon1][Notice]</p>
+<p>[person][Nod nod]</p>`,
+  );
 });
 
 test('<pre>', () => {
@@ -97,7 +101,7 @@ test('<pre>', () => {
   const expected = `<pre>*    *    *
    *    *    *
 </pre>`;
-  expect(actual).toBe(expected);
+  assert.strictEqual(actual, expected);
 });
 
 test('Raw HTML', () => {
@@ -112,7 +116,7 @@ test('Raw HTML', () => {
   const expected = `<div class="custom">
   <p>Hey</p>
 </div>`;
-  expect(actual).toBe(expected);
+  assert.strictEqual(actual, expected);
 });
 
 test('Raw HTML with Markdown', () => {
@@ -128,7 +132,7 @@ test('Raw HTML with Markdown', () => {
   );
   const expected = `<div class="custom">
 <section class="level1"><h1 id="heading">Heading</h1></section></div>`;
-  expect(actual).toBe(expected);
+  assert.strictEqual(actual, expected);
 });
 
 test('User-specified metadata (without Frontmatter)', () => {
@@ -149,5 +153,5 @@ test('User-specified metadata (without Frontmatter)', () => {
 </body>
 </html>
 `;
-  expect(actual).toBe(expected);
+  assert.strictEqual(actual, expected);
 });

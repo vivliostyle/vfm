@@ -1,6 +1,6 @@
-import { test } from 'vitest';
+import { test } from 'node:test';
 import { stripIndent } from 'common-tags';
-import { buildProcessorTestingCode } from './utils.js';
+import { buildProcessorTestingCode } from './utils.ts';
 
 test(
   'allows markdown context in new paragraph',

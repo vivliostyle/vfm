@@ -9,7 +9,7 @@ import { h, type Child } from 'hastscript';
 import { u } from 'unist-builder';
 import type { VFile } from 'vfile';
 import * as v from 'valibot';
-import type { Attribute, Metadata } from './metadata.js';
+import type { Attribute, Metadata } from './metadata.ts';
 
 /**
  * Create AST properties from attributes.

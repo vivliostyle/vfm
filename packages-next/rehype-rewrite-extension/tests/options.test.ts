@@ -1,41 +1,45 @@
-import { describe, expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
 import type * as unist from 'unist';
 import * as v from 'valibot';
 import {
   RewriteExtensionOptionsSchema,
   rewriteExtension,
-} from '../src/index.js';
-import { hrefRules, leaveUnchanged, markdownToHtml } from './utils.js';
+} from '../src/index.ts';
+import { hrefRules, leaveUnchanged, markdownToHtml } from './utils.ts';
 
 describe('RewriteExtensionOptionsSchema', () => {
   test('accepts an extension converter', () => {
-    expect(
+    assert.deepStrictEqual(
       v.parse(RewriteExtensionOptionsSchema, {
         rules: hrefRules(markdownToHtml),
       }),
-    ).toEqual({ rules: hrefRules(markdownToHtml) });
+      { rules: hrefRules(markdownToHtml) },
+    );
   });
 
   test('requires rules', () => {
-    expect(() => v.parse(RewriteExtensionOptionsSchema, {})).toThrow();
+    assert.throws(() => v.parse(RewriteExtensionOptionsSchema, {}));
   });
 });
 
 describe('rewriteExtension plugin shape', () => {
   test('always returns a transformer function (enabled)', () => {
-    expect(
+    assert.strictEqual(
       typeof rewriteExtension({
         rules: hrefRules(markdownToHtml),
       }),
-    ).toBe('function');
+      'function',
+    );
   });
 
   test('returns a transformer function for a converter that always returns null', () => {
-    expect(
+    assert.strictEqual(
       typeof rewriteExtension({
         rules: hrefRules(leaveUnchanged),
       }),
-    ).toBe('function');
+      'function',
+    );
   });
 
   test('transformer is a no-op when the converter returns null', () => {
@@ -53,7 +57,7 @@ describe('rewriteExtension plugin shape', () => {
     rewriteExtension({
       rules: hrefRules(leaveUnchanged),
     })(tree);
-    expect(tree).toEqual({
+    assert.deepStrictEqual(tree, {
       type: 'root',
       children: [
         {

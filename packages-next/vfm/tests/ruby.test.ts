@@ -1,6 +1,7 @@
-import { expect, test } from 'vitest';
-import { stringify } from '../src/index.js';
-import { buildHtmlTestingCode, buildProcessorTestingCode } from './utils.js';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { stringify } from '../src/index.ts';
+import { buildHtmlTestingCode, buildProcessorTestingCode } from './utils.ts';
 
 // Ruby texts separated by `|`, the DenDenMarkdown "モノルビ風の熟語ルビ" (#322).
 // The syntax itself is tested in packages-next/remark-ruby; these tests cover
@@ -46,7 +47,8 @@ test(
 );
 
 test('mono ruby in a heading: the title and the id keep the base only', () => {
-  expect(stringify(`# {電子出版|でん|し|しゅっ|ぱん}入門`)).toBe(
+  assert.strictEqual(
+    stringify(`# {電子出版|でん|し|しゅっ|ぱん}入門`),
     `<!doctype html>
 <html>
 <head>

@@ -1,115 +1,150 @@
-import { describe, expect, test } from 'vitest';
-import type { ExtensionResolver } from '../src/index.js';
-import { hrefOf, leaveUnchanged, markdownToHtml, runRewrite } from './utils.js';
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import type { ExtensionResolver } from '../src/index.ts';
+import { hrefOf, leaveUnchanged, markdownToHtml, runRewrite } from './utils.ts';
 
 describe('rewriteExtension: href rewriting spec', () => {
   describe('rewrites .md hrefs', () => {
     test('bare relative path (./sibling.md)', () => {
-      expect(hrefOf(runRewrite('./sibling.md'))).toBe('./sibling.html');
+      assert.strictEqual(hrefOf(runRewrite('./sibling.md')), './sibling.html');
     });
 
     test('relative path without leading ./ (sibling.md)', () => {
-      expect(hrefOf(runRewrite('sibling.md'))).toBe('sibling.html');
+      assert.strictEqual(hrefOf(runRewrite('sibling.md')), 'sibling.html');
     });
 
     test('parent-directory traversal (../sibling.md)', () => {
-      expect(hrefOf(runRewrite('../sibling.md'))).toBe('../sibling.html');
+      assert.strictEqual(
+        hrefOf(runRewrite('../sibling.md')),
+        '../sibling.html',
+      );
     });
 
     test('nested relative path (./sub/sibling.md)', () => {
-      expect(hrefOf(runRewrite('./sub/sibling.md'))).toBe('./sub/sibling.html');
+      assert.strictEqual(
+        hrefOf(runRewrite('./sub/sibling.md')),
+        './sub/sibling.html',
+      );
     });
 
     test('rewrites only the trailing .md, not intermediate ".md" segments', () => {
-      expect(hrefOf(runRewrite('./a.md.backup.md'))).toBe('./a.md.backup.html');
+      assert.strictEqual(
+        hrefOf(runRewrite('./a.md.backup.md')),
+        './a.md.backup.html',
+      );
     });
   });
 
   describe('rewrites independently of reference kind', () => {
     test('rooted path', () => {
-      expect(hrefOf(runRewrite('/abs/file.md'))).toBe('/abs/file.html');
+      assert.strictEqual(hrefOf(runRewrite('/abs/file.md')), '/abs/file.html');
     });
 
     test('Windows path with forward slashes', () => {
-      expect(hrefOf(runRewrite('C:/Users/foo/bar.md'))).toBe(
+      assert.strictEqual(
+        hrefOf(runRewrite('C:/Users/foo/bar.md')),
         'c:/Users/foo/bar.html',
       );
     });
 
     test('Windows path with backslashes', () => {
-      expect(hrefOf(runRewrite('C:\\Users\\foo\\bar.md'))).toBe(
+      assert.strictEqual(
+        hrefOf(runRewrite('C:\\Users\\foo\\bar.md')),
         'c:%5CUsers%5Cfoo%5Cbar.html',
       );
     });
 
     test('URL with a scheme and authority', () => {
-      expect(hrefOf(runRewrite('https://example.com/foo.md'))).toBe(
+      assert.strictEqual(
+        hrefOf(runRewrite('https://example.com/foo.md')),
         'https://example.com/foo.html',
       );
     });
 
     test('authority-relative URL', () => {
-      expect(hrefOf(runRewrite('//example.com/foo.md'))).toBe(
+      assert.strictEqual(
+        hrefOf(runRewrite('//example.com/foo.md')),
         '//example.com/foo.html',
       );
     });
 
     test('URI with a scheme and no authority', () => {
-      expect(hrefOf(runRewrite('custom:example.md'))).toBe(
+      assert.strictEqual(
+        hrefOf(runRewrite('custom:example.md')),
         'custom:example.html',
       );
     });
 
     test('preserves URL components around the path', () => {
-      expect(
+      assert.strictEqual(
         hrefOf(
           runRewrite('https://user@example.com:8443/chapter.md?draft=#section'),
         ),
-      ).toBe('https://user@example.com:8443/chapter.html?draft=#section');
+        'https://user@example.com:8443/chapter.html?draft=#section',
+      );
     });
   });
 
   describe('preserves HTML-valid href tail components', () => {
     test('fragment (./sibling.md#section)', () => {
-      expect(hrefOf(runRewrite('./sibling.md#section'))).toBe(
+      assert.strictEqual(
+        hrefOf(runRewrite('./sibling.md#section')),
         './sibling.html#section',
       );
     });
 
     test('empty fragment (./sibling.md#)', () => {
-      expect(hrefOf(runRewrite('./sibling.md#'))).toBe('./sibling.html#');
+      assert.strictEqual(
+        hrefOf(runRewrite('./sibling.md#')),
+        './sibling.html#',
+      );
     });
 
     test('query string (./sibling.md?v=1)', () => {
-      expect(hrefOf(runRewrite('./sibling.md?v=1'))).toBe('./sibling.html?v=1');
+      assert.strictEqual(
+        hrefOf(runRewrite('./sibling.md?v=1')),
+        './sibling.html?v=1',
+      );
     });
 
     test('empty query (./sibling.md?)', () => {
-      expect(hrefOf(runRewrite('./sibling.md?'))).toBe('./sibling.html?');
+      assert.strictEqual(
+        hrefOf(runRewrite('./sibling.md?')),
+        './sibling.html?',
+      );
     });
 
     test('multi-value query (./sibling.md?a=1&b=2)', () => {
-      expect(hrefOf(runRewrite('./sibling.md?a=1&b=2'))).toBe(
+      assert.strictEqual(
+        hrefOf(runRewrite('./sibling.md?a=1&b=2')),
         './sibling.html?a=1&b=2',
       );
     });
 
     test('query + fragment (./sibling.md?v=1#section)', () => {
-      expect(hrefOf(runRewrite('./sibling.md?v=1#section'))).toBe(
+      assert.strictEqual(
+        hrefOf(runRewrite('./sibling.md?v=1#section')),
         './sibling.html?v=1#section',
       );
     });
 
     test('fragment containing ? (./sibling.md#a?b)', () => {
-      expect(hrefOf(runRewrite('./sibling.md#a?b'))).toBe('./sibling.html#a?b');
+      assert.strictEqual(
+        hrefOf(runRewrite('./sibling.md#a?b')),
+        './sibling.html#a?b',
+      );
     });
 
     test('percent-encoded path (./my%20file.md)', () => {
-      expect(hrefOf(runRewrite('./my%20file.md'))).toBe('./my%20file.html');
+      assert.strictEqual(
+        hrefOf(runRewrite('./my%20file.md')),
+        './my%20file.html',
+      );
     });
 
     test('percent-encoded path with fragment + query', () => {
-      expect(hrefOf(runRewrite('./my%20file.md?q=1#s'))).toBe(
+      assert.strictEqual(
+        hrefOf(runRewrite('./my%20file.md?q=1#s')),
         './my%20file.html?q=1#s',
       );
     });
@@ -117,23 +152,36 @@ describe('rewriteExtension: href rewriting spec', () => {
 
   describe('leaves the href unchanged', () => {
     test('when the URI has no path', () => {
-      expect(hrefOf(runRewrite('mailto:foo@example.com'))).toBe(
+      assert.strictEqual(
+        hrefOf(runRewrite('mailto:foo@example.com')),
         'mailto:foo@example.com',
       );
     });
 
     test('for tel: URLs', () => {
-      expect(hrefOf(runRewrite('tel:+1234567890'))).toBe('tel:+1234567890');
+      assert.strictEqual(
+        hrefOf(runRewrite('tel:+1234567890')),
+        'tel:+1234567890',
+      );
     });
 
     test('for non-.md relative paths (.html, .txt)', () => {
-      expect(hrefOf(runRewrite('./sibling.html'))).toBe('./sibling.html');
-      expect(hrefOf(runRewrite('./notes.txt'))).toBe('./notes.txt');
+      assert.strictEqual(
+        hrefOf(runRewrite('./sibling.html')),
+        './sibling.html',
+      );
+      assert.strictEqual(hrefOf(runRewrite('./notes.txt')), './notes.txt');
     });
 
     test('for non-.md rooted paths (.html, .txt)', () => {
-      expect(hrefOf(runRewrite('/abs/sibling.html'))).toBe('/abs/sibling.html');
-      expect(hrefOf(runRewrite('/abs/notes.txt'))).toBe('/abs/notes.txt');
+      assert.strictEqual(
+        hrefOf(runRewrite('/abs/sibling.html')),
+        '/abs/sibling.html',
+      );
+      assert.strictEqual(
+        hrefOf(runRewrite('/abs/notes.txt')),
+        '/abs/notes.txt',
+      );
     });
 
     test('passes an empty extension when only a non-final segment has one', () => {
@@ -144,7 +192,7 @@ describe('rewriteExtension: href rewriting spec', () => {
           return null;
         },
       });
-      expect(received).toMatchObject({
+      assert.partialDeepStrictEqual(received, {
         base: '/dir.md/file',
         extension: '',
       });
@@ -159,13 +207,15 @@ describe('rewriteExtension: href rewriting spec', () => {
         calls += 1;
         return 'html';
       };
-      expect(hrefOf(runRewrite('./guide.md/', { resolveExtension }))).toBe(
+      assert.strictEqual(
+        hrefOf(runRewrite('./guide.md/', { resolveExtension })),
         './guide.md/',
       );
-      expect(hrefOf(runRewrite('./guide.md//', { resolveExtension }))).toBe(
+      assert.strictEqual(
+        hrefOf(runRewrite('./guide.md//', { resolveExtension })),
         './guide.md//',
       );
-      expect(calls).toBe(0);
+      assert.strictEqual(calls, 0);
     });
 
     test('passes an empty extension for dotfiles', () => {
@@ -176,7 +226,7 @@ describe('rewriteExtension: href rewriting spec', () => {
           return null;
         },
       });
-      expect(received).toMatchObject({ base: './.md', extension: '' });
+      assert.partialDeepStrictEqual(received, { base: './.md', extension: '' });
     });
 
     test('does not call the resolver when the URI path is empty', () => {
@@ -188,21 +238,23 @@ describe('rewriteExtension: href rewriting spec', () => {
         calls += 1;
         return 'html';
       };
-      expect(hrefOf(runRewrite('#section', { resolveExtension }))).toBe(
+      assert.strictEqual(
+        hrefOf(runRewrite('#section', { resolveExtension })),
         '#section',
       );
-      expect(hrefOf(runRewrite('', { resolveExtension }))).toBe('');
-      expect(calls).toBe(0);
+      assert.strictEqual(hrefOf(runRewrite('', { resolveExtension })), '');
+      assert.strictEqual(calls, 0);
     });
   });
 
   describe('opt-out behaviour', () => {
     test('is a no-op when the converter returns null', () => {
-      expect(
+      assert.strictEqual(
         hrefOf(
           runRewrite('./sibling.md', { resolveExtension: leaveUnchanged }),
         ),
-      ).toBe('./sibling.md');
+        './sibling.md',
+      );
     });
   });
 
@@ -215,19 +267,20 @@ describe('rewriteExtension: href rewriting spec', () => {
           return 'html';
         },
       });
-      expect(received).toMatchObject({ base: '1', extension: '' });
-      expect(hrefOf(tree)).toBe('1.html');
+      assert.partialDeepStrictEqual(received, { base: '1', extension: '' });
+      assert.strictEqual(hrefOf(tree), '1.html');
     });
 
     test('uses the destination returned by the converter', () => {
-      expect(
+      assert.strictEqual(
         hrefOf(
           runRewrite('./sibling.md', {
             resolveExtension: ({ extension }) =>
               extension === 'md' ? 'xhtml' : null,
           }),
         ),
-      ).toBe('./sibling.xhtml');
+        './sibling.xhtml',
+      );
     });
 
     test('passes URI components and parsed extension parts to the converter', () => {
@@ -242,7 +295,7 @@ describe('rewriteExtension: href rewriting spec', () => {
       runRewrite('https://example.com/chapter/sibling.md?draft=#section', {
         resolveExtension,
       });
-      expect(received).toEqual({
+      assert.deepStrictEqual(received, {
         scheme: 'https',
         userinfo: undefined,
         host: 'example.com',
@@ -262,10 +315,12 @@ describe('rewriteExtension: href rewriting spec', () => {
        */
       const resolveExtension: ExtensionResolver = ({ extension }) =>
         extension === 'adoc' ? 'html' : null;
-      expect(hrefOf(runRewrite('./sibling.adoc', { resolveExtension }))).toBe(
+      assert.strictEqual(
+        hrefOf(runRewrite('./sibling.adoc', { resolveExtension })),
         './sibling.html',
       );
-      expect(hrefOf(runRewrite('./sibling.md', { resolveExtension }))).toBe(
+      assert.strictEqual(
+        hrefOf(runRewrite('./sibling.md', { resolveExtension })),
         './sibling.md',
       );
     });
@@ -276,28 +331,33 @@ describe('rewriteExtension: href rewriting spec', () => {
        */
       const resolveExtension: ExtensionResolver = ({ extension }) =>
         ['md', 'adoc', 're'].includes(extension) ? 'html' : null;
-      expect(hrefOf(runRewrite('./a.md', { resolveExtension }))).toBe(
+      assert.strictEqual(
+        hrefOf(runRewrite('./a.md', { resolveExtension })),
         './a.html',
       );
-      expect(hrefOf(runRewrite('./b.adoc', { resolveExtension }))).toBe(
+      assert.strictEqual(
+        hrefOf(runRewrite('./b.adoc', { resolveExtension })),
         './b.html',
       );
-      expect(hrefOf(runRewrite('./c.re', { resolveExtension }))).toBe(
+      assert.strictEqual(
+        hrefOf(runRewrite('./c.re', { resolveExtension })),
         './c.html',
       );
-      expect(hrefOf(runRewrite('./d.txt', { resolveExtension }))).toBe(
+      assert.strictEqual(
+        hrefOf(runRewrite('./d.txt', { resolveExtension })),
         './d.txt',
       );
     });
 
     test('extension matching is restricted to the trailing segment', () => {
-      expect(
+      assert.strictEqual(
         hrefOf(
           runRewrite('./a.md.backup', {
             resolveExtension: markdownToHtml,
           }),
         ),
-      ).toBe('./a.md.backup');
+        './a.md.backup',
+      );
     });
 
     test('passes the source extension without a leading dot', () => {
@@ -306,7 +366,8 @@ describe('rewriteExtension: href rewriting spec', () => {
        */
       const resolveExtension: ExtensionResolver = ({ extension }) =>
         extension === 'md' ? 'html' : null;
-      expect(hrefOf(runRewrite('./sibling.md', { resolveExtension }))).toBe(
+      assert.strictEqual(
+        hrefOf(runRewrite('./sibling.md', { resolveExtension })),
         './sibling.html',
       );
     });

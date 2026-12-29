@@ -14,7 +14,7 @@ import type { Construct, Extension } from 'micromark-util-types';
 import {
   factoryAttributes,
   type AttributeTokenTypes,
-} from './factory-attributes.js';
+} from './factory-attributes.ts';
 
 declare module 'micromark-util-types' {
   interface TokenTypeMap {

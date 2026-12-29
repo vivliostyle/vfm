@@ -13,7 +13,7 @@ import {
   alignByAttribute,
   type TableCellHook,
   withTableCellTransform,
-} from '../src/index.js';
+} from '../src/index.ts';
 
 export const defaultTableHandler: ToHastHandler = defaultHandlers.table;
 

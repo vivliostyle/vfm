@@ -1,6 +1,6 @@
-import { expect } from 'vitest';
+import assert from 'node:assert/strict';
 import { inspectNoColor as unistInspectNoColor } from 'unist-util-inspect';
-import { type StringifyMarkdownOptions, VFM } from '../src/index.js';
+import { type StringifyMarkdownOptions, VFM } from '../src/index.ts';
 
 /**
  * Utility for testing MDAST and HTML strings generated from Markdown.
@@ -25,10 +25,11 @@ export const buildProcessorTestingCode =
     // Therefore, validating the final HTML output is sufficient to confirm that the data
     // was applied correctly.
     const D = /\n[ │]+data: .+/gm;
-    expect(
+    assert.strictEqual(
       unistInspectNoColor(vfm.parse(input)).replace(R, '').replace(D, ''),
-    ).toBe(expectedMdast.trim().replace(D, ''));
-    expect(String(vfm.processSync(input))).toBe(expectedHtml);
+      expectedMdast.trim().replace(D, ''),
+    );
+    assert.strictEqual(String(vfm.processSync(input)), expectedHtml);
   };
 
 /**
@@ -46,7 +47,8 @@ export const buildHtmlTestingCode =
     { partial = true, ...rest }: StringifyMarkdownOptions = {},
   ) =>
   (): void => {
-    expect(String(VFM({ partial, ...rest }).processSync(input))).toBe(
+    assert.strictEqual(
+      String(VFM({ partial, ...rest }).processSync(input)),
       expectedHtml,
     );
   };

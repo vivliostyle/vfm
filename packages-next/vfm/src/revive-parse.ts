@@ -4,22 +4,22 @@ import frontmatter from 'remark-frontmatter';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import type { PluggableList } from 'unified';
-import { mdast as attr } from './plugins/attr.js';
-import { mdast as code } from './plugins/code.js';
+import { mdast as attr } from './plugins/attr.ts';
+import { mdast as code } from './plugins/code.ts';
 import {
   mdast as attachImageLabelContent,
   type FigcaptionInlineOptions,
-} from './plugins/figure.js';
-import { mdast as footnote } from './plugins/footnotes.js';
+} from './plugins/figure.ts';
+import { mdast as footnote } from './plugins/footnotes.ts';
 import {
   mdast as lineBreaks,
   type LineBreaksOptions,
-} from './plugins/line-breaks.js';
-import { isolatePlugins, type PluginsOptions } from './plugins/plugins.js';
+} from './plugins/line-breaks.ts';
+import { isolatePlugins, type PluginsOptions } from './plugins/plugins.ts';
 import { mdast as ruby } from '@vivliostyle/remark-ruby-next';
 import { mdast as section } from '@vivliostyle/remark-sectionize-next';
-import { mdast as slug } from './plugins/slug.js';
-import { partial } from './utils.js';
+import { mdast as slug } from './plugins/slug.ts';
+import { partial } from './utils.ts';
 
 export type ReviveParseOptions = FigcaptionInlineOptions &
   LineBreaksOptions &

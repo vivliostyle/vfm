@@ -1,5 +1,6 @@
-import { test, expect } from 'vitest';
-import { stringify, type StringifyMarkdownOptions } from '../src/index.js';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { stringify, type StringifyMarkdownOptions } from '../src/index.ts';
 
 const md =
   'あああああああああああああああああああああああああ いいいいいいいいいいいいいいいいいいいいいい ううううううううううううううううううううううううう えええええええええええええええええええええええええ おおおおおおおおおおおおおおおおおおおおおおお\n\nかきくけこ\n\n# さしすせそ\n\n- たちつてと';
@@ -22,7 +23,7 @@ const expected = `<!doctype html>
 `;
 
 test('HTML is not formatted', () => {
-  expect(stringify(md)).toBe(expected);
+  assert.strictEqual(stringify(md), expected);
 });
 
 test('The removed `disableFormatHtml` option is ignored', () => {
@@ -30,6 +31,12 @@ test('The removed `disableFormatHtml` option is ignored', () => {
   // checking would.
   const formatted: Record<string, unknown> = { disableFormatHtml: false };
   const unformatted: Record<string, unknown> = { disableFormatHtml: true };
-  expect(stringify(md, formatted as StringifyMarkdownOptions)).toBe(expected);
-  expect(stringify(md, unformatted as StringifyMarkdownOptions)).toBe(expected);
+  assert.strictEqual(
+    stringify(md, formatted as StringifyMarkdownOptions),
+    expected,
+  );
+  assert.strictEqual(
+    stringify(md, unformatted as StringifyMarkdownOptions),
+    expected,
+  );
 });

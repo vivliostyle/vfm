@@ -37,7 +37,7 @@ import { mdast as footnoteInline } from '@vivliostyle/remark-footnote-inline-nex
 import type { Handler as ToHastHandler } from 'mdast-util-to-hast';
 import type { Plugin } from 'unified';
 import * as v from 'valibot';
-import type { AnyPlugin } from '../utils.js';
+import type { AnyPlugin } from '../utils.ts';
 
 // Re-export factory types so vfm consumers (and the index.ts re-exports)
 // keep their existing import paths.

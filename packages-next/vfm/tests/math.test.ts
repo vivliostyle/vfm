@@ -1,5 +1,6 @@
-import { test, expect } from 'vitest';
-import { stringify, type StringifyMarkdownOptions } from '../src/index.js';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { stringify, type StringifyMarkdownOptions } from '../src/index.ts';
 
 const options = {
   partial: true,
@@ -23,7 +24,7 @@ $|x = y|$`;
 <math><mi>a</mi></math>
 <math><mrow><mo fence="true" form="prefix" stretchy="false">(</mo><mi>x</mi><mo>=</mo><mi>y</mi><mo fence="true" form="postfix" stretchy="false">)</mo></mrow></math>
 <math><mrow><mi>|</mi><mi>x</mi><mo>=</mo><mi>y</mi><mi>|</mi></mrow></math></p>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('inline: multiline', () => {
@@ -32,45 +33,45 @@ test('inline: multiline', () => {
   const received = stringify(md, options);
   const expected =
     '<p><math><mrow><mi>x</mi><mo>=</mo><mi>y</mi><mn>1</mn><mo>+</mo><mn>1</mn><mo>=</mo><mn>2</mn></mrow></math></p>';
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('inline: spaces inside the dollars', () => {
   const received = stringify('$ x = y$ and $x = y $', options);
   const expected = `<p>${xEqualsY} and ${xEqualsY}</p>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('inline: a digit after the closing dollar', () => {
   const received = stringify('$x = y$7', options);
   const expected = `<p>${xEqualsY}7</p>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('inline: two dollars in a sentence are a formula', () => {
   const received = stringify('There are $3 and $4 bread.', options);
   const expected =
     '<p>There are <math><mrow><mn>3</mn><mi>a</mi><mi>n</mi><mi>d</mi></mrow></math>4 bread.</p>';
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('inline: escaped dollars are text', () => {
   const received = stringify('There are \\$3 and \\$4 bread.', options);
   const expected = '<p>There are $3 and $4 bread.</p>';
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('inline: a dollar in a formula of two dollars', () => {
   const received = stringify('$$x = 5\\$ + 4$$', options);
   const expected =
     '<p><math><mrow><mi>x</mi><mo>=</mo><mn>5</mn><mi>$</mi><mo>+</mo><mn>4</mn></mrow></math></p>';
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('inline: exclusive other markdown syntax', () => {
   const received = stringify('text$**bold**$text', options);
   const expected = `<p>text${bold}text</p>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('inline: two dollars', () => {
@@ -79,19 +80,19 @@ $$a$$`;
   const received = stringify(md, options);
   const expected = `<p>text${onePlusOne}text
 <math><mi>a</mi></math></p>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('inline: two dollars, exclusive other markdown syntax', () => {
   const received = stringify('text$$**bold**$$text', options);
   const expected = `<p>text${bold}text</p>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('inline: three dollars', () => {
   const received = stringify('text$$$a$$$text', options);
   const expected = '<p>text<math><mi>a</mi></math>text</p>';
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('inline: one and two dollars', () => {
@@ -101,13 +102,13 @@ test('inline: one and two dollars', () => {
   );
   const expected = `<p>inline: ${xEqualsY}</p>
 <p>display: ${onePlusOne}</p>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('inline: a blank line ends the paragraph', () => {
   const received = stringify('$x = y\n\n1 + 1 = 2$', options);
   const expected = '<p>$x = y</p>\n<p>1 + 1 = 2$</p>';
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('display', () => {
@@ -116,7 +117,7 @@ x=y
 1 + 1 = 2
 $$`;
   const received = stringify(md, options);
-  expect(received).toBe(blockXEqualsYOnePlusOne);
+  assert.strictEqual(received, blockXEqualsYOnePlusOne);
 });
 
 test('display: blank line', () => {
@@ -126,29 +127,29 @@ x = y
 1 + 1 = 2
 $$`;
   const received = stringify(md, options);
-  expect(received).toBe(blockXEqualsYOnePlusOne);
+  assert.strictEqual(received, blockXEqualsYOnePlusOne);
 });
 
 test('display: after the line of a paragraph', () => {
   const received = stringify('text\n$$\nx=y\n1 + 1 = 2\n$$', options);
   const expected = `<p>text</p>\n${blockXEqualsYOnePlusOne}`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('display: without the closing dollars', () => {
   const received = stringify('$$\nx=y\n\n1 + 1 = 2', options);
-  expect(received).toBe(blockXEqualsYOnePlusOne);
+  assert.strictEqual(received, blockXEqualsYOnePlusOne);
 });
 
 test('display: fenced code of the language `math`', () => {
   const received = stringify('```math\nx=y\n1 + 1 = 2\n```', options);
-  expect(received).toBe(blockXEqualsYOnePlusOne);
+  assert.strictEqual(received, blockXEqualsYOnePlusOne);
 });
 
 test('display: fenced code of the language `math` with a title', () => {
   const received = stringify('```math:Equation\nx=y\n1 + 1 = 2\n```', options);
   const expected = `<figure><figcaption>Equation</figcaption>${blockXEqualsYOnePlusOne}</figure>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('display: fenced code of the language `math` with `languagesWithoutPreClass`', () => {
@@ -156,7 +157,7 @@ test('display: fenced code of the language `math` with `languagesWithoutPreClass
     ...options,
     languagesWithoutPreClass: ['js'],
   });
-  expect(received).toBe(blockXEqualsYOnePlusOne);
+  assert.strictEqual(received, blockXEqualsYOnePlusOne);
 });
 
 test('footnote: pandoc', () => {
@@ -165,19 +166,19 @@ test('footnote: pandoc', () => {
     footnote: 'pandoc',
   });
   const expected = `<p>a<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>\n<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">\n<hr>\n<ol>\n<li id="fn1"><p>${xEqualsY}<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>\n</ol>\n</section>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('footnote: dpub', () => {
   const received = stringify('a^[$x = y$]', { ...options, footnote: 'dpub' });
   const expected = `<p>a<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></p><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>${xEqualsY}</aside>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('footnote: gcpm', () => {
   const received = stringify('a^[$x = y$]', { ...options, footnote: 'gcpm' });
   const expected = `<p>a<span class="footnote" id="fn-1" role="doc-footnote">${xEqualsY}</span></p>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('document', () => {
@@ -193,7 +194,7 @@ test('document', () => {
 </body>
 </html>
 `;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('<math> of raw HTML is output as it is', () => {
@@ -212,15 +213,15 @@ test('<math> of raw HTML is output as it is', () => {
 </body>
 </html>
 `;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
-test.each([true, false])(
-  'the removed `math` option is ignored: %s',
-  (value) => {
+for (const value of [true, false]) {
+  test(`the removed \`math\` option is ignored: ${value}`, () => {
     const removed: Record<string, unknown> = { partial: true, math: value };
-    expect(stringify('$x = y$', removed as StringifyMarkdownOptions)).toBe(
+    assert.strictEqual(
+      stringify('$x = y$', removed as StringifyMarkdownOptions),
       `<p>${xEqualsY}</p>`,
     );
-  },
-);
+  });
+}

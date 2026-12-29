@@ -1,5 +1,5 @@
 import { mdast as attribute } from '@vivliostyle/remark-attribute-next';
-import { type AnyPlugin, partial } from '../utils.js';
+import { type AnyPlugin, partial } from '../utils.ts';
 
 /**
  * Attribute syntax slot (`{#id .class key=value}`).

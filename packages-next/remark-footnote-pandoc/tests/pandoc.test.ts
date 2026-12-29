@@ -4,8 +4,9 @@ import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import { unified } from 'unified';
-import { expect, test } from 'vitest';
-import { createPandocFootnotePlugin } from '../src/index.js';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createPandocFootnotePlugin } from '../src/index.ts';
 
 /**
  * Render Markdown through the footnote-relevant subset of the VFM pipeline so
@@ -51,7 +52,7 @@ test('Footnotes', () => {
 <li id="fn1"><p><a href="https://github.com/vivliostyle/vfm">VFM</a><a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
 </ol>
 </section>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('Inline', () => {
@@ -64,7 +65,7 @@ test('Inline', () => {
 <li id="fn1"><p>This part is a footnote.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
 </ol>
 </section>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('Multiple', () => {
@@ -88,7 +89,7 @@ Footnotes can also be written inline<a href="#fn3" class="footnote-ref" id="fnre
 <li id="fn3"><p>This part is a footnote.<a href="#fnref3" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
 </ol>
 </section>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('same footnote referenced from multiple locations', () => {
@@ -108,7 +109,7 @@ Ccc aaa[^a].
 <li id="fn2"><p>Bbbbbb<a href="#fnref2" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
 </ol>
 </section>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 // https://github.com/vivliostyle/vfm/issues/197
@@ -132,7 +133,7 @@ test('issue #197: multiple references to the same definition link to the same no
 <li id="fn3"><p>この部分が脚注です。<a href="#fnref3" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
 </ol>
 </section>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('matches Pandoc line breaks in the footnotes section', () => {
@@ -150,7 +151,7 @@ test('matches Pandoc line breaks in the footnotes section', () => {
 <p>Second paragraph.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
 </ol>
 </section>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('places the backlink after a non-paragraph last block', () => {
@@ -160,11 +161,13 @@ test('places the backlink after a non-paragraph last block', () => {
 
     - item`;
   const received = stringify(md);
-  expect(received).toContain(`<li id="fn1"><p>note</p>
+  assert.ok(
+    received.includes(`<li id="fn1"><p>note</p>
 <ul>
 <li>item</li>
 </ul>
-<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></li>`);
+<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></li>`),
+  );
 });
 
 test('renders a footnote reference inside a definition as a link to its note', () => {
@@ -174,17 +177,19 @@ test('renders a footnote reference inside a definition as a link to its note', (
 
 [^2]: two`;
   const received = stringify(md);
-  expect(received)
-    .toContain(`<li id="fn1"><p>see<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a> and self<a href="#fn1" class="footnote-ref" id="fnref1-1" role="doc-noteref"><sup>1</sup></a><a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a><a href="#fnref1-1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
-<li id="fn2"><p>two<a href="#fnref2" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>`);
+  assert.ok(
+    received.includes(`<li id="fn1"><p>see<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a> and self<a href="#fn1" class="footnote-ref" id="fnref1-1" role="doc-noteref"><sup>1</sup></a><a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a><a href="#fnref1-1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
+<li id="fn2"><p>two<a href="#fnref2" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>`),
+  );
 });
 
 test('assigns a separate number to a footnote nested in an inline footnote', () => {
   const md = `Text^[outer ^[inner] end].`;
   const received = stringify(md);
-  expect(received)
-    .toContain(`<li id="fn1"><p>outer <a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a> end<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
-<li id="fn2"><p>inner<a href="#fnref2" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>`);
+  assert.ok(
+    received.includes(`<li id="fn1"><p>outer <a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a> end<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
+<li id="fn2"><p>inner<a href="#fnref2" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>`),
+  );
 });
 
 test('raw HTML in a reference footnote', () => {
@@ -199,7 +204,7 @@ test('raw HTML in a reference footnote', () => {
 <li id="fn1"><p>Press <kbd>K</kbd><a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
 </ol>
 </section>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('raw HTML in an inline footnote', () => {
@@ -212,17 +217,21 @@ test('raw HTML in an inline footnote', () => {
 <li id="fn1"><p>Press <kbd>K</kbd><a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
 </ol>
 </section>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('unclosed raw HTML ends with the footnote content', () => {
   const md = `First^[<b>one] and second^[two].`;
   const received = stringify(md);
-  expect(received).toContain(
-    '<p><b>one</b><a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p>',
+  assert.ok(
+    received.includes(
+      '<p><b>one</b><a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p>',
+    ),
   );
-  expect(received).toContain(
-    '<p>two<a href="#fnref2" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p>',
+  assert.ok(
+    received.includes(
+      '<p>two<a href="#fnref2" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p>',
+    ),
   );
 });
 
@@ -252,7 +261,7 @@ const expectInOrder = (received: string, fragments: string[]) => {
   fragments
     .map((fragment) => {
       const pos = received.indexOf(fragment);
-      expect(pos, `fragment not found: ${fragment}`).toBeGreaterThanOrEqual(0);
+      assert.ok(pos >= 0, `fragment not found: ${fragment}`);
       return { fragment, pos };
     })
     .flatMap((curr, i, arr) => {
@@ -260,10 +269,10 @@ const expectInOrder = (received: string, fragments: string[]) => {
       return prev === undefined ? [] : [{ prev, curr }];
     })
     .forEach(({ prev, curr }, i) => {
-      expect(
-        curr.pos,
+      assert.ok(
+        curr.pos > prev.pos,
         `fragments out of order at index ${i + 1}: ${curr.fragment}`,
-      ).toBeGreaterThan(prev.pos);
+      );
     });
 };
 

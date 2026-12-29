@@ -5,11 +5,12 @@ import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import { unified } from 'unified';
-import { expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import {
   createDpubFootnotePlugin,
   type DpubFootnoteOptions,
-} from '../src/index.js';
+} from '../src/index.ts';
 
 /**
  * Render Markdown through the footnote-relevant subset of the VFM pipeline so
@@ -54,14 +55,14 @@ test('basic reference footnote', () => {
   const received = stringify(md);
   const expected = `<p>Text with footnote<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
 <aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Footnote content</aside>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('inline footnote', () => {
   const md = `Text with inline^[Inline content].`;
   const received = stringify(md);
   const expected = `<p>Text with inline<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Inline content</aside>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('multiple footnotes in same paragraph', () => {
@@ -74,7 +75,7 @@ test('multiple footnotes in same paragraph', () => {
   const expected = `<p>First<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a> and second<a id="fnref2" href="#fn2" class="footnote-ref" role="doc-noteref"><sup>2</sup></a>.</p>
 <aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>First note</aside>
 <aside id="fn2" class="footnote" role="doc-footnote"><a href="#fnref2" class="footnote-back" role="doc-backlink"><sup>2</sup></a>Second note</aside>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('footnotes in different paragraphs', () => {
@@ -90,14 +91,14 @@ Second paragraph[^2].
 <p>Second paragraph<a id="fnref2" href="#fn2" class="footnote-ref" role="doc-noteref"><sup>2</sup></a>.</p>
 <aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>First note</aside>
 <aside id="fn2" class="footnote" role="doc-footnote"><a href="#fnref2" class="footnote-back" role="doc-backlink"><sup>2</sup></a>Second note</aside>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('no footnotes present', () => {
   const md = `Just plain text.`;
   const received = stringify(md);
   const expected = `<p>Just plain text.</p>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('aside at definition position, not call position', () => {
@@ -110,7 +111,7 @@ one more line
   const expected = `<p>test<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></p>
 <p>one more line</p>
 <aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>footnote body</aside>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('aside placed at definition position outside transparent element', () => {
@@ -126,7 +127,7 @@ Text with footnote[^1].
 <p>Text with footnote<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
 </del>
 <aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Deleted footnote</aside>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('aside escapes recursively through nested transparent elements', () => {
@@ -136,7 +137,7 @@ test('aside escapes recursively through nested transparent elements', () => {
   const received = stringify(md);
   const expected = `<p><del><ins>Text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></ins></del> after.</p>
 <aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Nested footnote</aside>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('call props on reference', () => {
@@ -146,7 +147,7 @@ test('call props on reference', () => {
   const received = stringify(md, { mode: 'dpub', call: { class: 'my-ref' } });
   const expected = `<p>Reference<a id="fnref1" href="#fn1" class="my-ref" role="doc-noteref"><sup>1</sup></a>.</p>
 <aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Footnote content</aside>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('body props on aside', () => {
@@ -156,7 +157,7 @@ test('body props on aside', () => {
   const received = stringify(md, { mode: 'dpub', body: { class: 'my-note' } });
   const expected = `<p>Reference<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
 <aside id="fn1" class="my-note" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Footnote content</aside>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('body factory can customize backlink', () => {
@@ -174,7 +175,7 @@ test('body factory can customize backlink', () => {
   });
   const expected = `<p>Reference<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
 <aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>) Footnote content</aside>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('call factory selector class via shorthand', () => {
@@ -190,7 +191,7 @@ test('call factory selector class via shorthand', () => {
   });
   const expected = `<p>Reference<a class="foobar footnote-ref" id="fnref1" href="#fn1" role="doc-noteref"><sup>1</sup></a>.</p>
 <aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Footnote content</aside>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('body factory selector class via shorthand', () => {
@@ -206,7 +207,7 @@ test('body factory selector class via shorthand', () => {
   });
   const expected = `<p>Reference<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
 <aside class="foobar footnote" id="fn1" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Footnote content</aside>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('same footnote referenced from multiple locations', () => {
@@ -221,7 +222,7 @@ Ccc aaa[^a].
 <p>Ccc aaa<a id="fnref1-1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
 <aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Aaaaaa</aside>
 <aside id="fn2" class="footnote" role="doc-footnote"><a href="#fnref2" class="footnote-back" role="doc-backlink"><sup>2</sup></a>Bbbbbb</aside>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('outputs only the leading paragraph of a multi-block definition', () => {
@@ -235,7 +236,7 @@ test('outputs only the leading paragraph of a multi-block definition', () => {
   const received = stringify(md);
   const expected = `<p>Text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
 <aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>First paragraph.</aside>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('outputs an empty footnote when the definition does not start with a paragraph', () => {
@@ -247,7 +248,7 @@ test('outputs an empty footnote when the definition does not start with a paragr
   const received = stringify(md);
   const expected = `<p>Text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
 <aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a></aside>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('warns once when multiple blocks follow the leading paragraph', () => {
@@ -259,14 +260,12 @@ test('warns once when multiple blocks follow the leading paragraph', () => {
 
     - item`;
   const { messages } = process(md);
-  expect(messages.map(String)).toEqual([
+  assert.deepStrictEqual(messages.map(String), [
     '5:5-5:22: Footnote content after the first paragraph is omitted in `dpub` mode',
   ]);
-  expect(messages[0]).toMatchObject({
-    fatal: false,
-    source: 'remark-footnote-dpub',
-    ruleId: 'leading-paragraph',
-  });
+  assert.strictEqual(messages[0]?.fatal, false);
+  assert.strictEqual(messages[0]?.source, 'remark-footnote-dpub');
+  assert.strictEqual(messages[0]?.ruleId, 'leading-paragraph');
 });
 
 test('warns when a definition does not start with a paragraph', () => {
@@ -276,14 +275,12 @@ test('warns when a definition does not start with a paragraph', () => {
 
     Paragraph after the list.`;
   const { messages } = process(md);
-  expect(messages.map(String)).toEqual([
+  assert.deepStrictEqual(messages.map(String), [
     '3:7-3:13: Footnote definition does not start with a paragraph; content is omitted in `dpub` mode',
   ]);
-  expect(messages[0]).toMatchObject({
-    fatal: false,
-    source: 'remark-footnote-dpub',
-    ruleId: 'leading-paragraph',
-  });
+  assert.strictEqual(messages[0]?.fatal, false);
+  assert.strictEqual(messages[0]?.source, 'remark-footnote-dpub');
+  assert.strictEqual(messages[0]?.ruleId, 'leading-paragraph');
 });
 
 test('does not warn for single-paragraph footnotes', () => {
@@ -291,7 +288,7 @@ test('does not warn for single-paragraph footnotes', () => {
 
 [^1]: First line
     second line.`;
-  expect(process(md).messages).toEqual([]);
+  assert.deepStrictEqual(process(md).messages, []);
 });
 
 test('raw HTML in a reference footnote', () => {
@@ -301,14 +298,14 @@ test('raw HTML in a reference footnote', () => {
   const received = stringify(md);
   const expected = `<p>Text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
 <aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Press <kbd>K</kbd></aside>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('raw HTML in an inline footnote', () => {
   const md = `Text^[Press <kbd>K</kbd>].`;
   const received = stringify(md);
   const expected = `<p>Text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Press <kbd>K</kbd></aside>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 test('unclosed raw HTML ends with the footnote content', () => {
@@ -318,7 +315,7 @@ Second`;
   const received = stringify(md);
   const expected = `<p>First<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a><b>one</b></aside>
 <p>Second</p>`;
-  expect(received).toBe(expected);
+  assert.strictEqual(received, expected);
 });
 
 // Regression test for https://github.com/vivliostyle/vfm/issues/129
@@ -347,7 +344,7 @@ const expectInOrder = (received: string, fragments: string[]) => {
   fragments
     .map((fragment) => {
       const pos = received.indexOf(fragment);
-      expect(pos, `fragment not found: ${fragment}`).toBeGreaterThanOrEqual(0);
+      assert.ok(pos >= 0, `fragment not found: ${fragment}`);
       return { fragment, pos };
     })
     .flatMap((curr, i, arr) => {
@@ -355,10 +352,10 @@ const expectInOrder = (received: string, fragments: string[]) => {
       return prev === undefined ? [] : [{ prev, curr }];
     })
     .forEach(({ prev, curr }, i) => {
-      expect(
-        curr.pos,
+      assert.ok(
+        curr.pos > prev.pos,
         `fragments out of order at index ${i + 1}: ${curr.fragment}`,
-      ).toBeGreaterThan(prev.pos);
+      );
     });
 };
 

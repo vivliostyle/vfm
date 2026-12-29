@@ -1,9 +1,9 @@
-import { test } from 'vitest';
+import { test } from 'node:test';
 import { stripIndent } from 'common-tags';
 import type { Extension as FromMarkdownExtension } from 'mdast-util-from-markdown';
 import type { Processor } from 'unified';
 import { visit } from 'unist-util-visit';
-import { buildHtmlTestingCode, buildProcessorTestingCode } from './utils.js';
+import { buildHtmlTestingCode, buildProcessorTestingCode } from './utils.ts';
 
 test(
   'simple code',

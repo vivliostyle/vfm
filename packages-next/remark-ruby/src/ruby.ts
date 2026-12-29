@@ -10,12 +10,12 @@ import {
   rubyFromMarkdown,
   splitRubyBase,
   type Ruby,
-} from './mdast-util.js';
-import { ruby as rubySyntax } from './micromark-extension.js';
+} from './mdast-util.ts';
+import { ruby as rubySyntax } from './micromark-extension.ts';
 
-export type { Ruby, RubyData } from './mdast-util.js';
-export { RP_CLOSE, RP_OPEN, rubyFromMarkdown } from './mdast-util.js';
-export { ruby as rubySyntax } from './micromark-extension.js';
+export type { Ruby, RubyData } from './mdast-util.ts';
+export { RP_CLOSE, RP_OPEN, rubyFromMarkdown } from './mdast-util.ts';
+export { ruby as rubySyntax } from './micromark-extension.ts';
 
 /**
  * Whether `node` is a `ruby` node produced by {@link rubyFromMarkdown}.

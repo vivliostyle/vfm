@@ -1,7 +1,8 @@
 import type * as hast from 'hast';
 import { h } from 'hastscript';
-import { expect, test } from 'vitest';
-import { bodyOrRoot } from '../src/index.js';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { bodyOrRoot } from '../src/index.ts';
 
 const root = (...children: hast.RootContent[]): hast.Root => ({
   type: 'root',
@@ -15,20 +16,20 @@ test('the body of a document', () => {
     { type: 'text', value: '\n' },
     h('html', [h('head'), { type: 'text', value: '\n' }, body]),
   );
-  expect(bodyOrRoot(tree)).toBe(body);
+  assert.strictEqual(bodyOrRoot(tree), body);
 });
 
 test('the root of a fragment', () => {
   const tree = root(h('p', 'text'));
-  expect(bodyOrRoot(tree)).toBe(tree);
+  assert.strictEqual(bodyOrRoot(tree), tree);
 });
 
 test('the root when `html` has no `body`', () => {
   const tree = root(h('html', [h('head')]));
-  expect(bodyOrRoot(tree)).toBe(tree);
+  assert.strictEqual(bodyOrRoot(tree), tree);
 });
 
 test('a `body` that is not a child of `html` at the root is content', () => {
   const tree = root(h('div', [h('html', [h('body')])]), h('body'));
-  expect(bodyOrRoot(tree)).toBe(tree);
+  assert.strictEqual(bodyOrRoot(tree), tree);
 });

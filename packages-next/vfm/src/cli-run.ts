@@ -6,7 +6,7 @@ import {
   stringify,
   type StringifyMarkdownOptions,
   StringifyMarkdownOptionsSchema,
-} from './index.js';
+} from './index.ts';
 
 const usage = `
   Usage

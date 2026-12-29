@@ -2,7 +2,8 @@ import { fromHtml } from 'hast-util-from-html';
 import { toHtml } from 'hast-util-to-html';
 import { toHast } from 'mdast-util-to-hast';
 import * as v from 'valibot';
-import { expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
 import {
   DEFAULT_IGNORE,
   discardEastAsianLineBreaks,
@@ -11,7 +12,7 @@ import {
   type EastAsianLineBreaksOptions,
   EastAsianLineBreaksOptionsSchema,
   handlerInlineCode,
-} from '../src/index.js';
+} from '../src/index.ts';
 
 const transform = (html: string, options?: EastAsianLineBreaksOptions) => {
   const tree = fromHtml(html, { fragment: true });
@@ -21,7 +22,7 @@ const transform = (html: string, options?: EastAsianLineBreaksOptions) => {
 
 const ja = { lang: 'ja' };
 
-test.each<[string, string, EastAsianLineBreaksOptions, string]>([
+for (const [name, text, options, expected] of [
   [
     'between East Asian characters',
     '日本語の文章を書くときに、\n適当に改行を入れながら\n書けるようにしたい。',
@@ -124,12 +125,20 @@ test.each<[string, string, EastAsianLineBreaksOptions, string]>([
   ['consecutive line breaks', '日本語\n\n日本語', {}, '日本語日本語'],
   ['spaces without a line break', '日本語 日本語', {}, '日本語 日本語'],
   ['line breaks at the start and the end', '\n日本語\n', {}, '\n日本語\n'],
-])('rule: %s', (_, text, options, expected) => {
-  expect(transform(`<p>${text}</p>`, options)).toBe(`<p>${expected}</p>`);
-  expect(discardEastAsianLineBreaksInText(text, options.lang)).toBe(expected);
-});
+] satisfies [string, string, EastAsianLineBreaksOptions, string][]) {
+  test(`rule: ${name}`, () => {
+    assert.strictEqual(
+      transform(`<p>${text}</p>`, options),
+      `<p>${expected}</p>`,
+    );
+    assert.strictEqual(
+      discardEastAsianLineBreaksInText(text, options.lang),
+      expected,
+    );
+  });
+}
 
-test.each<[string, string, string]>([
+for (const [name, html, expected] of [
   [
     'inside an inline element',
     '<p><strong>インライン\n要素</strong></p>',
@@ -269,11 +278,13 @@ test.each<[string, string, string]>([
     '<p style="white-space: pre-line">日本語\n日本語</p>',
     '<p style="white-space: pre-line">日本語日本語</p>',
   ],
-])('element: %s', (_, html, expected) => {
-  expect(transform(html)).toBe(expected);
-});
+] satisfies [string, string, string][]) {
+  test(`element: ${name}`, () => {
+    assert.strictEqual(transform(html), expected);
+  });
+}
 
-test.each<[string, string, EastAsianLineBreaksOptions, string]>([
+for (const [name, html, options, expected] of [
   [
     'an element in another language does not take the punctuation rule',
     '<div lang="en"><p>日本語、\nEnglish</p></div>',
@@ -310,14 +321,16 @@ test.each<[string, string, EastAsianLineBreaksOptions, string]>([
     {},
     '<p>English<span lang="ja">、</span>\nEnglish</p>',
   ],
-])('language: %s', (_, html, options, expected) => {
-  expect(transform(html, options)).toBe(expected);
-});
+] satisfies [string, string, EastAsianLineBreaksOptions, string][]) {
+  test(`language: ${name}`, () => {
+    assert.strictEqual(transform(html, options), expected);
+  });
+}
 
 const verse =
   '<div class="verse"><p>古池や\n蛙飛びこむ</p></div><pre>日本語\n日本語</pre>';
 
-test.each<[string, string | undefined, string]>([
+for (const [name, ignore, expected] of [
   [
     'default',
     undefined,
@@ -343,40 +356,43 @@ test.each<[string, string | undefined, string]>([
     '',
     '<div class="verse"><p>古池や蛙飛びこむ</p></div><pre>日本語日本語</pre>',
   ],
-])('ignore: %s', (_, ignore, expected) => {
-  expect(transform(verse, ignore === undefined ? {} : { ignore })).toBe(
-    expected,
-  );
-});
+] satisfies [string, string | undefined, string][]) {
+  test(`ignore: ${name}`, () => {
+    assert.strictEqual(
+      transform(verse, ignore === undefined ? {} : { ignore }),
+      expected,
+    );
+  });
+}
 
 test('ignore: an ignored inline element is not a character', () => {
-  expect(
+  assert.strictEqual(
     transform('<p>一<span class="x">二\n三</span>\n四</p>', { ignore: '.x' }),
-  ).toBe('<p>一<span class="x">二\n三</span>\n四</p>');
+    '<p>一<span class="x">二\n三</span>\n四</p>',
+  );
 });
 
 test('ignore: an attribute selector selects a style attribute', () => {
   const html =
     '<p style="white-space: pre-line">日本語\n日本語</p><p>日本語\n日本語</p>';
-  expect(
+  assert.strictEqual(
     transform(html, { ignore: `${DEFAULT_IGNORE}, [style*="white-space"]` }),
-  ).toBe(
     '<p style="white-space: pre-line">日本語\n日本語</p><p>日本語日本語</p>',
   );
 });
 
 test('ignore: the default is the elements that preserve line breaks', () => {
-  expect(DEFAULT_IGNORE).toBe('pre, listing, plaintext, xmp, textarea');
+  assert.strictEqual(DEFAULT_IGNORE, 'pre, listing, plaintext, xmp, textarea');
 });
 
 test('ignore: script and style are kept with any selector', () => {
   const html =
     '<script>\n// コメント\n変数 = 1;\n</script><style>\n/* 日本語 */\n日本語 {}\n</style>';
-  expect(transform(html, { ignore: '' })).toBe(html);
+  assert.strictEqual(transform(html, { ignore: '' }), html);
 });
 
 test('ignore: an invalid selector is an error', () => {
-  expect(() => transform('<p>本文</p>', { ignore: 'pre,,' })).toThrow();
+  assert.throws(() => transform('<p>本文</p>', { ignore: 'pre,,' }));
 });
 
 const transformDocument = (html: string) => {
@@ -386,21 +402,19 @@ const transformDocument = (html: string) => {
 };
 
 test('document: the language of `<html>` is that of the title and the content', () => {
-  expect(
+  assert.strictEqual(
     transformDocument(
       '<!doctype html><html lang="ja"><head><title>見出し、\nHeading</title></head><body><p>日本語、\nEnglish</p></body></html>',
     ),
-  ).toBe(
     '<!doctype html><html lang="ja"><head><title>見出し、Heading</title></head><body><p>日本語、English</p></body></html>',
   );
 });
 
 test('document: the language of `<body>` is that of the content alone', () => {
-  expect(
+  assert.strictEqual(
     transformDocument(
       '<!doctype html><html lang="ja"><head><title>見出し、\nHeading</title></head><body lang="en"><p>日本語、\nEnglish</p></body></html>',
     ),
-  ).toBe(
     '<!doctype html><html lang="ja"><head><title>見出し、Heading</title></head><body lang="en"><p>日本語、\nEnglish</p></body></html>',
   );
 });
@@ -408,7 +422,7 @@ test('document: the language of `<body>` is that of the content alone', () => {
 test('document: the other contents of `<head>` are kept', () => {
   const html =
     '<!doctype html><html><head>\n<meta charset="utf-8">\n<script>\n// コメント\n変数 = 1;\n</script>\n<style>\n日本語\n日本語 {}\n</style>\n</head><body></body></html>';
-  expect(transformDocument(html)).toBe(html);
+  assert.strictEqual(transformDocument(html), html);
 });
 
 test('document: a selector of `ignore` can select `<body>`', () => {
@@ -416,26 +430,32 @@ test('document: a selector of `ignore` can select `<body>`', () => {
     '<!doctype html><html><head><title>題名\n続き</title></head><body class="verse"><p>日本語\n日本語</p></body></html>',
   );
   eastAsianLineBreaks({ ignore: 'body.verse' })(tree);
-  expect(toHtml(tree)).toBe(
+  assert.strictEqual(
+    toHtml(tree),
     '<!doctype html><html><head><title>題名続き</title></head><body class="verse"><p>日本語\n日本語</p></body></html>',
   );
 });
 
 test('the tree is changed in place', () => {
   const tree = fromHtml('<p>日本語\n日本語</p>', { fragment: true });
-  expect(discardEastAsianLineBreaks(tree)).toBeUndefined();
-  expect(toHtml(tree)).toBe('<p>日本語日本語</p>');
+  assert.strictEqual(discardEastAsianLineBreaks(tree), undefined);
+  assert.strictEqual(toHtml(tree), '<p>日本語日本語</p>');
 });
 
 test('options schema', () => {
-  expect(
+  assert.strictEqual(
     v.safeParse(EastAsianLineBreaksOptionsSchema, { lang: 'ja', ignore: 'pre' })
       .success,
-  ).toBe(true);
-  expect(v.safeParse(EastAsianLineBreaksOptionsSchema, {}).success).toBe(true);
-  expect(
+    true,
+  );
+  assert.strictEqual(
+    v.safeParse(EastAsianLineBreaksOptionsSchema, {}).success,
+    true,
+  );
+  assert.strictEqual(
     v.safeParse(EastAsianLineBreaksOptionsSchema, { ignore: ['pre'] }).success,
-  ).toBe(false);
+    false,
+  );
 });
 
 test('handlerInlineCode keeps the line breaks of a code span', () => {
@@ -446,9 +466,12 @@ test('handlerInlineCode keeps the line breaks of a code span', () => {
   const withHandler = toHast(paragraph, {
     handlers: { inlineCode: handlerInlineCode },
   });
-  expect(toHtml(withHandler)).toBe('<p><code>コード\nスパン</code></p>');
-  expect(toHtml(toHast(paragraph))).toBe('<p><code>コード スパン</code></p>');
+  assert.strictEqual(toHtml(withHandler), '<p><code>コード\nスパン</code></p>');
+  assert.strictEqual(
+    toHtml(toHast(paragraph)),
+    '<p><code>コード スパン</code></p>',
+  );
 
   eastAsianLineBreaks()(withHandler);
-  expect(toHtml(withHandler)).toBe('<p><code>コードスパン</code></p>');
+  assert.strictEqual(toHtml(withHandler), '<p><code>コードスパン</code></p>');
 });

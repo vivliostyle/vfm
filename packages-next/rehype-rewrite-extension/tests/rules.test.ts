@@ -1,10 +1,11 @@
-import { describe, expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
 import type * as unist from 'unist';
 import {
   rewriteExtension,
   type RewriteExtensionOptions,
-} from '../src/index.js';
-import { markdownToHtml } from './utils.js';
+} from '../src/index.ts';
+import { markdownToHtml } from './utils.ts';
 
 type ElementTree = {
   type: 'root';
@@ -57,7 +58,7 @@ const runElementRewrite = (
 
 describe('rewriteExtension: rules', () => {
   test('rewrites an element matched by a selector', () => {
-    expect(
+    assert.strictEqual(
       runElementRewrite('a', './x.md', [
         {
           selector: 'a[href]',
@@ -65,7 +66,8 @@ describe('rewriteExtension: rules', () => {
           resolver: markdownToHtml,
         },
       ]),
-    ).toBe('./x.html');
+      './x.html',
+    );
   });
 
   test('rewrites elements matched by any selector', () => {
@@ -73,12 +75,12 @@ describe('rewriteExtension: rules', () => {
       { selector: 'a[href]', property: 'href', resolver: markdownToHtml },
       { selector: 'area[href]', property: 'href', resolver: markdownToHtml },
     ];
-    expect(runElementRewrite('a', './x.md', rules)).toBe('./x.html');
-    expect(runElementRewrite('area', './x.md', rules)).toBe('./x.html');
+    assert.strictEqual(runElementRewrite('a', './x.md', rules), './x.html');
+    assert.strictEqual(runElementRewrite('area', './x.md', rules), './x.html');
   });
 
   test('leaves an unmatched element unchanged', () => {
-    expect(
+    assert.strictEqual(
       runElementRewrite('area', './x.md', [
         {
           selector: 'a[href]',
@@ -86,11 +88,12 @@ describe('rewriteExtension: rules', () => {
           resolver: markdownToHtml,
         },
       ]),
-    ).toBe('./x.md');
+      './x.md',
+    );
   });
 
   test('leaves the tree unchanged when rules is empty', () => {
-    expect(runElementRewrite('a', './x.md', [])).toBe('./x.md');
+    assert.strictEqual(runElementRewrite('a', './x.md', []), './x.md');
   });
 
   test('uses the property and resolver configured for each selector', () => {
@@ -125,8 +128,8 @@ describe('rewriteExtension: rules', () => {
         },
       ],
     })(tree as unknown as unist.Node);
-    expect(tree.children[0]!.properties.href).toBe('./chapter.html');
-    expect(tree.children[1]!.properties.src).toBe('./image.png');
+    assert.strictEqual(tree.children[0]!.properties.href, './chapter.html');
+    assert.strictEqual(tree.children[1]!.properties.src, './image.png');
   });
 
   test('rewrites a property that the rule names as an attribute', () => {
@@ -146,7 +149,7 @@ describe('rewriteExtension: rules', () => {
         { selector: 'a', property: 'data-href', resolver: markdownToHtml },
       ],
     })(tree as unknown as unist.Node);
-    expect(tree.children[0]!.properties).toEqual({
+    assert.deepStrictEqual(tree.children[0]!.properties, {
       dataHref: './chapter.html',
     });
   });
@@ -179,7 +182,8 @@ describe('rewriteExtension: rules', () => {
         },
       ],
     })(tree as unknown as unist.Node);
-    expect(tree.children[0]!.children[0]!.properties.href).toBe(
+    assert.strictEqual(
+      tree.children[0]!.children[0]!.properties.href,
       './nested.html',
     );
   });

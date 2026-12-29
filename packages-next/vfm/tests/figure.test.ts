@@ -1,4 +1,5 @@
-import { describe, expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
 import { stripIndent } from 'common-tags';
 import type { Root } from 'hast';
 import type { Extension as FromMarkdownExtension } from 'mdast-util-from-markdown';
@@ -8,8 +9,8 @@ import {
   readMetadata,
   type StringifyMarkdownOptions,
   VFM,
-} from '../src/index.js';
-import { buildHtmlTestingCode, buildProcessorTestingCode } from './utils.js';
+} from '../src/index.ts';
+import { buildHtmlTestingCode, buildProcessorTestingCode } from './utils.ts';
 
 test(
   'simple figure output',
@@ -266,24 +267,22 @@ test(
   ),
 );
 
-test.each(['paragraph', 'figure', 'figure-with-figcaption'])(
-  'the removed `captionlessImagePolicy` option is ignored: %s',
-  (value) => {
+for (const value of ['paragraph', 'figure', 'figure-with-figcaption']) {
+  test(`the removed \`captionlessImagePolicy\` option is ignored: ${value}`, () => {
     // The option is gone from the type, so pass it as a caller without type
     // checking would.
     const options: Record<string, unknown> = {
       partial: true,
       captionlessImagePolicy: value,
     };
-    expect(
+    assert.strictEqual(
       String(
         VFM(options as StringifyMarkdownOptions).processSync('![](./img.png)'),
       ),
-    ).toBe(
       `<figure><img src="./img.png" alt=""><figcaption aria-hidden="true"></figcaption></figure>`,
     );
-  },
-);
+  });
+}
 
 test(
   'inline image without caption is not a figure',
@@ -820,7 +819,7 @@ test(
   ),
 );
 
-test.each([
+for (const [name, markdown, expected] of [
   [
     'that differs from the caption',
     '![**caption**](img.png){alt="alt text"}',
@@ -856,13 +855,12 @@ test.each([
     '<figure><img src="img.png" alt="alt text"><figcaption>caption</figcaption></figure>',
     `<figure><img src="img.png" alt="alt text"><figcaption>caption</figcaption></figure>`,
   ],
-])(
-  'parseFigcaptionAsInline keeps an explicit alt %s',
-  (_, markdown, expected) =>
+] as const) {
+  test(`parseFigcaptionAsInline keeps an explicit alt ${name}`, () =>
     buildHtmlTestingCode(markdown, expected, {
       parseFigcaptionAsInline: true,
-    })(),
-);
+    })());
+}
 
 test(
   'parseFigcaptionAsInline derives the alt of a raw HTML figure whose image has none',
@@ -909,7 +907,7 @@ test('parseFigcaptionAsInline gives preHast plugins the alt derived from the cap
     `<figure><img src="img.png" alt="a"><figcaption aria-hidden="true"></figcaption></figure>`,
     { parseFigcaptionAsInline: true, plugins: { preHast: [emptyCaptions] } },
   )();
-  expect(alts).toEqual(['a']);
+  assert.deepStrictEqual(alts, ['a']);
 });
 
 test(
@@ -957,24 +955,24 @@ test('parseFigcaptionAsInline can be disabled via YAML frontmatter (vfm:)', () =
     ---
     ![**bold**](img.png)
   `;
-  expect(String(VFM({}, readMetadata(input)).processSync(input))).toBe(
+  assert.strictEqual(
+    String(VFM({}, readMetadata(input)).processSync(input)),
     `<figure><img src="img.png" alt="bold"><figcaption aria-hidden="true">bold</figcaption></figure>`,
   );
 });
 
-test.each([
+for (const [marker, label] of [
   ['#', '# **x**'],
   ['1.', '1. **x**'],
   ['-', '- **x**'],
-])(
-  'parseFigcaptionAsInline keeps a leading block marker %s literal and renders the inline markup after it',
-  (marker, label) =>
+] as const) {
+  test(`parseFigcaptionAsInline keeps a leading block marker ${marker} literal and renders the inline markup after it`, () =>
     buildHtmlTestingCode(
       `![${label}](img.png)`,
       `<figure><img src="img.png" alt="${marker} x"><figcaption aria-hidden="true">${marker} <strong>x</strong></figcaption></figure>`,
       { parseFigcaptionAsInline: true },
-    )(),
-);
+    )());
+}
 
 test(
   'parseFigcaptionAsInline excludes aria-hidden caption content from alt',
@@ -1016,10 +1014,14 @@ test('parseFigcaptionAsInline reaches alt parity between a raw-HTML and a Markdo
     /<img src="outer\.png" alt="([^"]*)"/.exec(html)?.[1];
 
   const raw = process('![x <img alt=y src=inner.png> z](outer.png)');
-  expect(raw).toBe(
+  assert.strictEqual(
+    raw,
     `<figure><img src="outer.png" alt="x y z"><figcaption aria-hidden="true">x <img alt="y" src="inner.png"> z</figcaption></figure>`,
   );
-  expect(altOf(raw)).toBe(altOf(process('![x ![y](inner.png) z](outer.png)')));
+  assert.strictEqual(
+    altOf(raw),
+    altOf(process('![x ![y](inner.png) z](outer.png)')),
+  );
 });
 
 test(
@@ -1069,7 +1071,7 @@ test(
 const multilineCaption =
   '<figure><img src="i.png" alt="line one\ntwo end"><figcaption aria-hidden="true">line <strong>one\ntwo</strong> end</figcaption></figure>';
 
-test.each([
+for (const [name, markdown, expected] of [
   ['a paragraph', '![line **one\ntwo** end](i.png)', multilineCaption],
   [
     'a blockquote',
@@ -1086,13 +1088,12 @@ test.each([
     '> - ![line **one\n>   two** end](i.png)',
     `<blockquote>\n<ul>\n<li>\n${multilineCaption}\n</li>\n</ul>\n</blockquote>`,
   ],
-])(
-  'parseFigcaptionAsInline renders every line of a caption in %s',
-  (_, markdown, expected) =>
+] as const) {
+  test(`parseFigcaptionAsInline renders every line of a caption in ${name}`, () =>
     buildHtmlTestingCode(markdown, expected, {
       parseFigcaptionAsInline: true,
-    })(),
-);
+    })());
+}
 
 test(
   'parseFigcaptionAsInline applies the VFM syntaxes on a continuation line in a blockquote',
@@ -1130,9 +1131,8 @@ test(
   ),
 );
 
-describe.each([true, false])(
-  'white space in the image label with parseFigcaptionAsInline: %s',
-  (parseFigcaptionAsInline) => {
+for (const parseFigcaptionAsInline of [true, false] as const) {
+  describe(`white space in the image label with parseFigcaptionAsInline: ${parseFigcaptionAsInline}`, () => {
     test(
       'stays at both ends of the caption',
       buildHtmlTestingCode(
@@ -1150,8 +1150,8 @@ describe.each([true, false])(
         { parseFigcaptionAsInline },
       ),
     );
-  },
-);
+  });
+}
 
 test(
   'parseFigcaptionAsInline keeps the plain-text alt of an image inside a paragraph',
@@ -1189,8 +1189,8 @@ test('parseFigcaptionAsInline works on a processor copied from one that was used
   const expected = `<figure><img src="img.png" alt="a b"><figcaption aria-hidden="true"><strong>a</strong> b</figcaption></figure>`;
   const processor = VFM({ partial: true, parseFigcaptionAsInline: true });
 
-  expect(String(processor.processSync(input))).toBe(expected);
-  expect(String(processor().processSync(input))).toBe(expected);
+  assert.strictEqual(String(processor.processSync(input)), expected);
+  assert.strictEqual(String(processor().processSync(input)), expected);
 });
 
 test('parseFigcaptionAsInline keeps the caption when a transform of a syntax extension returns a new tree', () => {

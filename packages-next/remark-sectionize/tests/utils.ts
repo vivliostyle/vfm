@@ -5,7 +5,7 @@ import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import { unified } from 'unified';
-import { mdast as section } from '../src/section.js';
+import { mdast as section } from '../src/section.ts';
 
 /**
  * Render Markdown through remark-gfm, the VFM attribute plugin (for

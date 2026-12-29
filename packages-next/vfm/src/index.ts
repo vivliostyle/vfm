@@ -3,13 +3,13 @@ import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
 import { unified, type Processor } from 'unified';
 import * as v from 'valibot';
-import { SerializablePluginOptionsSchema } from './plugins/options.js';
-import { type Metadata, readMetadata } from './plugins/metadata.js';
-import { PluginsOptionsSchema } from './plugins/plugins.js';
-import { ReplaceOptionsSchema, type ReplaceRule } from './plugins/replace.js';
-import { reviveParse as markdown } from './revive-parse.js';
-import { reviveRehype as html } from './revive-rehype.js';
-import { debug, inspect } from './utils.js';
+import { SerializablePluginOptionsSchema } from './plugins/options.ts';
+import { type Metadata, readMetadata } from './plugins/metadata.ts';
+import { PluginsOptionsSchema } from './plugins/plugins.ts';
+import { ReplaceOptionsSchema, type ReplaceRule } from './plugins/replace.ts';
+import { reviveParse as markdown } from './revive-parse.ts';
+import { reviveRehype as html } from './revive-rehype.ts';
+import { debug, inspect } from './utils.ts';
 
 // Load the augmentation of `mdast` that adds the nodes of remark-math,
 // `inlineMath` and `math`. TypeScript emits a re-export to the declaration
@@ -17,7 +17,7 @@ import { debug, inspect } from './utils.js';
 export type {} from 'mdast-util-math';
 
 // Expose metadata reading by VFM
-export * from './plugins/metadata.js';
+export * from './plugins/metadata.ts';
 
 // Re-export per-plugin schemas + their derived types so downstream consumers
 // (e.g. vivliostyle-cli's config schema) can compose VFM options through the
@@ -28,8 +28,8 @@ export {
   LineBreaksOptionsSchema,
   type LineBreaksMode,
   type LineBreaksOptions,
-} from './plugins/line-breaks.js';
-export { CodeOptionsSchema, type CodeOptions } from './plugins/code.js';
+} from './plugins/line-breaks.ts';
+export { CodeOptionsSchema, type CodeOptions } from './plugins/code.ts';
 export {
   ImgFigcaptionOrderSchema,
   FigureOptionsSchema,
@@ -37,11 +37,11 @@ export {
   type ImgFigcaptionOrder,
   type FigureOptions,
   type FigcaptionInlineOptions,
-} from './plugins/figure.js';
+} from './plugins/figure.ts';
 export {
   DocumentSerializableOptionsSchema,
   type DocumentOptions,
-} from './plugins/document.js';
+} from './plugins/document.ts';
 export {
   FootnoteModeSchema,
   FootnoteOptionsSchema,
@@ -53,17 +53,17 @@ export {
   type DpubBodyFactory,
   type GcpmBodyFactory,
   type GcpmDuplicatedCallFactory,
-} from './plugins/footnotes.js';
+} from './plugins/footnotes.ts';
 export {
   ReplaceRuleSchema,
   ReplaceOptionsSchema,
   type ReplaceRule,
   type ReplaceOptions,
-} from './plugins/replace.js';
+} from './plugins/replace.ts';
 export {
   RewriteRelativeHrefExtensionsOptionsSchema,
   type RewriteRelativeHrefExtensionsOptions,
-} from './plugins/rewrite-relative-href-extensions.js';
+} from './plugins/rewrite-relative-href-extensions.ts';
 export {
   TableOptionsSchema,
   TableCellHookSchema,
@@ -78,18 +78,18 @@ export {
   type TableCellPreset,
   type TableOptions,
   type YamlTableOptions,
-} from './plugins/table.js';
+} from './plugins/table.ts';
 export {
   PluginsOptionsSchema,
   UserPluginsSchema,
   type HandlerFactory,
   type PluginsOptions,
   type UserPlugins,
-} from './plugins/plugins.js';
+} from './plugins/plugins.ts';
 export {
   SerializablePluginOptionsSchema,
   type SerializablePluginOptions,
-} from './plugins/options.js';
+} from './plugins/options.ts';
 
 // The raw intersect schema. Kept internal so its inferred TS type does not
 // leak `.pnpm/...` paths through pnpm-isolated downstream installs. The

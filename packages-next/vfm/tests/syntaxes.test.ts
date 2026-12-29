@@ -1,7 +1,8 @@
 import type { Nodes, Root } from 'mdast';
 import { visit } from 'unist-util-visit';
-import { expect, test } from 'vitest';
-import { VFM } from '../src/index.js';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { VFM } from '../src/index.ts';
 
 // Replaces the remark 8 `defs.test.ts`, which inspected
 // `Parser.prototype.inlineMethods` to check that the VFM tokenizers were
@@ -47,29 +48,29 @@ const typesOf = (tree: Nodes): string[] => {
 };
 
 test('the default processor parses every VFM syntax into its node', () => {
-  expect(typesOf(parse())).toEqual(
-    expect.arrayContaining([
-      // remark-frontmatter
-      'yaml',
-      // remark-gfm
-      'table',
-      'footnoteReference',
-      'footnoteDefinition',
-      'delete',
-      // remark-math
-      'inlineMath',
-      'math',
-      // VFM
-      'ruby',
-      'footnote',
-    ]),
-  );
+  const types = typesOf(parse());
+  const missing = [
+    // remark-frontmatter
+    'yaml',
+    // remark-gfm
+    'table',
+    'footnoteReference',
+    'footnoteDefinition',
+    'delete',
+    // remark-math
+    'inlineMath',
+    'math',
+    // VFM
+    'ruby',
+    'footnote',
+  ].filter((type) => !types.includes(type));
+  assert.deepStrictEqual(missing, []);
 });
 
 test('attributes are attached as hProperties', () => {
   const tree = parse();
   const heading = tree.children.find((node) => node.type === 'heading');
-  expect(heading?.data?.hProperties).toStrictEqual({
+  assert.deepStrictEqual(heading?.data?.hProperties, {
     id: 'id',
     className: ['cls'],
   });
@@ -77,6 +78,6 @@ test('attributes are attached as hProperties', () => {
   visit(tree, 'strong', (node) => {
     strong.push(node);
   });
-  expect(strong).toHaveLength(1);
-  expect(strong[0]?.data?.hProperties).toStrictEqual({ className: ['x'] });
+  assert.strictEqual(strong.length, 1);
+  assert.deepStrictEqual(strong[0]?.data?.hProperties, { className: ['x'] });
 });

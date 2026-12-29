@@ -1,22 +1,23 @@
 import type * as hast from 'hast';
-import { describe, expect, test } from 'vitest';
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
 import {
   applyElementFactory,
   buildElement,
   type ElementFactory,
-} from '../src/index.js';
+} from '../src/index.ts';
 
 describe('buildElement', () => {
   test('with no customizer, emits the structural props on the given tag', () => {
     const el = buildElement('td', { id: 's' }, [], undefined);
-    expect(el.tagName).toBe('td');
-    expect(el.properties).toMatchObject({ id: 's' });
+    assert.strictEqual(el.tagName, 'td');
+    assert.partialDeepStrictEqual(el.properties, { id: 's' });
   });
 
   test('with a Properties customizer, user props win over structural', () => {
     const el = buildElement('td', { id: 's' }, [], { id: 'u' });
-    expect(el.tagName).toBe('td');
-    expect(el.properties).toMatchObject({ id: 'u' });
+    assert.strictEqual(el.tagName, 'td');
+    assert.partialDeepStrictEqual(el.properties, { id: 'u' });
   });
 
   test('with a Factory using a tag-less shorthand, substitutes the caller tag', () => {
@@ -28,8 +29,8 @@ describe('buildElement', () => {
       () =>
         h('.cell');
     const el = buildElement('th', {}, [], factory);
-    expect(el.tagName).toBe('th');
-    expect(el.properties?.className).toEqual(['cell']);
+    assert.strictEqual(el.tagName, 'th');
+    assert.deepStrictEqual(el.properties?.className, ['cell']);
   });
 
   test('with a Factory naming an explicit tag, preserves it over the caller tag', () => {
@@ -41,7 +42,7 @@ describe('buildElement', () => {
         () =>
           h('td'),
     );
-    expect(el.tagName).toBe('td');
+    assert.strictEqual(el.tagName, 'td');
   });
 
   test('a Factory receives the structural props and children per element', () => {
@@ -54,8 +55,8 @@ describe('buildElement', () => {
         (properties, children) =>
           h('td', properties, h('span', children)),
     );
-    expect(el.properties).toMatchObject({ id: 's' });
-    expect(el.children).toEqual([
+    assert.partialDeepStrictEqual(el.properties, { id: 's' });
+    assert.deepStrictEqual(el.children, [
       { type: 'element', tagName: 'span', properties: {}, children: [child] },
     ]);
   });
@@ -73,6 +74,6 @@ describe('applyElementFactory', () => {
       properties: {},
       children: [],
     })) as unknown as ElementFactory<'td', hast.Properties>;
-    expect(() => applyElementFactory(legacy)).toThrow(TypeError);
+    assert.throws(() => applyElementFactory(legacy), TypeError);
   });
 });
