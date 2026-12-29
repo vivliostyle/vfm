@@ -134,10 +134,18 @@ test('every option', () => {
     'dpub',
     '--table-cell',
     'align-class',
+    '--insert-code-break-marker-break-at-em',
+    '37.5',
+    '--insert-code-break-marker-mark-em',
+    '1.5',
     'input.md',
   ]);
   assert.strictEqual(filepath, 'input.md');
   assert.strictEqual(options.partial, true);
+  assert.deepStrictEqual(options.insertCodeBreakMarker, {
+    breakAtEm: 37.5,
+    markEm: 1.5,
+  });
   assert.strictEqual(options.title, 'Title');
   assert.strictEqual(options.language, 'ja');
   assert.strictEqual(options.lineBreaks, 'east-asian');
@@ -258,6 +266,80 @@ test('value that is not one of the choices', async () => {
     message:
       'Invalid type: Expected ("img-figcaption" | "figcaption-img") but received "foo"',
   });
+});
+
+test('--insert-code-break-marker-break-at-em that is not a positive number', () => {
+  for (const value of ['foo', '', '0', '-1', 'Infinity']) {
+    assert.throws(
+      () =>
+        parseCliArgs([
+          `--insert-code-break-marker-break-at-em=${value}`,
+          '--insert-code-break-marker-mark-em=1.5',
+        ]),
+      { name: 'ValiError' },
+    );
+  }
+});
+
+test('--insert-code-break-marker-break-at-em without --insert-code-break-marker-mark-em', () => {
+  assert.throws(
+    () => parseCliArgs(['--insert-code-break-marker-break-at-em=40']),
+    { name: 'ValiError' },
+  );
+});
+
+test('--insert-code-break-marker-mark-em accepts 0', () => {
+  assert.deepStrictEqual(
+    parseConvert([
+      '--insert-code-break-marker-break-at-em=40',
+      '--insert-code-break-marker-mark-em=0',
+    ]).options.insertCodeBreakMarker,
+    { breakAtEm: 40, markEm: 0 },
+  );
+});
+
+test('--insert-code-break-marker-mark-em that is not a number of 0 or more', () => {
+  for (const value of ['foo', '', '-1', 'Infinity']) {
+    assert.throws(
+      () =>
+        parseCliArgs([
+          '--insert-code-break-marker-break-at-em=40',
+          `--insert-code-break-marker-mark-em=${value}`,
+        ]),
+      { name: 'ValiError' },
+    );
+  }
+});
+
+test('--insert-code-break-marker-tab-stop-em sets `tabStopEm` with or without the row width', () => {
+  assert.deepStrictEqual(
+    parseConvert([
+      '--insert-code-break-marker-break-at-em=40',
+      '--insert-code-break-marker-mark-em=1.5',
+      '--insert-code-break-marker-tab-stop-em=4',
+    ]).options.insertCodeBreakMarker,
+    { breakAtEm: 40, markEm: 1.5, tabStopEm: 4 },
+  );
+  assert.deepStrictEqual(
+    parseConvert([
+      '--insert-code-break-marker-mark-em=1.5',
+      '--insert-code-break-marker-tab-stop-em=4',
+    ]).options.insertCodeBreakMarker,
+    { markEm: 1.5, tabStopEm: 4 },
+  );
+});
+
+test('--insert-code-break-marker-tab-stop-em that is not a positive number', () => {
+  for (const value of ['foo', '', '0', '-1', 'Infinity']) {
+    assert.throws(
+      () =>
+        parseCliArgs([
+          '--insert-code-break-marker-mark-em=1.5',
+          `--insert-code-break-marker-tab-stop-em=${value}`,
+        ]),
+      { name: 'ValiError' },
+    );
+  }
 });
 
 test('more than one file name', async () => {

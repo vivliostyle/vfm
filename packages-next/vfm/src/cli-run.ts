@@ -23,6 +23,9 @@ const usage = `
     --assign-id-to-figcaption    Assign ID to figcaption instead of img/code
     --languages-without-pre-class   Language of fenced code whose <pre> gets no language class (repeatable, e.g. mermaid)
     --wrap-code-lines            Wrap each line of code blocks in <span class="code-line">
+    --insert-code-break-marker-break-at-em   Row width in em for inserting break markers into long code lines (e.g. 40)
+    --insert-code-break-marker-mark-em   Width in em of the mark displayed at break markers (required with --insert-code-break-marker-break-at-em, e.g. 1.5)
+    --insert-code-break-marker-tab-stop-em   Distance between tab stops in em when inserting break markers (default: 2)
     --no-parse-figcaption-as-inline   Output figcaption as plain text instead of inline markdown (math, ruby, footnotes, etc.)
     --footnote                   Footnote output mode (pandoc, dpub, or gcpm)
     --table-cell                 How each table cell is emitted (align-attribute, align-class, or align-style)
@@ -48,6 +51,9 @@ const optionsConfig = {
   'assign-id-to-figcaption': { type: 'boolean' },
   'languages-without-pre-class': { type: 'string', multiple: true },
   'wrap-code-lines': { type: 'boolean' },
+  'insert-code-break-marker-break-at-em': { type: 'string' },
+  'insert-code-break-marker-mark-em': { type: 'string' },
+  'insert-code-break-marker-tab-stop-em': { type: 'string' },
   // The default. Declared so that the flag of the earlier versions is
   // accepted and can be negated as `--no-parse-figcaption-as-inline`.
   'parse-figcaption-as-inline': { type: 'boolean' },
@@ -107,6 +113,18 @@ export function parseCliArgs(args: string[]): CliCommand {
     );
   }
 
+  const breakMarkerWidths = Object.fromEntries(
+    [
+      ['breakAtEm', values['insert-code-break-marker-break-at-em']],
+      ['markEm', values['insert-code-break-marker-mark-em']],
+      ['tabStopEm', values['insert-code-break-marker-tab-stop-em']],
+    ].flatMap(([name, value]) =>
+      value === undefined
+        ? []
+        : [[name, value.trim() === '' ? Number.NaN : Number(value)]],
+    ),
+  );
+
   // `parseArgs` types the options that have choices as plain `string`, so
   // `v.parse` is needed to narrow them to their literal unions.
   const options = v.parse(StringifyMarkdownOptionsSchema, {
@@ -119,6 +137,10 @@ export function parseCliArgs(args: string[]): CliCommand {
     assignIdToFigcaption: values['assign-id-to-figcaption'],
     languagesWithoutPreClass: values['languages-without-pre-class'],
     wrapCodeLines: values['wrap-code-lines'],
+    insertCodeBreakMarker:
+      Object.keys(breakMarkerWidths).length === 0
+        ? undefined
+        : breakMarkerWidths,
     parseFigcaptionAsInline: values['parse-figcaption-as-inline'] ?? true,
     footnote: values.footnote,
     table:

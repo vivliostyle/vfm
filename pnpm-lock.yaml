@@ -155,6 +155,40 @@ importers:
         specifier: ^9.0.5
         version: 9.0.5
 
+  packages-next/rehype-insert-code-break-marker:
+    dependencies:
+      '@types/hast':
+        specifier: ^3.0.5
+        version: 3.0.5
+      '@types/unist':
+        specifier: ^3.0.0
+        version: 3.0.3
+      get-east-asian-width:
+        specifier: ^1.7.0
+        version: 1.7.0
+      hast-util-dom-attributes:
+        specifier: ^5.0.1
+        version: 5.0.1
+      hastscript:
+        specifier: ^9.0.1
+        version: 9.0.1
+      unist-builder:
+        specifier: ^4.0.0
+        version: 4.0.0
+      unist-util-visit-parents:
+        specifier: ^6.0.2
+        version: 6.0.2
+      valibot:
+        specifier: 1.4.2
+        version: 1.4.2(typescript@6.0.2)
+    devDependencies:
+      hast-util-from-html:
+        specifier: ^2.0.3
+        version: 2.0.3
+      hast-util-to-html:
+        specifier: ^9.0.5
+        version: 9.0.5
+
   packages-next/rehype-rewrite-extension:
     dependencies:
       '@types/hast':
@@ -579,6 +613,9 @@ importers:
       '@vivliostyle/rehype-east-asian-line-breaks-next':
         specifier: workspace:*
         version: link:../rehype-east-asian-line-breaks
+      '@vivliostyle/rehype-insert-code-break-marker-next':
+        specifier: workspace:*
+        version: link:../rehype-insert-code-break-marker
       '@vivliostyle/rehype-rewrite-extension-next':
         specifier: workspace:*
         version: link:../rehype-rewrite-extension

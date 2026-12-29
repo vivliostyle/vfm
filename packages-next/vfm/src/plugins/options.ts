@@ -7,6 +7,7 @@ import {
   FigureOptionsSchema,
 } from './figure.ts';
 import { FootnoteOptionsSchema } from './footnotes.ts';
+import { InsertCodeBreakMarkerOptionsSchema } from './insert-code-break-marker.ts';
 import { LineBreaksOptionsSchema } from './line-breaks.ts';
 import { RewriteRelativeHrefExtensionsOptionsSchema } from './rewrite-relative-href-extensions.ts';
 import { TableOptionsSchema } from './table.ts';
@@ -32,6 +33,7 @@ export const SerializablePluginOptionsSchema = v.intersect([
   FigcaptionInlineOptionsSchema,
   CodeOptionsSchema,
   WrapCodeLinesOptionsSchema,
+  InsertCodeBreakMarkerOptionsSchema,
   FootnoteOptionsSchema,
   RewriteRelativeHrefExtensionsOptionsSchema,
   TableOptionsSchema,

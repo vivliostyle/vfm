@@ -24,6 +24,10 @@ import {
   type FootnoteOptions,
 } from './plugins/footnotes.ts';
 import {
+  hast as insertCodeBreakMarker,
+  type InsertCodeBreakMarkerOptions,
+} from './plugins/insert-code-break-marker.ts';
+import {
   handlerInlineCode as inlineCode,
   hast as lineBreaks,
   type LineBreaksOptions,
@@ -59,6 +63,7 @@ import { partial } from './utils.ts';
 export type ReviveRehypeOptions = FigureOptions &
   FigcaptionInlineOptions &
   CodeOptions &
+  InsertCodeBreakMarkerOptions &
   FootnoteOptions &
   LineBreaksOptions &
   ReplaceOptions &
@@ -150,6 +155,7 @@ export const reviveRehype = (
       partial(lineBreaks, options),
       highlightCode,
       partial(wrapCodeLines, options),
+      partial(insertCodeBreakMarker, options),
       partial(replace, options),
       partial(rewriteExtension, {
         rules: relativeHrefRules(options.rewriteRelativeHrefExtensions),

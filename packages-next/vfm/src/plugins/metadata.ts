@@ -22,6 +22,7 @@ import {
   FigureOptionsSchema,
 } from './figure.ts';
 import { mdast as footnotes, YamlFootnoteOptionsSchema } from './footnotes.ts';
+import { InsertCodeBreakMarkerOptionsSchema } from './insert-code-break-marker.ts';
 import { LineBreaksOptionsSchema } from './line-breaks.ts';
 import { RewriteRelativeHrefExtensionsOptionsSchema } from './rewrite-relative-href-extensions.ts';
 import { YamlTableOptionsSchema } from './table.ts';
@@ -43,6 +44,7 @@ export const VFMSettingsSchema = v.intersect([
   FigcaptionInlineOptionsSchema,
   CodeOptionsSchema,
   WrapCodeLinesOptionsSchema,
+  InsertCodeBreakMarkerOptionsSchema,
   YamlFootnoteOptionsSchema,
   RewriteRelativeHrefExtensionsOptionsSchema,
   YamlTableOptionsSchema,
