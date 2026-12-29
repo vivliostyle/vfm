@@ -4,12 +4,13 @@ import { mdast as footnoteInline } from '@vivliostyle/remark-footnote-inline-nex
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
-import { unified } from 'unified';
+import { type PluggableList, unified } from 'unified';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   createDpubFootnotePlugin,
   type DpubFootnoteOptions,
+  settleDpubFootnotePositions,
 } from '../src/index.ts';
 
 /**
@@ -19,11 +20,13 @@ import {
  * `vfm/tests/footnotes.test.ts`.
  * @param md - Markdown source.
  * @param options - Footnote options.
+ * @param afterRaw - Plugins to run right after rehype-raw.
  * @returns Processed VFile with the rendered HTML as `value`.
  */
 const process = (
   md: string,
   options: DpubFootnoteOptions = { mode: 'dpub' },
+  afterRaw: PluggableList = [settleDpubFootnotePositions],
 ) => {
   const { toHastHandlers } = createDpubFootnotePlugin(options);
   return unified()
@@ -33,6 +36,7 @@ const process = (
       footnoteInline,
       [remarkRehype, { allowDangerousHtml: true, handlers: toHastHandlers }],
       rehypeRaw,
+      ...afterRaw,
       rehypeStringify,
     ])
     .processSync(md);
@@ -305,6 +309,72 @@ test('raw HTML in an inline footnote', () => {
   const received = stringify(md);
   const expected = `<p>Text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>Press <kbd>K</kbd></aside>`;
   assert.strictEqual(received, expected);
+});
+
+const noteref = (index: number) =>
+  `<a id="fnref${index}" href="#fn${index}" class="footnote-ref" role="doc-noteref"><sup>${index}</sup></a>`;
+
+const footnote = (index: number, content: string) =>
+  `<aside id="fn${index}" class="footnote" role="doc-footnote"><a href="#fnref${index}" class="footnote-back" role="doc-backlink"><sup>${index}</sup></a>${content}</aside>`;
+
+for (const [name, md, expected] of [
+  [
+    'a table',
+    '<table><tr><td>\n\nCell^[note]\n\n</td></tr></table>\n\nafter',
+    `<table><tbody><tr><td>\n<p>Cell${noteref(1)}</p>\n</td></tr></tbody></table>${footnote(1, 'note')}\n<p>after</p>`,
+  ],
+  [
+    'a list',
+    '<ul><li>\n\nitem^[note]\n\n</li></ul>\n\nafter',
+    `<ul><li>\n<p>item${noteref(1)}</p>\n</li></ul>${footnote(1, 'note')}\n<p>after</p>`,
+  ],
+  [
+    'a description list',
+    '<dl><dt>\n\nterm^[note]\n\n</dt><dd>desc</dd></dl>\n\nafter',
+    `<dl><dt>\n<p>term${noteref(1)}</p>\n</dt><dd>desc</dd></dl>${footnote(1, 'note')}\n<p>after</p>`,
+  ],
+] as const) {
+  test(`places an inline footnote after the raw HTML of ${name} that contains its call`, () => {
+    assert.strictEqual(stringify(md), expected);
+  });
+}
+
+test('keeps the order of inline footnotes placed after the same raw HTML table', () => {
+  assert.strictEqual(
+    stringify(
+      '<table><tr><td>\n\nA^[one]\n\n</td><td>\n\nB^[two]\n\n</td></tr></table>\n\nafter',
+    ),
+    `<table><tbody><tr><td>\n<p>A${noteref(1)}</p>\n</td><td>\n<p>B${noteref(2)}</p>\n</td></tr></tbody></table>${footnote(1, 'one')}${footnote(2, 'two')}\n<p>after</p>`,
+  );
+});
+
+test('keeps an inline footnote inside a raw HTML flow container', () => {
+  assert.strictEqual(
+    stringify('<div>\n\ntext^[note]\n\n</div>\n\nafter'),
+    `<div>\n<p>text${noteref(1)}</p>${footnote(1, 'note')}\n</div>\n<p>after</p>`,
+  );
+});
+
+test('keeps a footnote at its definition inside a raw HTML table', () => {
+  assert.strictEqual(
+    stringify(
+      '<table><tr><td>\n\nCell[^a]\n\n[^a]: note\n\n</td></tr></table>\n\nafter',
+    ),
+    `<table><tbody><tr><td>\n<p>Cell${noteref(1)}</p>\n${footnote(1, 'note')}\n</td></tr></tbody></table>\n<p>after</p>`,
+  );
+});
+
+test('marks only an inline footnote as provisionally placed until its position is settled', () => {
+  const md = 'Text^[note] and[^1].\n\n[^1]: def';
+  const provisional = ' _remark-footnote-dpub-provisional-position=""';
+  assert.strictEqual(
+    String(process(md, { mode: 'dpub' }, [])),
+    `<p>Text${noteref(1)} and${noteref(2)}.</p>${footnote(1, 'note').replace('>', `${provisional}>`)}\n${footnote(2, 'def')}`,
+  );
+  assert.strictEqual(
+    stringify(md),
+    `<p>Text${noteref(1)} and${noteref(2)}.</p>${footnote(1, 'note')}\n${footnote(2, 'def')}`,
+  );
 });
 
 // Regression test for https://github.com/vivliostyle/vfm/issues/129

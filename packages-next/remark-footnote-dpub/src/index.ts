@@ -6,9 +6,15 @@
  * position (or after the call site's nearest non-flow-container ancestor for
  * inline footnotes). Reference numbers are renumbered against the document
  * order of call sites in a final pass.
+ *
+ * The `root` handler runs before raw HTML is resolved to elements, so the
+ * position it gives the `<aside>` of an inline footnote is provisional:
+ * `settleDpubFootnotePositions`, a rehype plugin to run right after
+ * rehype-raw, applies the same rule with the elements of raw HTML.
  */
 
 import {
+  bodyOrRoot,
   buildElement,
   type ElementFactory as FootnoteFactory,
   HastPropertiesSchema,
@@ -17,6 +23,8 @@ import type * as hast from 'hast';
 import {
   getAttribute,
   getClassList,
+  hasAttribute,
+  removeAttribute,
   setAttribute,
 } from 'hast-util-dom-attributes';
 import { selectAll } from 'hast-util-select';
@@ -345,6 +353,19 @@ const createDpubFootnoteDefinitionHandler =
   };
 
 /**
+ * Attribute of an `<aside>` whose position the `root` handler found without
+ * the elements of raw HTML. `settleDpubFootnotePositions` reads and removes
+ * it, so it is not part of the output.
+ */
+const provisionalPositionAttribute =
+  '_remark-footnote-dpub-provisional-position';
+
+const withProvisionalPosition = (aside: hast.Element): hast.Element => {
+  aside.properties = setAttribute(aside, provisionalPositionAttribute, '');
+  return aside;
+};
+
+/**
  * Create the `root` handler: convert the document, replace
  * definition-position placeholders with queued asides, and insert
  * inline-footnote asides after their nearest non-flow-container ancestor.
@@ -436,7 +457,7 @@ const createDpubRootHandler = (
             for (const callId of containsCall(child)) {
               const aside = inlinePending.get(callId);
               if (aside) {
-                newChildren.push(aside);
+                newChildren.push(withProvisionalPosition(aside));
                 remaining.delete(callId);
               }
             }
@@ -450,7 +471,7 @@ const createDpubRootHandler = (
       for (const callId of remaining) {
         const aside = inlinePending.get(callId);
         if (aside) {
-          root.children.push(aside);
+          root.children.push(withProvisionalPosition(aside));
         }
       }
     }
@@ -581,6 +602,63 @@ const flowContainerTagNames = new Set([
   'slot',
   'video',
 ]);
+
+type Ancestor = hast.Root | hast.Element;
+
+/**
+ * rehype plugin: settle the position of each `<aside>` that the `root` handler
+ * of {@link createDpubFootnotePlugin} placed provisionally. Run it right after
+ * rehype-raw.
+ *
+ * The `root` handler places the `<aside>` of an inline footnote after the
+ * nearest non-flow-container ancestor of its call. It runs before raw HTML is
+ * resolved to elements, so it finds that ancestor in the Markdown structure
+ * alone. This plugin applies the same rule with the elements of raw HTML: an
+ * `<aside>` inside a non-flow container, such as a `<table>` written in raw
+ * HTML, moves to right after the outermost such container. The attribute that
+ * marks a provisional position is removed from every `<aside>` that has it.
+ * @returns Transformer.
+ */
+export const settleDpubFootnotePositions = () => (tree: hast.Root) => {
+  const provisional: { aside: hast.Element; ancestors: Ancestor[] }[] = [];
+  const collect = (parent: Ancestor, ancestors: readonly Ancestor[]) => {
+    const ancestorsOfChildren = [...ancestors, parent];
+    for (const child of parent.children) {
+      if (child.type !== 'element') {
+        continue;
+      }
+      if (hasAttribute(child, provisionalPositionAttribute)) {
+        provisional.push({ aside: child, ancestors: ancestorsOfChildren });
+      }
+      collect(child, ancestorsOfChildren);
+    }
+  };
+  collect(bodyOrRoot(tree), []);
+
+  const lastSettledAfter = new Map<hast.Element, hast.Element>();
+  for (const { aside, ancestors } of provisional) {
+    aside.properties = removeAttribute(aside, provisionalPositionAttribute);
+    const outermost = ancestors.findIndex(
+      (ancestor) =>
+        ancestor.type === 'element' &&
+        !flowContainerTagNames.has(ancestor.tagName),
+    );
+    const container = ancestors[outermost];
+    const parentOfContainer = ancestors[outermost - 1];
+    const parent = ancestors.at(-1);
+    if (container?.type !== 'element' || !parentOfContainer || !parent) {
+      continue;
+    }
+    parent.children.splice(parent.children.indexOf(aside), 1);
+    const previous = lastSettledAfter.get(container) ?? container;
+    parentOfContainer.children.splice(
+      parentOfContainer.children.indexOf(previous) + 1,
+      0,
+      aside,
+    );
+    lastSettledAfter.set(container, aside);
+  }
+};
 
 // ---------------------------------------------------------------------------
 // Plugin entrypoint

@@ -22,6 +22,7 @@ import {
   DpubFootnoteOptionsSchema,
   DpubYamlFootnoteOptionsSchema,
   type DpubFootnoteOptions,
+  settleDpubFootnotePositions,
 } from '@vivliostyle/remark-footnote-dpub-next';
 import {
   createGcpmFootnotePlugin,
@@ -169,3 +170,9 @@ export const createFootnotePlugin = (
  * mdast slot: parse inline footnotes `^[...]` into `footnote` nodes.
  */
 export const mdast: AnyPlugin = footnoteInline;
+
+/**
+ * hast slot, right after rehype-raw: settle the positions that the `dpub` mode
+ * gave its footnotes before raw HTML was resolved to elements.
+ */
+export const hast: AnyPlugin = settleDpubFootnotePositions;
