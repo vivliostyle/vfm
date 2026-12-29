@@ -352,11 +352,11 @@ function main() {}
 
 ### コードに改行マーカーを挿入する (Insert code break markers)
 
-VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) では、`insertCodeBreakMarker` オプションを指定すると、コードブロックの行が 1 行分の幅を超える位置ごとに、空の `<span class="code-break-marker">` を挿入します。この要素を使うと、CSS でその位置に記号を表示して強制的に改行できます。オプションの `breakAtEm` には、1 行分の幅を em 単位で指定します。`markEm` は必須で、改行マーカーの位置に CSS で表示する記号の幅を em 単位で指定します。改行位置から行末までの幅が `markEm` 以下の場合は、残りが記号のための余白に収まるので、改行マーカーを挿入しません。[East Asian Width](https://www.unicode.org/reports/tr11/) が Wide または Fullwidth の文字を 1em、それ以外の文字を 0.5em として計算します。
+VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) では、`insertCodeBreakMarker` オプションを指定すると、コードブロックの行が 1 行分の幅を超える位置ごとに、空の `<span class="code-break-marker">` を挿入します。この要素を使うと、CSS でその位置に記号を表示して強制的に改行できます。幅は半角文字の数を単位とする整数で、[East Asian Width](https://www.unicode.org/reports/tr11/) が Wide または Fullwidth の文字を 2、それ以外の文字を 1 として数えます。オプションの `breakAt` には、1 行分の幅を指定します。`markSize` は必須で、改行マーカーの位置に CSS で表示する記号の幅を指定します。改行位置から行末までの幅が `markSize` 以下の場合は、残りが記号のための余白に収まるので、改行マーカーを挿入しません。
 
-- `stringify` / `VFM` API のオプション : `insertCodeBreakMarker: { breakAtEm: 20, markEm: 1.5 }`
-- CLI オプション : `--insert-code-break-marker-break-at-em 20 --insert-code-break-marker-mark-em 1.5`
-- フロントマター : `vfm:` プロパティへ `insertCodeBreakMarker: { breakAtEm: 20, markEm: 1.5 }`
+- `stringify` / `VFM` API のオプション : `insertCodeBreakMarker: { breakAt: 40, markSize: 3 }`
+- CLI オプション : `--insert-code-break-marker-break-at 40 --insert-code-break-marker-mark-size 3`
+- フロントマター : `vfm:` プロパティへ `insertCodeBreakMarker: { breakAt: 40, markSize: 3 }`
 
 **VFM**
 
@@ -366,7 +366,7 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) では、`
 ```
 ````
 
-**HTML** (`insertCodeBreakMarker: { breakAtEm: 20, markEm: 1.5 }`)
+**HTML** (`insertCodeBreakMarker: { breakAt: 40, markSize: 3 }`)
 
 ```html
 <pre class="language-text"><code class="language-text">あいうえおかきくけこさしすせそたちつてと<span class="code-break-marker"></span>なにぬねのはひふへほ</code></pre>
@@ -374,7 +374,7 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) では、`
 
 **CSS**
 
-次の CSS は、改行マーカーの位置に記号を表示し、その後ろで改行します。記号は 1 行分の文字の後ろに付くので、`breakAtEm` にはコードブロックの幅から `markEm` を引いた値を指定します。`<pre>` は行を折り返さないので、それでも幅を超えた行はコードブロックからはみ出します。
+次の CSS は、改行マーカーの位置に記号を表示し、その後ろで改行します。記号は 1 行分の文字の後ろに付くので、`breakAt` には、コードブロックの幅に入る半角文字の数から `markSize` を引いた値を指定します。`<pre>` は行を折り返さないので、それでも幅を超えた行はコードブロックからはみ出します。
 
 ```css
 pre {
@@ -387,13 +387,13 @@ pre {
 
 `content` の `\A` (改行文字) は、擬似要素が `<pre>` の `white-space: pre` を継承するので改行になります。
 
-タブは次のタブ位置まで進みます。タブ位置の間隔は `tabStopEm` にコードのフォントの em 単位で指定し、既定値は `2` です。`<pre>` と `<code>` のフォントサイズが同じであれば、CSS の `tab-size: 4` と一致します。CSS はタブ位置を `<pre>` 要素のフォントで計算するので、`<code>` にだけフォントサイズを指定している場合は、`tab-size` を長さで指定します (3mm のフォントなら `tab-size: 6mm`)。
+タブは次のタブ位置まで進みます。タブ位置の間隔は `tabSize` にコードのフォントの半角文字の数で指定し、既定値は `4` です。`<pre>` と `<code>` のフォントサイズが同じであれば、CSS の `tab-size: 4` と一致します。CSS はタブ位置を `<pre>` 要素のフォントで計算するので、`<code>` にだけフォントサイズを指定している場合は、`tab-size` を長さで指定します (3mm のフォントなら `tab-size: 6mm`)。
 
-- `stringify` / `VFM` API のオプション : `insertCodeBreakMarker: { breakAtEm: 20, markEm: 1.5, tabStopEm: 4 }`
-- CLI オプション : `--insert-code-break-marker-tab-stop-em 4`
-- フロントマター : `vfm:` プロパティへ `insertCodeBreakMarker: { breakAtEm: 20, markEm: 1.5, tabStopEm: 4 }`
+- `stringify` / `VFM` API のオプション : `insertCodeBreakMarker: { breakAt: 40, markSize: 3, tabSize: 8 }`
+- CLI オプション : `--insert-code-break-marker-tab-size 8`
+- フロントマター : `vfm:` プロパティへ `insertCodeBreakMarker: { breakAt: 40, markSize: 3, tabSize: 8 }`
 
-`breakAtEm` を指定すると、すべてのコードブロックに改行マーカーを挿入します。コードブロックまたはその祖先要素に `data-vfm-no-insert-code-break-marker` 属性を付けると、改行マーカーを挿入しません。祖先要素に付けた場合でも、その内側にあるコードブロックまたはより近い祖先要素に `data-vfm-insert-code-break-marker` 属性を付けると、改行マーカーを挿入します。両方の属性が指定されている場合は、コードブロックにより近い要素の属性が優先されます。
+`breakAt` を指定すると、すべてのコードブロックに改行マーカーを挿入します。コードブロックまたはその祖先要素に `data-vfm-no-insert-code-break-marker` 属性を付けると、改行マーカーを挿入しません。祖先要素に付けた場合でも、その内側にあるコードブロックまたはより近い祖先要素に `data-vfm-insert-code-break-marker` 属性を付けると、改行マーカーを挿入します。両方の属性が指定されている場合は、コードブロックにより近い要素の属性が優先されます。
 
 ````md
 ```text {data-vfm-no-insert-code-break-marker}
@@ -745,7 +745,7 @@ author: 'Author'
 | `codeSrcLoader` | `Object` | -     | `data-vfm-src` で読み込むコードの設定。例 : `stripIndent: false`。次期バージョンのみ。[ファイルから読み込む (Load from a file)](#%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%81%8B%E3%82%89%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%82%80-load-from-a-file) を参照。 |
 | `languagesWithoutPreClass` | `String[]` | -     | `<pre>` に `language-*` クラスを付けないフェンス コード ブロックの言語。次期バージョンのみ。[pre にクラスを付けない言語 (Languages without the class of pre)](#pre-%E3%81%AB%E3%82%AF%E3%83%A9%E3%82%B9%E3%82%92%E4%BB%98%E3%81%91%E3%81%AA%E3%81%84%E8%A8%80%E8%AA%9E-languages-without-the-class-of-pre) を参照。 |
 | `wrapCodeLines` | `Boolean` | `false` | コードブロックの各行を `<span class="code-line">` で囲む。次期バージョンのみ。[コードの行を囲む (Wrap code lines)](#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%AE%E8%A1%8C%E3%82%92%E5%9B%B2%E3%82%80-wrap-code-lines) を参照。 |
-| `insertCodeBreakMarker` | `Object` | -     | コードブロックの行が 1 行分の幅を超える位置に挿入する改行マーカーの設定。例 : `breakAtEm: 20, markEm: 1.5`。次期バージョンのみ。[コードに改行マーカーを挿入する (Insert code break markers)](#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%AB%E6%94%B9%E8%A1%8C%E3%83%9E%E3%83%BC%E3%82%AB%E3%83%BC%E3%82%92%E6%8C%BF%E5%85%A5%E3%81%99%E3%82%8B-insert-code-break-markers) を参照。 |
+| `insertCodeBreakMarker` | `Object` | -     | コードブロックの行が 1 行分の幅を超える位置に挿入する改行マーカーの設定。例 : `breakAt: 40, markSize: 3`。次期バージョンのみ。[コードに改行マーカーを挿入する (Insert code break markers)](#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%AB%E6%94%B9%E8%A1%8C%E3%83%9E%E3%83%BC%E3%82%AB%E3%83%BC%E3%82%92%E6%8C%BF%E5%85%A5%E3%81%99%E3%82%8B-insert-code-break-markers) を参照。 |
 | `captionlessImagePolicy` | `String` | `'paragraph'` | `alt` が空の画像だけからなる段落の出力方法。指定可能な値は `'paragraph'`、`'figure'` または `'figure-with-figcaption'`。[キャプションなし画像のポリシー (Captionless image policy)](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AA%E3%81%97%E7%94%BB%E5%83%8F%E3%81%AE%E3%83%9D%E3%83%AA%E3%82%B7%E3%83%BC-captionless-image-policy) を参照。次期バージョンでは廃止。 |
 | `parseFigcaptionAsInline` | `Boolean` | `false` | キャプションのテキストをインライン Markdown として再解析する。[キャプションのインライン Markdown 解析 (Parse figcaption as inline markdown)](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AE%E3%82%A4%E3%83%B3%E3%83%A9%E3%82%A4%E3%83%B3-markdown-%E8%A7%A3%E6%9E%90-parse-figcaption-as-inline-markdown) を参照。 |
 | `footnote`          | `String`  | `'pandoc'` | 脚注の出力モード。指定可能な値は `'pandoc'`、`'dpub'` または `'gcpm'`。次期バージョンでの既定値は `'dpub'`。[脚注モード (Footnote mode)](#%E8%84%9A%E6%B3%A8%E3%83%A2%E3%83%BC%E3%83%89-footnote-mode) を参照。 |

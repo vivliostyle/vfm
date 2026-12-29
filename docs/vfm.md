@@ -358,11 +358,11 @@ Set the `wrapCodeLines` option to `true` to wrap the lines of every code block i
 
 ### Insert code break markers
 
-In the next version of VFM (`packages-next/vfm`, remark 13 generation), the `insertCodeBreakMarker` option inserts an empty `<span class="code-break-marker">` into a code block line wherever the line exceeds the row width, so that CSS can display a mark there and force a line break. Its `breakAtEm` property sets the row width in em. The required `markEm` property sets the width in em of the mark that CSS displays at a break marker. When the rest of a line after a break position is no wider than `markEm`, no break marker is inserted there, because the rest fits in the space left for the mark. [East Asian Width](https://www.unicode.org/reports/tr11/) Wide and Fullwidth characters count as 1em, and all other characters as 0.5em.
+In the next version of VFM (`packages-next/vfm`, remark 13 generation), the `insertCodeBreakMarker` option inserts an empty `<span class="code-break-marker">` into a code block line wherever the line exceeds the row width, so that CSS can display a mark there and force a line break. Widths are integers counted in half-width characters: [East Asian Width](https://www.unicode.org/reports/tr11/) Wide and Fullwidth characters count as 2, and all other characters as 1. Its `breakAt` property sets the row width. The required `markSize` property sets the width of the mark that CSS displays at a break marker. When the rest of a line after a break position is no wider than `markSize`, no break marker is inserted there, because the rest fits in the space left for the mark.
 
-- `stringify` / `VFM` API options: `insertCodeBreakMarker: { breakAtEm: 20, markEm: 1.5 }`
-- CLI options: `--insert-code-break-marker-break-at-em 20 --insert-code-break-marker-mark-em 1.5`
-- Frontmatter: `insertCodeBreakMarker: { breakAtEm: 20, markEm: 1.5 }` of `vfm:` property
+- `stringify` / `VFM` API options: `insertCodeBreakMarker: { breakAt: 40, markSize: 3 }`
+- CLI options: `--insert-code-break-marker-break-at 40 --insert-code-break-marker-mark-size 3`
+- Frontmatter: `insertCodeBreakMarker: { breakAt: 40, markSize: 3 }` of `vfm:` property
 
 **VFM**
 
@@ -372,7 +372,7 @@ In the next version of VFM (`packages-next/vfm`, remark 13 generation), the `ins
 ```
 ````
 
-**HTML** (`insertCodeBreakMarker: { breakAtEm: 20, markEm: 1.5 }`)
+**HTML** (`insertCodeBreakMarker: { breakAt: 40, markSize: 3 }`)
 
 ```html
 <pre class="language-text"><code class="language-text">あいうえおかきくけこさしすせそたちつてと<span class="code-break-marker"></span>なにぬねのはひふへほ</code></pre>
@@ -380,7 +380,7 @@ In the next version of VFM (`packages-next/vfm`, remark 13 generation), the `ins
 
 **CSS**
 
-The following CSS displays a mark at each break marker and breaks the line after it. Because the mark comes after the characters of a full row, set `breakAtEm` to the width of the code block minus `markEm`. `<pre>` does not wrap lines, so a row that is still too wide overflows the code block.
+The following CSS displays a mark at each break marker and breaks the line after it. Because the mark comes after the characters of a full row, set `breakAt` to the number of half-width characters that fit in the width of the code block, minus `markSize`. `<pre>` does not wrap lines, so a row that is still too wide overflows the code block.
 
 ```css
 pre {
@@ -393,13 +393,13 @@ pre {
 
 The line feed (`\A`) in `content` breaks the line because the pseudo-element inherits `white-space: pre` from `<pre>`.
 
-A tab advances to the next tab stop. `tabStopEm` sets the distance between tab stops in em of the code font and defaults to `2`, which matches `tab-size: 4` when `<pre>` and `<code>` have the same font size. CSS measures tab stops with the font of the `<pre>` element, so when only `<code>` has a font size, give `tab-size` a length instead (for example, `tab-size: 6mm` for a 3mm font).
+A tab advances to the next tab stop. `tabSize` sets the distance between tab stops in half-width characters of the code font and defaults to `4`, which matches `tab-size: 4` when `<pre>` and `<code>` have the same font size. CSS measures tab stops with the font of the `<pre>` element, so when only `<code>` has a font size, give `tab-size` a length instead (for example, `tab-size: 6mm` for a 3mm font).
 
-- `stringify` / `VFM` API options: `insertCodeBreakMarker: { breakAtEm: 20, markEm: 1.5, tabStopEm: 4 }`
-- CLI options: `--insert-code-break-marker-tab-stop-em 4`
-- Frontmatter: `insertCodeBreakMarker: { breakAtEm: 20, markEm: 1.5, tabStopEm: 4 }` of `vfm:` property
+- `stringify` / `VFM` API options: `insertCodeBreakMarker: { breakAt: 40, markSize: 3, tabSize: 8 }`
+- CLI options: `--insert-code-break-marker-tab-size 8`
+- Frontmatter: `insertCodeBreakMarker: { breakAt: 40, markSize: 3, tabSize: 8 }` of `vfm:` property
 
-When `breakAtEm` is set, break markers are inserted into every code block. Add `data-vfm-no-insert-code-break-marker` to a code block or an ancestor element to disable them. Inside an ancestor with that attribute, add `data-vfm-insert-code-break-marker` to a code block or a closer ancestor to enable them again. When both attributes apply, the nearest one takes precedence.
+When `breakAt` is set, break markers are inserted into every code block. Add `data-vfm-no-insert-code-break-marker` to a code block or an ancestor element to disable them. Inside an ancestor with that attribute, add `data-vfm-insert-code-break-marker` to a code block or a closer ancestor to enable them again. When both attributes apply, the nearest one takes precedence.
 
 ````md
 ```text {data-vfm-no-insert-code-break-marker}
@@ -751,7 +751,7 @@ Text
 | `codeSrcLoader` | `Object` | -     | Options for code loaded with `data-vfm-src`, e.g. `stripIndent: false`. Only in the next version. Refer to [Load from a file](#load-from-a-file). |
 | `languagesWithoutPreClass` | `String[]` | -     | Languages of fenced code whose `<pre>` gets no `language-*` class. Only in the next version. Refer to [Languages without the class of pre](#languages-without-the-class-of-pre). |
 | `wrapCodeLines` | `Boolean` | `false` | Wrap each line of code blocks in `<span class="code-line">`. Only in the next version. Refer to [Wrap code lines](#wrap-code-lines). |
-| `insertCodeBreakMarker` | `Object` | -     | Insert break markers into code block lines that exceed the row width, e.g. `breakAtEm: 20, markEm: 1.5`. Only in the next version. Refer to [Insert code break markers](#insert-code-break-markers). |
+| `insertCodeBreakMarker` | `Object` | -     | Insert break markers into code block lines that exceed the row width, e.g. `breakAt: 40, markSize: 3`. Only in the next version. Refer to [Insert code break markers](#insert-code-break-markers). |
 | `captionlessImagePolicy` | `String` | `'paragraph'` | How to render an image-only paragraph whose `alt` is empty, value is `'paragraph'`, `'figure'` or `'figure-with-figcaption'`. Removed in the next version. Refer to [Captionless image policy](#captionless-image-policy). |
 | `parseFigcaptionAsInline` | `Boolean` | `false` | Re-parse figcaption text as inline markdown. Refer to [Parse figcaption as inline markdown](#parse-figcaption-as-inline-markdown). |
 | `footnote`          | `String`  | `'pandoc'` | Footnote output mode, value is `'pandoc'`, `'dpub'` or `'gcpm'`. Defaults to `'dpub'` in the next version. Refer to [Footnote mode](#footnote-mode). |
