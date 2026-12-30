@@ -777,7 +777,7 @@ Text
 | `wrapCodeLines` | `Boolean` | `false` | Wrap each line of code blocks in `<span class="code-line">`. Only in the next version. Refer to [Wrap code lines](#wrap-code-lines). |
 | `insertCodeBreakMarker` | `Object` | -     | Insert break markers into code block lines that exceed the row width, e.g. `breakAt: 40, markSize: 3`. Only in the next version. Refer to [Insert code break markers](#insert-code-break-markers). |
 | `captionlessImagePolicy` | `String` | `'paragraph'` | How to render an image-only paragraph whose `alt` is empty, value is `'paragraph'`, `'figure'` or `'figure-with-figcaption'`. Removed in the next version. Refer to [Captionless image policy](#captionless-image-policy). |
-| `parseFigcaptionAsInline` | `Boolean` | `false` | Re-parse figcaption text as inline markdown. Refer to [Parse figcaption as inline markdown](#parse-figcaption-as-inline-markdown). |
+| `parseFigcaptionAsInline` | `Boolean` | `false` | Re-parse figcaption text as inline markdown. Defaults to `true` in the next version. Refer to [Parse figcaption as inline markdown](#parse-figcaption-as-inline-markdown). |
 | `footnote`          | `String`  | `'pandoc'` | Footnote output mode, value is `'pandoc'`, `'dpub'` or `'gcpm'`. Defaults to `'dpub'` in the next version. Refer to [Footnote mode](#footnote-mode). |
 | `rewriteRelativeHrefExtensions` | `Boolean` or `String[]` | `false` | Rewrite the extension of relative document links to `.html`. Refer to [Rewrite relative href extensions](#rewrite-relative-href-extensions). |
 | `table`             | `Object`  | -       | Table output settings, e.g. `cell: 'align-class'`. Refer to [Cell alignment output](#cell-alignment-output). |
@@ -1157,11 +1157,16 @@ If `assignIdToFigcaption: true` is specified, the `id` attribute written with th
 
 ### Parse figcaption as inline markdown
 
-If `parseFigcaptionAsInline: true` is specified, the caption text is re-parsed as inline markdown (emphasis, ruby, math, footnotes, ...etc). The image `alt` is derived from the plain text of the rendered caption.
+With the `parseFigcaptionAsInline` option, the caption text is re-parsed as inline markdown (emphasis, ruby, math, footnotes, ...etc). The image `alt` is derived from the plain text of the rendered caption. The default is `false` in the current version of VFM (`packages/vfm`, remark-parse 8) and `true` in the next version (`packages-next/vfm`, remark 13 generation).
 
-- `stringify` / `VFM` API options: `parseFigcaptionAsInline: true`
-- CLI options: `--parse-figcaption-as-inline`
-- Frontmatter: `parseFigcaptionAsInline: true` of `vfm:` property
+- Current version, to enable it
+  - `stringify` / `VFM` API options: `parseFigcaptionAsInline: true`
+  - CLI options: `--parse-figcaption-as-inline`
+  - Frontmatter: `parseFigcaptionAsInline: true` of `vfm:` property
+- Next version, to disable it
+  - `stringify` / `VFM` API options: `parseFigcaptionAsInline: false`
+  - CLI options: `--no-parse-figcaption-as-inline`. `--parse-figcaption-as-inline` is accepted and is the same as the default.
+  - Frontmatter: `parseFigcaptionAsInline: false` of `vfm:` property
 
 **VFM**
 
@@ -1169,7 +1174,7 @@ If `parseFigcaptionAsInline: true` is specified, the caption text is re-parsed a
 ![**Figure** {V|ビ} $x$](./fig1.png)
 ```
 
-**HTML** (`parseFigcaptionAsInline: true`)
+**HTML** (`parseFigcaptionAsInline: true`, current version)
 
 ```html
 <figure>
@@ -1178,7 +1183,13 @@ If `parseFigcaptionAsInline: true` is specified, the caption text is re-parsed a
 </figure>
 ```
 
-In the next version the ruby has [`<rp>`](#ruby-parentheses), so the reading is in parentheses in `alt`, and the formula is [MathML](#math-renderer), with its LaTeX source in `alt`: `alt="Figure V (ビ) x"`.
+**HTML** (`parseFigcaptionAsInline: true`, default, next version)
+
+In the next version the ruby has [`<rp>`](#ruby-parentheses), so the reading is in parentheses in `alt`, and the formula is [MathML](#math-renderer), with its LaTeX source in `alt`.
+
+```html
+<figure><img src="./fig1.png" alt="Figure V (ビ) x"><figcaption aria-hidden="true"><strong>Figure</strong> <ruby>V<rp> (</rp><rt>ビ</rt><rp>)</rp></ruby> <math><mi>x</mi></math></figcaption></figure>
+```
 
 **HTML** (`parseFigcaptionAsInline: false`, default, current version)
 
@@ -1189,16 +1200,13 @@ In the next version the ruby has [`<rp>`](#ruby-parentheses), so the reading is 
 </figure>
 ```
 
-**HTML** (`parseFigcaptionAsInline: false`, default, next version)
+**HTML** (`parseFigcaptionAsInline: false`, next version)
 
 ```html
-<figure>
-  <img src="./fig1.png" alt="Figure V (ビ) $x$">
-  <figcaption aria-hidden="true">Figure V (ビ) $x$</figcaption>
-</figure>
+<figure><img src="./fig1.png" alt="Figure V (ビ) x"><figcaption aria-hidden="true">Figure V (ビ) x</figcaption></figure>
 ```
 
-When `parseFigcaptionAsInline: true` is specified and `alt` is written explicitly, with `{alt=...}` or on the `<img>` of a raw HTML `<figure>`, the next version outputs it as written. The current version replaces it with the text of the caption.
+When `parseFigcaptionAsInline` is `true` and `alt` is written explicitly, with `{alt=...}` or on the `<img>` of a raw HTML `<figure>`, the next version outputs it as written. The current version replaces it with the text of the caption.
 
 **VFM**
 
@@ -1206,7 +1214,7 @@ When `parseFigcaptionAsInline: true` is specified and `alt` is written explicitl
 ![**Figure** 1](./fig1.png){alt="Photo of fig 1"}
 ```
 
-**HTML** (`parseFigcaptionAsInline: true`, next version)
+**HTML** (`parseFigcaptionAsInline: true`, default, next version)
 
 ```html
 <figure>
@@ -1217,7 +1225,7 @@ When `parseFigcaptionAsInline: true` is specified and `alt` is written explicitl
 
 ### Text of alt and figcaption
 
-When `parseFigcaptionAsInline` is not specified, the caption is not rendered as Markdown. What the `alt` attribute and `<figcaption>` contain differs between the current version (`packages/vfm`, remark-parse 8) and the next version (`packages-next/vfm`, remark 13 generation).
+When `parseFigcaptionAsInline` is `false`, the caption is not rendered as Markdown. This is the default in the current version, and the next version needs `parseFigcaptionAsInline: false`. What the `alt` attribute and `<figcaption>` contain differs between the current version (`packages/vfm`, remark-parse 8) and the next version (`packages-next/vfm`, remark 13 generation).
 
 - Current version
   - The Markdown source of the caption, as written.
@@ -1237,7 +1245,7 @@ The table compares the current version with the next version. `alt` and `<figcap
 | `![Fig: [text](url)](i.png)` | `Fig: [text](url)` | `Fig: text` |
 | `![$x$ text](i.png)` (`math: true`) | `$x$ text` | `x text` |
 
-With `parseFigcaptionAsInline: true` the `<figcaption>` is rendered as inline Markdown and `alt` is derived from it in both versions. Specify it when the caption needs a rendered ruby, a footnote or a link. The outputs of the two versions differ in an [explicit `alt`](#parse-figcaption-as-inline-markdown), in the `<rp>` of a ruby and in a formula: for a ruby, `alt` is `Ruby (るび)` in the next version and `Rubyるび` in the current version. A mono ruby then has each character followed by its reading, `漢 (かん)字 (じ)`. For a formula, `alt` is its LaTeX source in the next version, `x = y` for `![$x = y$](i.png)`, and `\(x = y\)` in the current version.
+With `parseFigcaptionAsInline: true`, the default in the next version, the `<figcaption>` is rendered as inline Markdown and `alt` is derived from it in both versions. In the current version, specify it when the caption needs a rendered ruby, a footnote or a link. The outputs of the two versions differ in an [explicit `alt`](#parse-figcaption-as-inline-markdown), in the `<rp>` of a ruby and in a formula: for a ruby, `alt` is `Ruby (るび)` in the next version and `Rubyるび` in the current version. A mono ruby then has each character followed by its reading, `漢 (かん)字 (じ)`. For a formula, `alt` is its LaTeX source in the next version, `x = y` for `![$x = y$](i.png)`, and `\(x = y\)` in the current version.
 
 ## Line breaks
 
