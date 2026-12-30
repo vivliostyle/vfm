@@ -1,5 +1,4 @@
 import rehypeStringify from 'rehype-stringify';
-import { mdast as footnoteInline } from '@vivliostyle/remark-footnote-inline-next';
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
@@ -29,7 +28,6 @@ const process = (
     .use([
       remarkParse,
       remarkGfm,
-      footnoteInline,
       [
         remarkRehype,
         {
@@ -59,13 +57,6 @@ test('basic', () => {
 [^1]: [VFM](https://github.com/vivliostyle/vfm)`;
   const received = stringify(md);
   const expected = `<p>VFM is developed in the GitHub repository<span class="footnote" id="fn-1" role="doc-footnote"><a href="https://github.com/vivliostyle/vfm">VFM</a></span>.</p>`;
-  assert.strictEqual(received, expected);
-});
-
-test('inline footnote', () => {
-  const md = `Footnotes can also be written inline^[This part is a footnote.].`;
-  const received = stringify(md);
-  const expected = `<p>Footnotes can also be written inline<span class="footnote" id="fn-1" role="doc-footnote">This part is a footnote.</span>.</p>`;
   assert.strictEqual(received, expected);
 });
 
@@ -185,7 +176,7 @@ test('warns when a definition does not start with a paragraph', () => {
 });
 
 test('does not warn for single-paragraph footnotes', () => {
-  const md = `Text[^1] and inline^[Inline note].
+  const md = `Text[^1].
 
 [^1]: First line
     second line.`;

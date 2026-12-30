@@ -13,8 +13,6 @@ import type { Heading } from 'mdast';
 import { toString } from 'mdast-util-to-string';
 import type { Node } from 'unist';
 import { selectAll } from 'unist-util-select';
-// Registers the `footnote` node in `PhrasingContentMap`.
-import type {} from '@vivliostyle/remark-footnote-inline-next';
 
 declare module 'mdast' {
   interface HeadingData {
@@ -48,15 +46,7 @@ const createSlug = (heading: Heading, slugger: GithubSlugger) => {
     return slugger.slug(existingId, true);
   }
 
-  // Create slug string with inline footnotes removed.
-  const children = [...heading.children];
-  heading.children = heading.children.filter(
-    (child) => child.type !== 'footnote',
-  );
-  const text = slugger.slug(toString(heading).replace(/<[^<>]*>/g, ''));
-  heading.children = children;
-
-  return text;
+  return slugger.slug(toString(heading).replace(/<[^<>]*>/g, ''));
 };
 
 /**

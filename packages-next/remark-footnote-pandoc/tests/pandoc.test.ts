@@ -1,6 +1,5 @@
 import rehypeRaw from 'rehype-raw';
 import rehypeStringify from 'rehype-stringify';
-import { mdast as footnoteInline } from '@vivliostyle/remark-footnote-inline-next';
 import remarkGfm from 'remark-gfm';
 import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
@@ -24,7 +23,6 @@ const stringify = (md: string): string => {
       .use([
         remarkParse,
         remarkGfm,
-        footnoteInline,
         [
           remarkRehype,
           {
@@ -56,23 +54,9 @@ test('Footnotes', () => {
   assert.strictEqual(received, expected);
 });
 
-test('Inline', () => {
-  const md = `Footnotes can also be written inline^[This part is a footnote.].`;
-  const received = stringify(md);
-  const expected = `<p>Footnotes can also be written inline<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>.</p>
-<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
-<hr>
-<ol>
-<li id="fn1"><p>This part is a footnote.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
-</ol>
-</section>`;
-  assert.strictEqual(received, expected);
-});
-
 test('Multiple', () => {
   const md = `VFM is developed in the GitHub repository[^1].
 Issues are managed on GitHub[^Issues].
-Footnotes can also be written inline^[This part is a footnote.].
 
 [^1]: [VFM](https://github.com/vivliostyle/vfm)
 
@@ -80,14 +64,12 @@ Footnotes can also be written inline^[This part is a footnote.].
 `;
   const received = stringify(md);
   const expected = `<p>VFM is developed in the GitHub repository<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>.
-Issues are managed on GitHub<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>.
-Footnotes can also be written inline<a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a>.</p>
+Issues are managed on GitHub<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>.</p>
 <section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
 <hr>
 <ol>
 <li id="fn1"><p><a href="https://github.com/vivliostyle/vfm">VFM</a><a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
 <li id="fn2"><p><a href="https://github.com/vivliostyle/vfm/issues">Issues</a><a href="#fnref2" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
-<li id="fn3"><p>This part is a footnote.<a href="#fnref3" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
 </ol>
 </section>`;
   assert.strictEqual(received, expected);
@@ -117,15 +99,17 @@ Ccc aaa[^a].
 test('issue #197: multiple references to the same definition link to the same note', () => {
   const md = `VFM は GitHub リポジトリで開発しています[^1].
 イシューは GitHub で管理します[^イシュー].
-脚注[^1]は行の中に記述することもできます^[この部分が脚注です。].
+脚注[^1]は同じ定義を複数回参照できます[^参照].
 
 [^1]: [VFM](https://github.com/vivliostyle/vfm)
 
-[^イシュー]: [イシュー](https://github.com/vivliostyle/vfm/issues)`;
+[^イシュー]: [イシュー](https://github.com/vivliostyle/vfm/issues)
+
+[^参照]: この部分が脚注です。`;
   const received = stringify(md);
   const expected = `<p>VFM は GitHub リポジトリで開発しています<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>.
 イシューは GitHub で管理します<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>.
-脚注<a href="#fn1" class="footnote-ref" id="fnref1-1" role="doc-noteref"><sup>1</sup></a>は行の中に記述することもできます<a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a>.</p>
+脚注<a href="#fn1" class="footnote-ref" id="fnref1-1" role="doc-noteref"><sup>1</sup></a>は同じ定義を複数回参照できます<a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a>.</p>
 <section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
 <hr>
 <ol>
@@ -184,32 +168,10 @@ test('renders a footnote reference inside a definition as a link to its note', (
   );
 });
 
-test('assigns a separate number to a footnote nested in an inline footnote', () => {
-  const md = `Text^[outer ^[inner] end].`;
-  const received = stringify(md);
-  assert.ok(
-    received.includes(`<li id="fn1"><p>outer <a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a> end<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
-<li id="fn2"><p>inner<a href="#fnref2" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>`),
-  );
-});
-
 test('raw HTML in a reference footnote', () => {
   const md = `Text[^1].
 
 [^1]: Press <kbd>K</kbd>`;
-  const received = stringify(md);
-  const expected = `<p>Text<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>.</p>
-<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
-<hr>
-<ol>
-<li id="fn1"><p>Press <kbd>K</kbd><a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>
-</ol>
-</section>`;
-  assert.strictEqual(received, expected);
-});
-
-test('raw HTML in an inline footnote', () => {
-  const md = `Text^[Press <kbd>K</kbd>].`;
   const received = stringify(md);
   const expected = `<p>Text<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>.</p>
 <section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">

@@ -161,7 +161,7 @@ test('display: fenced code of the language `math` with `languagesWithoutPreClass
 });
 
 test('footnote: pandoc', () => {
-  const received = stringify('a^[$x = y$]', {
+  const received = stringify('a[^1]\n\n[^1]: $x = y$', {
     ...options,
     footnote: 'pandoc',
   });
@@ -170,13 +170,19 @@ test('footnote: pandoc', () => {
 });
 
 test('footnote: dpub', () => {
-  const received = stringify('a^[$x = y$]', { ...options, footnote: 'dpub' });
-  const expected = `<p>a<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></p><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>${xEqualsY}</aside>`;
+  const received = stringify('a[^1]\n\n[^1]: $x = y$', {
+    ...options,
+    footnote: 'dpub',
+  });
+  const expected = `<p>a<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></p>\n<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>${xEqualsY}</aside>`;
   assert.strictEqual(received, expected);
 });
 
 test('footnote: gcpm', () => {
-  const received = stringify('a^[$x = y$]', { ...options, footnote: 'gcpm' });
+  const received = stringify('a[^1]\n\n[^1]: $x = y$', {
+    ...options,
+    footnote: 'gcpm',
+  });
   const expected = `<p>a<span class="footnote" id="fn-1" role="doc-footnote">${xEqualsY}</span></p>`;
   assert.strictEqual(received, expected);
 });

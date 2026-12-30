@@ -13,8 +13,7 @@
  * combined, and an "area" is the region where notes are collected for display.
  *
  * Footnote references and definitions (`[^id]`) are parsed by remark-gfm (see
- * `revive-parse.ts`); inline notes (`^[...]`) by `remark-footnote-inline`.
- * Both produce the nodes the three mode packages handle.
+ * `revive-parse.ts`), which produces the nodes the three mode packages handle.
  */
 
 import {
@@ -22,7 +21,6 @@ import {
   DpubFootnoteOptionsSchema,
   DpubYamlFootnoteOptionsSchema,
   type DpubFootnoteOptions,
-  settleDpubFootnotePositions,
 } from '@vivliostyle/remark-footnote-dpub-next';
 import {
   createGcpmFootnotePlugin,
@@ -34,10 +32,8 @@ import {
   createPandocFootnotePlugin,
   PandocFootnoteOptionsSchema,
 } from '@vivliostyle/remark-footnote-pandoc-next';
-import { mdast as footnoteInline } from '@vivliostyle/remark-footnote-inline-next';
 import type { Handler as ToHastHandler } from 'mdast-util-to-hast';
 import * as v from 'valibot';
-import type { AnyPlugin } from '../utils.ts';
 
 // Re-export factory types so vfm consumers (and the index.ts re-exports)
 // keep their existing import paths.
@@ -57,8 +53,8 @@ export type {
 /**
  * - `"pandoc"`: endnote section at document end.
  * - `"dpub"` (default): `<a role="doc-noteref">` calls with
- *   `<aside role="doc-footnote">` elements placed after the containing block
- *   element.
+ *   `<aside role="doc-footnote">` elements placed at the position of each
+ *   footnote definition.
  * - `"gcpm"`: inline `<span class="footnote">` at the call site.
  */
 export type FootnoteMode = 'pandoc' | 'dpub' | 'gcpm';
@@ -139,7 +135,6 @@ export type FootnoteToHastHandlers = {
   root?: ToHastHandler | undefined;
   footnoteDefinition: ToHastHandler | undefined;
   footnoteReference: ToHastHandler | undefined;
-  footnote: ToHastHandler | undefined;
 };
 
 /**
@@ -165,14 +160,3 @@ export const createFootnotePlugin = (
 
   return createGcpmFootnotePlugin(resolved);
 };
-
-/**
- * mdast slot: parse inline footnotes `^[...]` into `footnote` nodes.
- */
-export const mdast: AnyPlugin = footnoteInline;
-
-/**
- * hast slot, right after rehype-raw: settle the positions that the `dpub` mode
- * gave its footnotes before raw HTML was resolved to elements.
- */
-export const hast: AnyPlugin = settleDpubFootnotePositions;

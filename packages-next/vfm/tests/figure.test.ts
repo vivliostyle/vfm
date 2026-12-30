@@ -712,15 +712,6 @@ test(
 );
 
 test(
-  'parseFigcaptionAsInline disabled drops an inline footnote and emits no endnote',
-  buildHtmlTestingCode(
-    '![graph^[a note] end](./img.png)',
-    `<figure><img src="./img.png" alt="graph end"><figcaption aria-hidden="true">graph end</figcaption></figure>`,
-    { parseFigcaptionAsInline: false },
-  ),
-);
-
-test(
   'parseFigcaptionAsInline disabled keeps only the text of a link',
   buildHtmlTestingCode(
     `![Fig: [text](https://example.com/)](./img.png)`,
@@ -782,15 +773,6 @@ test(
 // A label made of footnotes only has an empty plain-text alt, but it still is a
 // caption.
 test(
-  'parseFigcaptionAsInline renders a caption made of an inline footnote only',
-  buildHtmlTestingCode(
-    '![^[a note]](img.png)',
-    `<figure><img src="img.png" alt="1"><figcaption aria-hidden="true"><a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
-    { parseFigcaptionAsInline: true },
-  ),
-);
-
-test(
   'parseFigcaptionAsInline renders a caption made of a footnote reference only',
   buildHtmlTestingCode(
     '![[^1]](img.png)\n\n[^1]: a note\n',
@@ -837,8 +819,8 @@ for (const [name, markdown, expected] of [
   ],
   [
     'that equals the caption without its footnote',
-    '![graph^[a note]](img.png){alt="graph"}',
-    `<figure><img src="img.png" alt="graph"><figcaption aria-hidden="true">graph<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
+    '![graph[^1]](img.png){alt="graph"}\n\n[^1]: a note\n',
+    `<figure><img src="img.png" alt="graph"><figcaption aria-hidden="true">graph<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
   ],
   [
     'of an image without a URL',
@@ -847,8 +829,8 @@ for (const [name, markdown, expected] of [
   ],
   [
     'next to a caption made of a footnote only',
-    '![^[a note]](img.png){alt="alt text"}',
-    `<figure><img src="img.png" alt="alt text"><figcaption><a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
+    '![[^1]](img.png){alt="alt text"}\n\n[^1]: a note\n',
+    `<figure><img src="img.png" alt="alt text"><figcaption><a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
   ],
   [
     'of a raw HTML figure',
@@ -922,8 +904,8 @@ test(
 test(
   'parseFigcaptionAsInline disabled gives a footnote-only label an empty figcaption',
   buildHtmlTestingCode(
-    '![^[a note]](img.png)',
-    `<figure><img src="img.png" alt=""><figcaption aria-hidden="true"></figcaption></figure>`,
+    '![[^1]](img.png)\n\n[^1]: a note\n',
+    `<figure><img src="img.png" alt=""><figcaption aria-hidden="true"></figcaption></figure>\n`,
     { parseFigcaptionAsInline: false },
   ),
 );
@@ -1059,15 +1041,6 @@ test(
   ),
 );
 
-test(
-  'parseFigcaptionAsInline renders an inline footnote in the caption',
-  buildHtmlTestingCode(
-    '![graph^[a note]](i.png)',
-    `<figure><img src="i.png" alt="graph1"><figcaption aria-hidden="true">graph<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
-    { parseFigcaptionAsInline: true },
-  ),
-);
-
 const multilineCaption =
   '<figure><img src="i.png" alt="line one\ntwo end"><figcaption aria-hidden="true">line <strong>one\ntwo</strong> end</figcaption></figure>';
 
@@ -1156,8 +1129,8 @@ for (const parseFigcaptionAsInline of [true, false] as const) {
 test(
   'parseFigcaptionAsInline keeps the plain-text alt of an image inside a paragraph',
   buildHtmlTestingCode(
-    'text ![{Ruby|るび} $x$^[note]](i.png) text',
-    `<p>text <img src="i.png" alt="Ruby (るび) x"> text</p>`,
+    'text ![{Ruby|るび} $x$[^1]](i.png) text\n\n[^1]: note\n',
+    `<p>text <img src="i.png" alt="Ruby (るび) x"> text</p>\n`,
     { parseFigcaptionAsInline: true },
   ),
 );
