@@ -366,6 +366,82 @@ const withProvisionalPosition = (aside: hast.Element): hast.Element => {
 };
 
 /**
+ * Renumber the footnotes by the document order of their calls: rewrite every
+ * `fnref${N}[-${dup}]` / `fn${N}` and the numbers shown in the calls and the
+ * backlinks.
+ * @param tree - Tree whose calls and `<aside>` elements are rewritten in place.
+ */
+const renumberByCallOrder = (tree: hast.Root | hast.Element) => {
+  const oldToNewRefIndex = new Map<number, number>();
+  let newCounter = 0;
+
+  selectAll('a.footnote-ref', tree).forEach((anchor) => {
+    const callId = getAttribute(anchor, 'id') ?? '';
+    const match = /^fnref(\d+)(?:-(\d+))?$/.exec(callId);
+    if (!match) return;
+    const oldRefIndex = Number(match[1]);
+    const dupSuffix = match[2];
+
+    if (!oldToNewRefIndex.has(oldRefIndex)) {
+      newCounter++;
+      oldToNewRefIndex.set(oldRefIndex, newCounter);
+    }
+    const newRefIndex = oldToNewRefIndex.get(oldRefIndex) as number;
+
+    anchor.properties = setAttribute(
+      anchor,
+      'id',
+      dupSuffix === undefined
+        ? `fnref${newRefIndex}`
+        : `fnref${newRefIndex}-${dupSuffix}`,
+    );
+    anchor.properties = setAttribute(anchor, 'href', `#fn${newRefIndex}`);
+    const sup = anchor.children.find(
+      (c): c is hast.Element => c.type === 'element' && c.tagName === 'sup',
+    );
+    if (sup && sup.children[0]?.type === 'text') {
+      sup.children[0].value = String(newRefIndex);
+    }
+  });
+
+  selectAll('aside[role="doc-footnote"]', tree).forEach((aside) => {
+    const id = getAttribute(aside, 'id') ?? '';
+    const match = /^fn(\d+)$/.exec(id);
+    if (!match) return;
+    const oldRefIndex = Number(match[1]);
+    const newRefIndex = oldToNewRefIndex.get(oldRefIndex);
+    if (newRefIndex === undefined) return;
+
+    aside.properties = setAttribute(aside, 'id', `fn${newRefIndex}`);
+
+    const backlink = aside.children.find(
+      (c): c is hast.Element =>
+        c.type === 'element' &&
+        c.tagName === 'a' &&
+        getClassList(c).includes('footnote-back'),
+    );
+    if (backlink) {
+      const oldHref = getAttribute(backlink, 'href') ?? '';
+      const backMatch = /^#fnref(\d+)(-\d+)?$/.exec(oldHref);
+      if (backMatch) {
+        const suffix = backMatch[2] ?? '';
+        backlink.properties = setAttribute(
+          backlink,
+          'href',
+          `#fnref${newRefIndex}${suffix}`,
+        );
+      }
+      const backSup = backlink.children.find(
+        (c): c is hast.Element => c.type === 'element' && c.tagName === 'sup',
+      );
+      if (backSup && backSup.children[0]?.type === 'text') {
+        backSup.children[0].value = String(newRefIndex);
+      }
+    }
+  });
+};
+
+/**
  * Create the `root` handler: convert the document, replace
  * definition-position placeholders with queued asides, and insert
  * inline-footnote asides after their nearest non-flow-container ancestor.
@@ -485,73 +561,7 @@ const createDpubRootHandler = (
     // the document order of call sites.  When the upstream walker is
     // already fixed this mapping is the identity, making the pass a
     // no-op.
-    const oldToNewRefIndex = new Map<number, number>();
-    let newCounter = 0;
-
-    selectAll('a.footnote-ref', root).forEach((anchor) => {
-      const callId = getAttribute(anchor, 'id') ?? '';
-      const match = /^fnref(\d+)(?:-(\d+))?$/.exec(callId);
-      if (!match) return;
-      const oldRefIndex = Number(match[1]);
-      const dupSuffix = match[2];
-
-      if (!oldToNewRefIndex.has(oldRefIndex)) {
-        newCounter++;
-        oldToNewRefIndex.set(oldRefIndex, newCounter);
-      }
-      const newRefIndex = oldToNewRefIndex.get(oldRefIndex) as number;
-
-      anchor.properties = setAttribute(
-        anchor,
-        'id',
-        dupSuffix === undefined
-          ? `fnref${newRefIndex}`
-          : `fnref${newRefIndex}-${dupSuffix}`,
-      );
-      anchor.properties = setAttribute(anchor, 'href', `#fn${newRefIndex}`);
-      const sup = anchor.children.find(
-        (c): c is hast.Element => c.type === 'element' && c.tagName === 'sup',
-      );
-      if (sup && sup.children[0]?.type === 'text') {
-        sup.children[0].value = String(newRefIndex);
-      }
-    });
-
-    selectAll('aside[role="doc-footnote"]', root).forEach((aside) => {
-      const id = getAttribute(aside, 'id') ?? '';
-      const match = /^fn(\d+)$/.exec(id);
-      if (!match) return;
-      const oldRefIndex = Number(match[1]);
-      const newRefIndex = oldToNewRefIndex.get(oldRefIndex);
-      if (newRefIndex === undefined) return;
-
-      aside.properties = setAttribute(aside, 'id', `fn${newRefIndex}`);
-
-      const backlink = aside.children.find(
-        (c): c is hast.Element =>
-          c.type === 'element' &&
-          c.tagName === 'a' &&
-          getClassList(c).includes('footnote-back'),
-      );
-      if (backlink) {
-        const oldHref = getAttribute(backlink, 'href') ?? '';
-        const backMatch = /^#fnref(\d+)(-\d+)?$/.exec(oldHref);
-        if (backMatch) {
-          const suffix = backMatch[2] ?? '';
-          backlink.properties = setAttribute(
-            backlink,
-            'href',
-            `#fnref${newRefIndex}${suffix}`,
-          );
-        }
-        const backSup = backlink.children.find(
-          (c): c is hast.Element => c.type === 'element' && c.tagName === 'sup',
-        );
-        if (backSup && backSup.children[0]?.type === 'text') {
-          backSup.children[0].value = String(newRefIndex);
-        }
-      }
-    });
+    renumberByCallOrder(root);
 
     return root;
   }) as unknown as ToHastHandler;
@@ -615,8 +625,10 @@ type Ancestor = hast.Root | hast.Element;
  * resolved to elements, so it finds that ancestor in the Markdown structure
  * alone. This plugin applies the same rule with the elements of raw HTML: an
  * `<aside>` inside a non-flow container, such as a `<table>` written in raw
- * HTML, moves to right after the outermost such container. The attribute that
- * marks a provisional position is removed from every `<aside>` that has it.
+ * HTML, moves to right after the outermost such container, and the footnotes
+ * are renumbered by the document order of their calls, which a moved
+ * `<aside>` with a call in it changes. The attribute that marks a provisional
+ * position is removed from every `<aside>` that has it.
  * @returns Transformer.
  */
 export const settleDpubFootnotePositions = () => (tree: hast.Root) => {
@@ -657,6 +669,10 @@ export const settleDpubFootnotePositions = () => (tree: hast.Root) => {
       aside,
     );
     lastSettledAfter.set(container, aside);
+  }
+
+  if (lastSettledAfter.size > 0) {
+    renumberByCallOrder(tree);
   }
 };
 

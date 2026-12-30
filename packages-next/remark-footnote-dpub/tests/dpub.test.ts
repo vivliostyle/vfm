@@ -348,6 +348,15 @@ test('keeps the order of inline footnotes placed after the same raw HTML table',
   );
 });
 
+test('numbers a call inside an inline footnote placed after a raw HTML table by its position there', () => {
+  assert.strictEqual(
+    stringify(
+      '<table><tr><td>\n\nA^[outer ^[inner]]\n\n</td><td>\n\nB^[two]\n\n</td></tr></table>',
+    ),
+    `<table><tbody><tr><td>\n<p>A${noteref(1)}</p>\n</td><td>\n<p>B${noteref(2)}</p>\n</td></tr></tbody></table>${footnote(1, `outer ${noteref(3)}`)}${footnote(2, 'two')}${footnote(3, 'inner')}`,
+  );
+});
+
 test('keeps an inline footnote inside a raw HTML flow container', () => {
   assert.strictEqual(
     stringify('<div>\n\ntext^[note]\n\n</div>\n\nafter'),
