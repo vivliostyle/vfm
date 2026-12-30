@@ -2,7 +2,7 @@
   "name": "@vivliostyle/remark-footnote-dpub-next",
   "private": true,
   "version": "1.0.1",
-  "description": "DPUB-ARIA inline footnote plugin used by VFM. Emits `<a role=\"doc-noteref\">` calls with `<aside role=\"doc-footnote\">` bodies placed after the containing block element.",
+  "description": "DPUB-ARIA inline footnote plugin used by VFM. Emits `<a role=\"doc-noteref\">` calls with `<aside role=\"doc-footnote\">` bodies placed at the position of each footnote definition.",
   "license": "Apache-2.0",
   "engines": {
     "node": ">= 22"
