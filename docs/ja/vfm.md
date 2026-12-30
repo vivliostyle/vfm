@@ -10,6 +10,7 @@ VFM の記法と機能を見出しカッコ内のアルファベット昇順（`
   - [キャプションをつける (with caption)](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%82%92%E3%81%A4%E3%81%91%E3%82%8B-with-caption)
   - [pre にクラスを付けない言語 (Languages without the class of pre)](#pre-%E3%81%AB%E3%82%AF%E3%83%A9%E3%82%B9%E3%82%92%E4%BB%98%E3%81%91%E3%81%AA%E3%81%84%E8%A8%80%E8%AA%9E-languages-without-the-class-of-pre)
   - [ファイルから読み込む (Load from a file)](#%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%81%8B%E3%82%89%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%82%80-load-from-a-file)
+  - [コードの行を囲む (Wrap code lines)](#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%AE%E8%A1%8C%E3%82%92%E5%9B%B2%E3%82%80-wrap-code-lines)
 - [コマンドライン (Command line)](#%E3%82%B3%E3%83%9E%E3%83%B3%E3%83%89%E3%83%A9%E3%82%A4%E3%83%B3-command-line)
 - [強調と CJK (Emphasis and CJK)](#%E5%BC%B7%E8%AA%BF%E3%81%A8-cjk-emphasis-and-cjk)
 - [脚注 (Footnotes)](#%E8%84%9A%E6%B3%A8-footnotes)
@@ -273,6 +274,80 @@ const processor = VFM({
   },
 });
 ```
+
+### コードの行を囲む (Wrap code lines)
+
+VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) では、`data-vfm-wrap-code-lines` 属性を付けたコードブロックの各行を `<span class="code-line">` で囲みます。この要素を使うと行単位で CSS を適用でき、行番号などを表示できます。属性は、フェンス コード ブロックの info string 末尾の属性リストに書きます。
+
+**VFM**
+
+````md
+```javascript {data-vfm-wrap-code-lines}
+function main() {
+  run();
+}
+```
+````
+
+**HTML**
+
+```html
+<pre class="language-javascript"><code data-vfm-wrap-code-lines="" class="language-javascript"><span class="code-line"><span class="token keyword">function</span> <span class="token function">main</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">{</span></span>
+<span class="code-line">  <span class="token function">run</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span></span>
+<span class="code-line"><span class="token punctuation">}</span></span></code></pre>
+```
+
+コメントのように複数行にまたがるシンタックス ハイライトのトークンは、行ごとの要素に分割します。
+
+**CSS**
+
+次の CSS は行番号を表示します。行が複数行に折り返された場合、行番号はその先頭の行に表示されます。行番号は改ページをまたいでも連続します。
+
+```css
+pre {
+  position: relative;
+  padding-left: 3.8em;
+  counter-reset: line;
+}
+.code-line::before {
+  counter-increment: line;
+  content: counter(line);
+  position: absolute;
+  left: 0;
+  width: 3em;
+  text-align: right;
+}
+```
+
+特定のコードブロックの行番号を別の値から始めるには、コードブロックの `style` 属性で CSS のカウンターをリセットします。次の例では、行番号が 43 から始まります。
+
+````md
+```javascript {data-vfm-wrap-code-lines style="counter-reset: line 42"}
+function main() {}
+```
+````
+
+祖先要素に `data-vfm-wrap-code-lines` 属性を付けると、その中にあるすべてのコードブロックの行を囲みます。その要素の中でも、コードブロックまたはより近い祖先要素に `data-vfm-no-wrap-code-lines` 属性を付けると、行を囲みません。両方の属性が指定されている場合は、コードブロックにより近い要素の属性が優先されます。
+
+````md
+<div data-vfm-wrap-code-lines>
+
+```javascript
+function main() {}
+```
+
+```javascript {data-vfm-no-wrap-code-lines}
+function main() {}
+```
+
+</div>
+````
+
+`wrapCodeLines` オプションを `true` にすると、文書内のすべてのコードブロックの行を囲みます。コードブロックまたはその祖先要素に `data-vfm-no-wrap-code-lines` 属性を付けると、行を囲みません。
+
+- `stringify` / `VFM` API のオプション : `wrapCodeLines: true`
+- CLI オプション : `--wrap-code-lines`
+- フロントマター : `vfm:` プロパティへ `wrapCodeLines: true`
 
 ## コマンドライン (Command line)
 
@@ -617,6 +692,7 @@ author: 'Author'
 | `assignIdToFigcaption` | `Boolean` | `false` | ID を `img` / `code` ではなく `figcaption` へ付与する。[figcaption への ID 付与 (Assign ID to figcaption)](#figcaption-%E3%81%B8%E3%81%AE-id-%E4%BB%98%E4%B8%8E-assign-id-to-figcaption) を参照。 |
 | `codeSrcLoader` | `Object` | -     | `data-vfm-src` で読み込むコードの設定。例 : `stripIndent: false`。次期バージョンのみ。[ファイルから読み込む (Load from a file)](#%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%81%8B%E3%82%89%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%82%80-load-from-a-file) を参照。 |
 | `languagesWithoutPreClass` | `String[]` | -     | `<pre>` に `language-*` クラスを付けないフェンス コード ブロックの言語。次期バージョンのみ。[pre にクラスを付けない言語 (Languages without the class of pre)](#pre-%E3%81%AB%E3%82%AF%E3%83%A9%E3%82%B9%E3%82%92%E4%BB%98%E3%81%91%E3%81%AA%E3%81%84%E8%A8%80%E8%AA%9E-languages-without-the-class-of-pre) を参照。 |
+| `wrapCodeLines` | `Boolean` | `false` | コードブロックの各行を `<span class="code-line">` で囲む。次期バージョンのみ。[コードの行を囲む (Wrap code lines)](#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%AE%E8%A1%8C%E3%82%92%E5%9B%B2%E3%82%80-wrap-code-lines) を参照。 |
 | `captionlessImagePolicy` | `String` | `'paragraph'` | `alt` が空の画像だけからなる段落の出力方法。指定可能な値は `'paragraph'`、`'figure'` または `'figure-with-figcaption'`。[キャプションなし画像のポリシー (Captionless image policy)](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AA%E3%81%97%E7%94%BB%E5%83%8F%E3%81%AE%E3%83%9D%E3%83%AA%E3%82%B7%E3%83%BC-captionless-image-policy) を参照。次期バージョンでは廃止。 |
 | `parseFigcaptionAsInline` | `Boolean` | `false` | キャプションのテキストをインライン Markdown として再解析する。[キャプションのインライン Markdown 解析 (Parse figcaption as inline markdown)](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AE%E3%82%A4%E3%83%B3%E3%83%A9%E3%82%A4%E3%83%B3-markdown-%E8%A7%A3%E6%9E%90-parse-figcaption-as-inline-markdown) を参照。 |
 | `footnote`          | `String`  | `'pandoc'` | 脚注の出力モード。指定可能な値は `'pandoc'`、`'dpub'` または `'gcpm'`。次期バージョンでの既定値は `'dpub'`。[脚注モード (Footnote mode)](#%E8%84%9A%E6%B3%A8%E3%83%A2%E3%83%BC%E3%83%89-footnote-mode) を参照。 |

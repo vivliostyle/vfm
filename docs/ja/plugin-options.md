@@ -30,6 +30,7 @@ const options = v.parse(StringifyMarkdownOptionsSchema, userInput);
 | `PluginsOptionsSchema` / `UserPluginsSchema` | `plugins`。次期バージョン (`packages-next/vfm`) のみ。 |
 | `FileSystemOptionsSchema` | `fileSystem`。次期バージョン (`packages-next/vfm`) のみ。[vfm.md](./vfm.md#%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%81%8B%E3%82%89%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%82%80-load-from-a-file) の「ファイルから読み込む (Load from a file)」を参照。 |
 | `CodeSrcLoaderOptionsSchema` | `codeSrcLoader`。次期バージョン (`packages-next/vfm`) のみ。[vfm.md](./vfm.md#%E3%83%95%E3%82%A1%E3%82%A4%E3%83%AB%E3%81%8B%E3%82%89%E8%AA%AD%E3%81%BF%E8%BE%BC%E3%82%80-load-from-a-file) の「ファイルから読み込む (Load from a file)」を参照。 |
+| `WrapCodeLinesOptionsSchema` | `wrapCodeLines`。次期バージョン (`packages-next/vfm`) のみ。[vfm.md](./vfm.md#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%AE%E8%A1%8C%E3%82%92%E5%9B%B2%E3%82%80-wrap-code-lines) の「コードの行を囲む (Wrap code lines)」を参照。 |
 | `RewriteRelativeHrefExtensionsOptionsSchema` | `rewriteRelativeHrefExtensions`。 |
 | `TableOptionsSchema` / `TableCellPresetSchema` / `YamlTableOptionsSchema` | `table`。`Yaml` 版は文字列プリセットのみ受け付ける。 |
 

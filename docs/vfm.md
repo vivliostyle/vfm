@@ -14,6 +14,7 @@ VFM syntax and features are listed in ascending alphabetical (`A`-`Z`) order.
   - [with caption](#with-caption)
   - [Languages without the class of pre](#languages-without-the-class-of-pre)
   - [Load from a file](#load-from-a-file)
+  - [Wrap code lines](#wrap-code-lines)
 - [Command line](#command-line)
 - [Emphasis and CJK](#emphasis-and-cjk)
 - [Footnotes](#footnotes)
@@ -279,6 +280,80 @@ const processor = VFM({
   },
 });
 ```
+
+### Wrap code lines
+
+In the next version of VFM (`packages-next/vfm`, remark 13 generation), the `data-vfm-wrap-code-lines` attribute wraps each line of a code block in a `<span class="code-line">` so that CSS can style individual lines (for example, to display line numbers). Specify the attribute in the attribute list at the end of a fenced code block's info string.
+
+**VFM**
+
+````md
+```javascript {data-vfm-wrap-code-lines}
+function main() {
+  run();
+}
+```
+````
+
+**HTML**
+
+```html
+<pre class="language-javascript"><code data-vfm-wrap-code-lines="" class="language-javascript"><span class="code-line"><span class="token keyword">function</span> <span class="token function">main</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">{</span></span>
+<span class="code-line">  <span class="token function">run</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span></span>
+<span class="code-line"><span class="token punctuation">}</span></span></code></pre>
+```
+
+A syntax highlighting token that spans multiple lines, such as a comment, is split into one element per line.
+
+**CSS**
+
+The following CSS displays line numbers. When a line wraps, its number stays on the first row, and numbering continues across page breaks.
+
+```css
+pre {
+  position: relative;
+  padding-left: 3.8em;
+  counter-reset: line;
+}
+.code-line::before {
+  counter-increment: line;
+  content: counter(line);
+  position: absolute;
+  left: 0;
+  width: 3em;
+  text-align: right;
+}
+```
+
+To start line numbering at a different value for a specific code block, reset the CSS counter in the `style` attribute of the code block. The following code block starts at 43.
+
+````md
+```javascript {data-vfm-wrap-code-lines style="counter-reset: line 42"}
+function main() {}
+```
+````
+
+Add `data-vfm-wrap-code-lines` to an ancestor element to wrap the lines of every code block inside it. Inside such an element, add `data-vfm-no-wrap-code-lines` to a code block or a closer ancestor to leave its lines unwrapped. When both attributes apply, the nearest one takes precedence.
+
+````md
+<div data-vfm-wrap-code-lines>
+
+```javascript
+function main() {}
+```
+
+```javascript {data-vfm-no-wrap-code-lines}
+function main() {}
+```
+
+</div>
+````
+
+Set the `wrapCodeLines` option to `true` to wrap the lines of every code block in the document. Add `data-vfm-no-wrap-code-lines` to a code block or an ancestor element to leave its lines unwrapped.
+
+- `stringify` / `VFM` API options: `wrapCodeLines: true`
+- CLI options: `--wrap-code-lines`
+- Frontmatter: `wrapCodeLines: true` of `vfm:` property
 
 ## Command line
 
@@ -623,6 +698,7 @@ Text
 | `assignIdToFigcaption` | `Boolean` | `false` | Assign ID to `figcaption` instead of `img` / `code`. Refer to [Assign ID to figcaption](#assign-id-to-figcaption). |
 | `codeSrcLoader` | `Object` | -     | Options for code loaded with `data-vfm-src`, e.g. `stripIndent: false`. Only in the next version. Refer to [Load from a file](#load-from-a-file). |
 | `languagesWithoutPreClass` | `String[]` | -     | Languages of fenced code whose `<pre>` gets no `language-*` class. Only in the next version. Refer to [Languages without the class of pre](#languages-without-the-class-of-pre). |
+| `wrapCodeLines` | `Boolean` | `false` | Wrap each line of code blocks in `<span class="code-line">`. Only in the next version. Refer to [Wrap code lines](#wrap-code-lines). |
 | `captionlessImagePolicy` | `String` | `'paragraph'` | How to render an image-only paragraph whose `alt` is empty, value is `'paragraph'`, `'figure'` or `'figure-with-figcaption'`. Removed in the next version. Refer to [Captionless image policy](#captionless-image-policy). |
 | `parseFigcaptionAsInline` | `Boolean` | `false` | Re-parse figcaption text as inline markdown. Refer to [Parse figcaption as inline markdown](#parse-figcaption-as-inline-markdown). |
 | `footnote`          | `String`  | `'pandoc'` | Footnote output mode, value is `'pandoc'`, `'dpub'` or `'gcpm'`. Defaults to `'dpub'` in the next version. Refer to [Footnote mode](#footnote-mode). |

@@ -30,6 +30,7 @@ The schema is composed with `v.intersect`, and per-plugin sub-schemas are export
 | `PluginsOptionsSchema` / `UserPluginsSchema` | `plugins`. Only in the next version (`packages-next/vfm`). |
 | `FileSystemOptionsSchema` | `fileSystem`. Only in the next version (`packages-next/vfm`). Refer to "Load from a file" in [vfm.md](./vfm.md#load-from-a-file). |
 | `CodeSrcLoaderOptionsSchema` | `codeSrcLoader`. Only in the next version (`packages-next/vfm`). Refer to "Load from a file" in [vfm.md](./vfm.md#load-from-a-file). |
+| `WrapCodeLinesOptionsSchema` | `wrapCodeLines`. Only in the next version (`packages-next/vfm`). Refer to "Wrap code lines" in [vfm.md](./vfm.md#wrap-code-lines). |
 | `RewriteRelativeHrefExtensionsOptionsSchema` | `rewriteRelativeHrefExtensions`. |
 | `TableOptionsSchema` / `TableCellPresetSchema` / `YamlTableOptionsSchema` | `table`. The `Yaml` variant accepts only the string presets. |
 

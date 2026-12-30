@@ -25,6 +25,7 @@ import { mdast as footnotes, YamlFootnoteOptionsSchema } from './footnotes.ts';
 import { LineBreaksOptionsSchema } from './line-breaks.ts';
 import { RewriteRelativeHrefExtensionsOptionsSchema } from './rewrite-relative-href-extensions.ts';
 import { YamlTableOptionsSchema } from './table.ts';
+import { WrapCodeLinesOptionsSchema } from './wrap-code-lines.ts';
 
 /** Attribute of HTML tag. */
 export type Attribute = {
@@ -41,6 +42,7 @@ export const VFMSettingsSchema = v.intersect([
   FigureOptionsSchema,
   FigcaptionInlineOptionsSchema,
   CodeOptionsSchema,
+  WrapCodeLinesOptionsSchema,
   YamlFootnoteOptionsSchema,
   RewriteRelativeHrefExtensionsOptionsSchema,
   YamlTableOptionsSchema,

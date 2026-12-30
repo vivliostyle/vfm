@@ -22,6 +22,7 @@ const usage = `
     --img-figcaption-order       Order of img and figcaption elements in figure (img-figcaption or figcaption-img)
     --assign-id-to-figcaption    Assign ID to figcaption instead of img/code
     --languages-without-pre-class   Language of fenced code whose <pre> gets no language class (repeatable, e.g. mermaid)
+    --wrap-code-lines            Wrap each line of code blocks in <span class="code-line">
     --no-parse-figcaption-as-inline   Output figcaption as plain text instead of inline markdown (math, ruby, footnotes, etc.)
     --footnote                   Footnote output mode (pandoc, dpub, or gcpm)
     --table-cell                 How each table cell is emitted (align-attribute, align-class, or align-style)
@@ -46,6 +47,7 @@ const optionsConfig = {
   'img-figcaption-order': { type: 'string' },
   'assign-id-to-figcaption': { type: 'boolean' },
   'languages-without-pre-class': { type: 'string', multiple: true },
+  'wrap-code-lines': { type: 'boolean' },
   // The default. Declared so that the flag of the earlier versions is
   // accepted and can be negated as `--no-parse-figcaption-as-inline`.
   'parse-figcaption-as-inline': { type: 'boolean' },
@@ -116,6 +118,7 @@ export function parseCliArgs(args: string[]): CliCommand {
     imgFigcaptionOrder: values['img-figcaption-order'],
     assignIdToFigcaption: values['assign-id-to-figcaption'],
     languagesWithoutPreClass: values['languages-without-pre-class'],
+    wrapCodeLines: values['wrap-code-lines'],
     parseFigcaptionAsInline: values['parse-figcaption-as-inline'] ?? true,
     footnote: values.footnote,
     table:

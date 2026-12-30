@@ -32,6 +32,10 @@ export {
 } from './plugins/line-breaks.ts';
 export { CodeOptionsSchema, type CodeOptions } from './plugins/code.ts';
 export {
+  WrapCodeLinesOptionsSchema,
+  type WrapCodeLinesOptions,
+} from './plugins/wrap-code-lines.ts';
+export {
   ImgFigcaptionOrderSchema,
   FigureOptionsSchema,
   FigcaptionInlineOptionsSchema,
@@ -214,6 +218,7 @@ export function VFM(
     imgFigcaptionOrder,
     assignIdToFigcaption,
     languagesWithoutPreClass,
+    wrapCodeLines,
     parseFigcaptionAsInline,
     footnote,
     rewriteRelativeHrefExtensions,
@@ -243,6 +248,9 @@ export function VFM(
     if (metadata.vfm.languagesWithoutPreClass !== undefined) {
       languagesWithoutPreClass = metadata.vfm.languagesWithoutPreClass;
     }
+    if (metadata.vfm.wrapCodeLines !== undefined) {
+      wrapCodeLines = metadata.vfm.wrapCodeLines;
+    }
     if (metadata.vfm.parseFigcaptionAsInline !== undefined) {
       parseFigcaptionAsInline = metadata.vfm.parseFigcaptionAsInline;
     }
@@ -270,6 +278,7 @@ export function VFM(
     imgFigcaptionOrder,
     assignIdToFigcaption,
     languagesWithoutPreClass,
+    wrapCodeLines,
     parseFigcaptionAsInline,
     footnote,
     lineBreaks,
