@@ -44,6 +44,12 @@ for (const [name, content, breakAt, marked] of [
   ['fullwidth characters', 'ＡＢＣ', 4, `ＡＢ${marker}Ｃ`],
   ['halfwidth characters', 'ｱｲｳｴｵ', 4, `ｱｲｳｴ${marker}ｵ`],
   [
+    'halfwidth characters with voiced sound marks',
+    'ｶﾞｷﾞｸﾞ',
+    4,
+    `ｶﾞｷﾞ${marker}ｸﾞ`,
+  ],
+  [
     'a wide character that does not fit in the rest of a row',
     'あああ',
     3,

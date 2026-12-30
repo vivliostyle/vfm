@@ -1,7 +1,7 @@
-import { eastAsianWidth } from 'get-east-asian-width';
 import type * as hast from 'hast';
 import { hasAttribute } from 'hast-util-dom-attributes';
 import { h } from 'hastscript';
+import stringWidth from 'string-width';
 import type * as unist from 'unist';
 import { u } from 'unist-builder';
 import { visitParents } from 'unist-util-visit-parents';
@@ -14,7 +14,7 @@ export const InsertCodeBreakMarkerOptionsSchema = v.object({
       v.integer(),
       v.minValue(1),
       v.description(
-        'Row width in half-width characters (a positive integer), counting East Asian Wide and Fullwidth characters as 2 and all other characters as 1. An empty `<span class="code-break-marker">` is inserted into a code line wherever the next character does not fit in the row. When omitted, no markers are inserted.',
+        'Row width in half-width characters (a positive integer). The width of a character is what `string-width` gives, such as 2 for an East Asian Wide or Fullwidth character. An empty `<span class="code-break-marker">` is inserted into a code line wherever the next character does not fit in the row. When omitted, no markers are inserted.',
       ),
     ),
   ),
@@ -82,9 +82,7 @@ const breakOffsets = (
   const segments = Array.from(graphemes.segment(text));
 
   const advance = (segment: string, filled: number): number =>
-    segment === '\t'
-      ? tabSize - (filled % tabSize)
-      : eastAsianWidth(segment.codePointAt(0) ?? 0);
+    segment === '\t' ? tabSize - (filled % tabSize) : stringWidth(segment);
 
   const restOfLineFitsInMarkSpace = (from: number, filled: number): boolean => {
     let end = filled;
@@ -172,8 +170,10 @@ const withBreakMarkers = (
  * rehype plugin: insert an empty `<span class="code-break-marker">` into every
  * `<pre><code>` element wherever a line exceeds the row width.
  *
- * Widths are counted in half-width characters: East Asian Wide and Fullwidth
- * characters count as 2 and all other characters as 1. A row fits as many
+ * Widths are counted in half-width characters. The width of a character, a
+ * grapheme cluster, is what `string-width` gives: for example, 2 for an East
+ * Asian Wide or Fullwidth character and for a half-width katakana with a
+ * voiced sound mark. A row fits as many
  * characters as possible without exceeding `breakAt`. A tab advances to the
  * next tab stop of its row, and tab stops are `tabSize` apart. A line ends
  * with LF (`\n`) or CRLF (`\r\n`). The marker is inserted before the first

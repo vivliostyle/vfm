@@ -43,7 +43,7 @@ const html = String(
 ## Rows
 
 - A row fits as many characters as possible without exceeding `breakAt`. The break marker is inserted before the first character that does not fit, and a new row starts there.
-- Widths are counted in half-width characters: [East Asian Width](https://www.unicode.org/reports/tr11/) Wide and Fullwidth characters count as 2, and all other characters as 1. A grapheme cluster, such as a letter with a combining character, has the width of its first code point.
+- Widths are counted in half-width characters. The width of a character (a grapheme cluster) is what [string-width](https://github.com/sindresorhus/string-width) gives. For example, an [East Asian Width](https://www.unicode.org/reports/tr11/) Wide or Fullwidth character counts as 2, a letter with a combining accent as 1, and a half-width katakana with a voiced sound mark (`ｶﾞ`) as 2.
 - A tab advances to the next tab stop of its row. Tab stops are `tabSize` apart, starting from the beginning of the row.
 - A line ends with LF (`\n`) or CRLF (`\r\n`), and the next line starts a new row.
 - A character wider than `breakAt` gets a row of its own.
