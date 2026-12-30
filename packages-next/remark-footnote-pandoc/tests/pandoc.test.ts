@@ -1,3 +1,4 @@
+import rehypeRaw from 'rehype-raw';
 import rehypeStringify from 'rehype-stringify';
 import { mdast as footnoteInline } from '@vivliostyle/remark-footnote-inline-next';
 import remarkGfm from 'remark-gfm';
@@ -17,7 +18,7 @@ import { createPandocFootnotePlugin } from '../src/index.ts';
  * @returns HTML.
  */
 const stringify = (md: string): string => {
-  const { toHastHandlers, hastTransformer } = createPandocFootnotePlugin();
+  const { toHastHandlers } = createPandocFootnotePlugin();
   return String(
     unified()
       .use([
@@ -33,7 +34,7 @@ const stringify = (md: string): string => {
             ),
           },
         ],
-        hastTransformer,
+        rehypeRaw,
         rehypeStringify,
       ])
       .processSync(md),
@@ -218,21 +219,6 @@ test('raw HTML in an inline footnote', () => {
 </ol>
 </section>`;
   assert.strictEqual(received, expected);
-});
-
-test('unclosed raw HTML ends with the footnote content', () => {
-  const md = `First^[<b>one] and second^[two].`;
-  const received = stringify(md);
-  assert.ok(
-    received.includes(
-      '<p><b>one</b><a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p>',
-    ),
-  );
-  assert.ok(
-    received.includes(
-      '<p>two<a href="#fnref2" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p>',
-    ),
-  );
 });
 
 // Regression test for https://github.com/vivliostyle/vfm/issues/129

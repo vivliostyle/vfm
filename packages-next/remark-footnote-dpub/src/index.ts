@@ -2,31 +2,39 @@
  * DPUB-ARIA inline footnote plugin.
  *
  * Emits `<a role="doc-noteref">` calls and queues `<aside role="doc-footnote">`
- * bodies that the hast transformer inserts after each footnote definition's
+ * bodies that the `root` handler inserts after each footnote definition's
  * position (or after the call site's nearest non-flow-container ancestor for
  * inline footnotes). Reference numbers are renumbered against the document
  * order of call sites in a final pass.
+ *
+ * The `root` handler runs before raw HTML is resolved to elements, so the
+ * position it gives the `<aside>` of an inline footnote is provisional:
+ * `settleDpubFootnotePositions`, a rehype plugin to run right after
+ * rehype-raw, applies the same rule with the elements of raw HTML.
  */
 
 import {
   bodyOrRoot,
   buildElement,
   type ElementFactory as FootnoteFactory,
-  expandRaw,
   HastPropertiesSchema,
 } from '@vivliostyle/vfm-internal-utils-next';
 import type * as hast from 'hast';
 import {
   getAttribute,
   getClassList,
+  hasAttribute,
+  removeAttribute,
   setAttribute,
 } from 'hast-util-dom-attributes';
 import { selectAll } from 'hast-util-select';
 import { h } from 'hastscript';
-import type { FootnoteDefinition } from 'mdast';
-import type { Handler as ToHastHandler, State } from 'mdast-util-to-hast';
-import type { Plugin } from 'unified';
-import type * as unist from 'unist';
+import type { FootnoteDefinition, Root } from 'mdast';
+import {
+  defaultHandlers,
+  type Handler as ToHastHandler,
+  type State,
+} from 'mdast-util-to-hast';
 import { u } from 'unist-builder';
 import * as v from 'valibot';
 
@@ -122,7 +130,7 @@ export type DpubYamlFootnoteOptions = v.InferInput<
 >;
 
 // ---------------------------------------------------------------------------
-// DPUB handlers and transformer
+// DPUB handlers
 // ---------------------------------------------------------------------------
 
 /**
@@ -174,7 +182,7 @@ const footnoteContent = (
  * Create the `footnoteReference` handler. Emits the `<a role="doc-noteref">`
  * call, assigns the note number on the first reference (duplicates reuse it
  * with a `-n` suffix on the call id) and queues the `<aside>` body in
- * `pending` for the transformer.
+ * `pending` for the `root` handler.
  * @param pending - Queued bodies by definition identifier.
  * @param nextIndex - Allocates the next note number.
  * @param assigned - Numbering state by definition identifier.
@@ -234,7 +242,7 @@ const createDpubFootnoteReferenceHandler =
 
     const bodyChildren: DpubBodyChildren = [
       backlink,
-      ...expandRaw(footnoteContent(state, def)),
+      ...footnoteContent(state, def),
     ];
 
     pending.set(
@@ -263,7 +271,8 @@ const createDpubFootnoteReferenceHandler =
 /**
  * Create the `footnote` (inline note) handler. Registers a synthetic
  * definition, emits the call and queues the `<aside>` in `inlinePending`
- * keyed by call id, so the transformer can place it after the call's block.
+ * keyed by call id, so the `root` handler can place it after the call's
+ * block.
  * @param inlinePending - Queued bodies by call id.
  * @param nextIndex - Allocates the next note number.
  * @param callCustomizer - Properties or factory for the call.
@@ -301,10 +310,7 @@ const createDpubInlineFootnoteHandler =
       h('sup', {}, u('text', `${refIndex}`)),
     ) as DpubBacklink;
 
-    const bodyChildren: DpubBodyChildren = [
-      backlink,
-      ...expandRaw(state.all(node)),
-    ];
+    const bodyChildren: DpubBodyChildren = [backlink, ...state.all(node)];
 
     inlinePending.set(
       callId,
@@ -330,34 +336,134 @@ const createDpubInlineFootnoteHandler =
   };
 
 /**
- * Emit a placeholder element at the footnote definition position.
+ * Emit a placeholder element at the footnote definition position and record
+ * the definition it stands for.
  * The default mdast-util-to-hast handler ignores footnoteDefinition nodes;
- * this override preserves the position in the hast tree so the transformer
+ * this override preserves the position in the hast tree so the `root` handler
  * can replace the placeholder with the queued aside.
+ * @param definitions - Definition identifier by placeholder element.
+ * @returns Handler.
  */
 const createDpubFootnoteDefinitionHandler =
-  (): ToHastHandler => (_state, node) => {
-    const identifier = String(node.identifier);
-    return h('div', { dataFootnotePlaceholder: identifier });
+  (definitions: WeakMap<hast.Element, string>): ToHastHandler =>
+  (_state, node) => {
+    const placeholder = h('div');
+    definitions.set(placeholder, String(node.identifier));
+    return placeholder;
   };
 
 /**
- * Replace definition-position placeholders with queued asides, and insert
- * inline-footnote asides after their nearest non-flow-container ancestor.
+ * Attribute of an `<aside>` whose position the `root` handler found without
+ * the elements of raw HTML. `settleDpubFootnotePositions` reads and removes
+ * it, so it is not part of the output.
  */
-const createReplaceDpubPlaceholders =
-  (
-    pending: Map<string, hast.Element>,
-    inlinePending: Map<string, hast.Element>,
-  ) =>
-  () =>
-  (tree: unist.Node) => {
-    const root = tree as hast.Root;
+const provisionalPositionAttribute =
+  '_remark-footnote-dpub-provisional-position';
+
+const withProvisionalPosition = (aside: hast.Element): hast.Element => {
+  aside.properties = setAttribute(aside, provisionalPositionAttribute, '');
+  return aside;
+};
+
+/**
+ * Renumber the footnotes by the document order of their calls: rewrite every
+ * `fnref${N}[-${dup}]` / `fn${N}` and the numbers shown in the calls and the
+ * backlinks.
+ * @param tree - Tree whose calls and `<aside>` elements are rewritten in place.
+ */
+const renumberByCallOrder = (tree: hast.Root | hast.Element) => {
+  const oldToNewRefIndex = new Map<number, number>();
+  let newCounter = 0;
+
+  selectAll('a.footnote-ref', tree).forEach((anchor) => {
+    const callId = getAttribute(anchor, 'id') ?? '';
+    const match = /^fnref(\d+)(?:-(\d+))?$/.exec(callId);
+    if (!match) return;
+    const oldRefIndex = Number(match[1]);
+    const dupSuffix = match[2];
+
+    if (!oldToNewRefIndex.has(oldRefIndex)) {
+      newCounter++;
+      oldToNewRefIndex.set(oldRefIndex, newCounter);
+    }
+    const newRefIndex = oldToNewRefIndex.get(oldRefIndex) as number;
+
+    anchor.properties = setAttribute(
+      anchor,
+      'id',
+      dupSuffix === undefined
+        ? `fnref${newRefIndex}`
+        : `fnref${newRefIndex}-${dupSuffix}`,
+    );
+    anchor.properties = setAttribute(anchor, 'href', `#fn${newRefIndex}`);
+    const sup = anchor.children.find(
+      (c): c is hast.Element => c.type === 'element' && c.tagName === 'sup',
+    );
+    if (sup && sup.children[0]?.type === 'text') {
+      sup.children[0].value = String(newRefIndex);
+    }
+  });
+
+  selectAll('aside[role="doc-footnote"]', tree).forEach((aside) => {
+    const id = getAttribute(aside, 'id') ?? '';
+    const match = /^fn(\d+)$/.exec(id);
+    if (!match) return;
+    const oldRefIndex = Number(match[1]);
+    const newRefIndex = oldToNewRefIndex.get(oldRefIndex);
+    if (newRefIndex === undefined) return;
+
+    aside.properties = setAttribute(aside, 'id', `fn${newRefIndex}`);
+
+    const backlink = aside.children.find(
+      (c): c is hast.Element =>
+        c.type === 'element' &&
+        c.tagName === 'a' &&
+        getClassList(c).includes('footnote-back'),
+    );
+    if (backlink) {
+      const oldHref = getAttribute(backlink, 'href') ?? '';
+      const backMatch = /^#fnref(\d+)(-\d+)?$/.exec(oldHref);
+      if (backMatch) {
+        const suffix = backMatch[2] ?? '';
+        backlink.properties = setAttribute(
+          backlink,
+          'href',
+          `#fnref${newRefIndex}${suffix}`,
+        );
+      }
+      const backSup = backlink.children.find(
+        (c): c is hast.Element => c.type === 'element' && c.tagName === 'sup',
+      );
+      if (backSup && backSup.children[0]?.type === 'text') {
+        backSup.children[0].value = String(newRefIndex);
+      }
+    }
+  });
+};
+
+/**
+ * Create the `root` handler: convert the document, replace
+ * definition-position placeholders with queued asides, and insert
+ * inline-footnote asides after their nearest non-flow-container ancestor.
+ * @param pending - Queued bodies by definition identifier.
+ * @param inlinePending - Queued bodies by call id.
+ * @param definitions - Definition identifier by placeholder element.
+ * @returns Handler.
+ */
+const createDpubRootHandler = (
+  pending: Map<string, hast.Element>,
+  inlinePending: Map<string, hast.Element>,
+  definitions: WeakMap<hast.Element, string>,
+): ToHastHandler =>
+  // The `Handler` type of mdast-util-to-hast returns element content, even
+  // though `defaultHandlers.root` returns a hast root.
+  ((state: State, node: Root) => {
+    const root = defaultHandlers.root(state, node);
     const placed = new Set<string>();
 
     // Phase 1: Replace placeholders with asides from reference footnotes
     /**
-     * Replace each `<div data-footnote-placeholder>` with its queued `<aside>`;
+     * Replace each placeholder element with its queued `<aside>`;
      * placeholders of definitions that were never referenced are dropped.
      * @param parent - Node whose children are rewritten in place.
      */
@@ -365,10 +471,8 @@ const createReplaceDpubPlaceholders =
       const newChildren: (hast.RootContent | hast.ElementContent)[] = [];
       for (const child of parent.children) {
         const id =
-          child.type === 'element' && child.tagName === 'div'
-            ? getAttribute(child, 'data-footnote-placeholder')
-            : null;
-        if (id) {
+          child.type === 'element' ? definitions.get(child) : undefined;
+        if (id !== undefined) {
           const aside = pending.get(id);
           if (aside) {
             newChildren.push(aside);
@@ -429,7 +533,7 @@ const createReplaceDpubPlaceholders =
             for (const callId of containsCall(child)) {
               const aside = inlinePending.get(callId);
               if (aside) {
-                newChildren.push(aside);
+                newChildren.push(withProvisionalPosition(aside));
                 remaining.delete(callId);
               }
             }
@@ -438,13 +542,12 @@ const createReplaceDpubPlaceholders =
         parent.children = newChildren;
       };
 
-      const content = bodyOrRoot(root);
-      processParent(content);
+      processParent(root);
 
       for (const callId of remaining) {
         const aside = inlinePending.get(callId);
         if (aside) {
-          content.children.push(aside);
+          root.children.push(withProvisionalPosition(aside));
         }
       }
     }
@@ -458,74 +561,10 @@ const createReplaceDpubPlaceholders =
     // the document order of call sites.  When the upstream walker is
     // already fixed this mapping is the identity, making the pass a
     // no-op.
-    const oldToNewRefIndex = new Map<number, number>();
-    let newCounter = 0;
+    renumberByCallOrder(root);
 
-    selectAll('a.footnote-ref', root).forEach((anchor) => {
-      const callId = getAttribute(anchor, 'id') ?? '';
-      const match = /^fnref(\d+)(?:-(\d+))?$/.exec(callId);
-      if (!match) return;
-      const oldRefIndex = Number(match[1]);
-      const dupSuffix = match[2];
-
-      if (!oldToNewRefIndex.has(oldRefIndex)) {
-        newCounter++;
-        oldToNewRefIndex.set(oldRefIndex, newCounter);
-      }
-      const newRefIndex = oldToNewRefIndex.get(oldRefIndex) as number;
-
-      anchor.properties = setAttribute(
-        anchor,
-        'id',
-        dupSuffix === undefined
-          ? `fnref${newRefIndex}`
-          : `fnref${newRefIndex}-${dupSuffix}`,
-      );
-      anchor.properties = setAttribute(anchor, 'href', `#fn${newRefIndex}`);
-      const sup = anchor.children.find(
-        (c): c is hast.Element => c.type === 'element' && c.tagName === 'sup',
-      );
-      if (sup && sup.children[0]?.type === 'text') {
-        sup.children[0].value = String(newRefIndex);
-      }
-    });
-
-    selectAll('aside[role="doc-footnote"]', root).forEach((aside) => {
-      const id = getAttribute(aside, 'id') ?? '';
-      const match = /^fn(\d+)$/.exec(id);
-      if (!match) return;
-      const oldRefIndex = Number(match[1]);
-      const newRefIndex = oldToNewRefIndex.get(oldRefIndex);
-      if (newRefIndex === undefined) return;
-
-      aside.properties = setAttribute(aside, 'id', `fn${newRefIndex}`);
-
-      const backlink = aside.children.find(
-        (c): c is hast.Element =>
-          c.type === 'element' &&
-          c.tagName === 'a' &&
-          getClassList(c).includes('footnote-back'),
-      );
-      if (backlink) {
-        const oldHref = getAttribute(backlink, 'href') ?? '';
-        const backMatch = /^#fnref(\d+)(-\d+)?$/.exec(oldHref);
-        if (backMatch) {
-          const suffix = backMatch[2] ?? '';
-          backlink.properties = setAttribute(
-            backlink,
-            'href',
-            `#fnref${newRefIndex}${suffix}`,
-          );
-        }
-        const backSup = backlink.children.find(
-          (c): c is hast.Element => c.type === 'element' && c.tagName === 'sup',
-        );
-        if (backSup && backSup.children[0]?.type === 'text') {
-          backSup.children[0].value = String(newRefIndex);
-        }
-      }
-    });
-  };
+    return root;
+  }) as unknown as ToHastHandler;
 
 /**
  * Elements that accept flow content as children, into which aside
@@ -574,24 +613,87 @@ const flowContainerTagNames = new Set([
   'video',
 ]);
 
+type Ancestor = hast.Root | hast.Element;
+
+/**
+ * rehype plugin: settle the position of each `<aside>` that the `root` handler
+ * of {@link createDpubFootnotePlugin} placed provisionally. Run it right after
+ * rehype-raw.
+ *
+ * The `root` handler places the `<aside>` of an inline footnote after the
+ * nearest non-flow-container ancestor of its call. It runs before raw HTML is
+ * resolved to elements, so it finds that ancestor in the Markdown structure
+ * alone. This plugin applies the same rule with the elements of raw HTML: an
+ * `<aside>` inside a non-flow container, such as a `<table>` written in raw
+ * HTML, moves to right after the outermost such container, and the footnotes
+ * are renumbered by the document order of their calls, which a moved
+ * `<aside>` with a call in it changes. The attribute that marks a provisional
+ * position is removed from every `<aside>` that has it.
+ * @returns Transformer.
+ */
+export const settleDpubFootnotePositions = () => (tree: hast.Root) => {
+  const provisional: { aside: hast.Element; ancestors: Ancestor[] }[] = [];
+  const collect = (parent: Ancestor, ancestors: readonly Ancestor[]) => {
+    const ancestorsOfChildren = [...ancestors, parent];
+    for (const child of parent.children) {
+      if (child.type !== 'element') {
+        continue;
+      }
+      if (hasAttribute(child, provisionalPositionAttribute)) {
+        provisional.push({ aside: child, ancestors: ancestorsOfChildren });
+      }
+      collect(child, ancestorsOfChildren);
+    }
+  };
+  collect(bodyOrRoot(tree), []);
+
+  const lastSettledAfter = new Map<hast.Element, hast.Element>();
+  for (const { aside, ancestors } of provisional) {
+    aside.properties = removeAttribute(aside, provisionalPositionAttribute);
+    const outermost = ancestors.findIndex(
+      (ancestor) =>
+        ancestor.type === 'element' &&
+        !flowContainerTagNames.has(ancestor.tagName),
+    );
+    const container = ancestors[outermost];
+    const parentOfContainer = ancestors[outermost - 1];
+    const parent = ancestors.at(-1);
+    if (container?.type !== 'element' || !parentOfContainer || !parent) {
+      continue;
+    }
+    parent.children.splice(parent.children.indexOf(aside), 1);
+    const previous = lastSettledAfter.get(container) ?? container;
+    parentOfContainer.children.splice(
+      parentOfContainer.children.indexOf(previous) + 1,
+      0,
+      aside,
+    );
+    lastSettledAfter.set(container, aside);
+  }
+
+  if (lastSettledAfter.size > 0) {
+    renumberByCallOrder(tree);
+  }
+};
+
 // ---------------------------------------------------------------------------
 // Plugin entrypoint
 // ---------------------------------------------------------------------------
 
 export type DpubFootnotePlugin = {
   toHastHandlers: {
+    root: ToHastHandler;
     footnoteDefinition: ToHastHandler;
     footnoteReference: ToHastHandler;
     footnote: ToHastHandler;
   };
-  hastTransformer: Plugin;
 };
 
 /**
- * Create the DPUB-ARIA footnote plugin: the to-hast handlers and the hast
- * transformer that places the queued `<aside>` bodies.
+ * Create the DPUB-ARIA footnote plugin: the to-hast handlers, including a
+ * `root` handler that places the queued `<aside>` bodies.
  * @param options - Mode and customizers for calls and bodies.
- * @returns Handlers and transformer.
+ * @returns Handlers.
  */
 export const createDpubFootnotePlugin = (
   options: Partial<DpubFootnoteOptions> = { mode: 'dpub' },
@@ -604,9 +706,11 @@ export const createDpubFootnotePlugin = (
    * Allocate the next note number.
    */
   const nextIndex = () => ++counter;
+  const definitions = new WeakMap<hast.Element, string>();
   return {
     toHastHandlers: {
-      footnoteDefinition: createDpubFootnoteDefinitionHandler(),
+      root: createDpubRootHandler(pending, inlinePending, definitions),
+      footnoteDefinition: createDpubFootnoteDefinitionHandler(definitions),
       footnoteReference: createDpubFootnoteReferenceHandler(
         pending,
         nextIndex,
@@ -621,6 +725,5 @@ export const createDpubFootnotePlugin = (
         options.body,
       ),
     },
-    hastTransformer: createReplaceDpubPlaceholders(pending, inlinePending),
   };
 };

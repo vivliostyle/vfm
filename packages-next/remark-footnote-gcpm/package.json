@@ -30,7 +30,6 @@
     "@vivliostyle/vfm-internal-utils-next": "workspace:*",
     "hastscript": "^9.0.1",
     "mdast-util-to-hast": "^13.2.1",
-    "unified": "^11.0.5",
     "valibot": "1.4.2"
   },
   "devDependencies": {
@@ -38,6 +37,7 @@
     "rehype-stringify": "^10.0.1",
     "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",
-    "remark-rehype": "^11.1.2"
+    "remark-rehype": "^11.1.2",
+    "unified": "^11.0.5"
   }
 }

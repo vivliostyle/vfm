@@ -135,6 +135,44 @@ describe('insertion points', () => {
     }
   });
 
+  for (const [footnote, body] of [
+    ['dpub', 'aside'],
+    ['pandoc', 'section'],
+    ['gcpm', 'span'],
+  ] as const) {
+    test(`preHast and postHast see footnotes in \`${footnote}\` mode with math converted to MathML`, () => {
+      const pre: string[] = [];
+      const post: string[] = [];
+      render(
+        'text[^a]\n\n[^a]: note $x$',
+        { preHast: [record(pre)], postHast: [record(post)] },
+        { footnote },
+      );
+      for (const seen of [pre, post]) {
+        assert.ok(seen.includes(body));
+        assert.ok(seen.includes('math'));
+        assert.ok(!seen.includes('code'));
+      }
+    });
+  }
+
+  test('preHast sees `dpub` footnotes at the positions settled with raw HTML', () => {
+    const parents: string[] = [];
+    const recordParentOfAside: Plugin = () => (tree) => {
+      visit(tree as hast.Root, 'element', (node, _index, parent) => {
+        if (node.tagName === 'aside') {
+          parents.push(
+            parent?.type === 'element' ? parent.tagName : (parent?.type ?? ''),
+          );
+        }
+      });
+    };
+    render('<table><tr><td>\n\nCell^[note]\n\n</td></tr></table>', {
+      preHast: [recordParentOfAside],
+    });
+    assert.deepStrictEqual(parents, ['root']);
+  });
+
   test('preHast runs before and postHast after the VFM hast transforms', () => {
     const replace = [{ test: /foo/, match: () => () => 'BAR' }];
     assert.match(

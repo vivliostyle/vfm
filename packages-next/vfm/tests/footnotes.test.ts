@@ -169,3 +169,16 @@ test('DPUB footnote of a document is in `<body>`', () => {
     ),
   );
 });
+
+const inlineFootnoteInRawTable =
+  '<table><tr><td>\n\nCell^[note]\n\n</td></tr></table>\n\nafter';
+
+for (const partial of [true, false]) {
+  test(`dpub: an inline footnote in a raw HTML table is placed after the table (partial: ${String(partial)})`, () => {
+    assert.ok(
+      stringify(inlineFootnoteInRawTable, { partial }).includes(
+        '<table><tbody><tr><td>\n<p>Cell<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></p>\n</td></tr></tbody></table><aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>note</aside>\n<p>after</p>',
+      ),
+    );
+  });
+}

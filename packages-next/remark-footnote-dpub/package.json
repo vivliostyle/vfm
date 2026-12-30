@@ -27,13 +27,11 @@
   "dependencies": {
     "@types/hast": "^3.0.5",
     "@types/mdast": "^4.0.0",
-    "@types/unist": "^3.0.0",
     "@vivliostyle/vfm-internal-utils-next": "workspace:*",
     "hast-util-dom-attributes": "^5.0.1",
     "hast-util-select": "^6.0.4",
     "hastscript": "^9.0.1",
     "mdast-util-to-hast": "^13.2.1",
-    "unified": "^11.0.5",
     "unist-builder": "^4.0.0",
     "valibot": "1.4.2"
   },
@@ -43,6 +41,7 @@
     "rehype-stringify": "^10.0.1",
     "remark-gfm": "^4.0.1",
     "remark-parse": "^11.0.0",
-    "remark-rehype": "^11.1.2"
+    "remark-rehype": "^11.1.2",
+    "unified": "^11.0.5"
   }
 }

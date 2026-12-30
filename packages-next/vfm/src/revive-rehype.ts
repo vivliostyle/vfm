@@ -20,6 +20,7 @@ import {
 } from './plugins/figure.ts';
 import {
   createFootnotePlugin,
+  hast as settleFootnotePositions,
   type FootnoteOptions,
 } from './plugins/footnotes.ts';
 import {
@@ -89,7 +90,8 @@ const relativeHrefRules = (
  * - Both: the tree has the structure of the output. It is a document with the
  *   content in `<body>` and the attributes of `<html>` and `<body>` set, or
  *   with `partial` a fragment that is the content.
- * - `preHast`: raw HTML is resolved to elements and math is MathML, no other
+ * - `preHast`: raw HTML is resolved to elements, which includes settling the
+ *   positions of `dpub` footnotes among them, and math is MathML, no other
  *   hast transform of VFM ran.
  * - `postHast`: every transform of the content ran.
  * @param options - Options for rehype transformers.
@@ -98,10 +100,7 @@ const relativeHrefRules = (
 export const reviveRehype = (
   options: ReviveRehypeOptions,
 ): { handlers: Record<string, Handler>; hastPlugins: PluggableList } => {
-  const {
-    toHastHandlers: footnoteHandlers,
-    hastTransformer: footnoteTransformer,
-  } = createFootnotePlugin(options);
+  const { toHastHandlers: footnoteHandlers } = createFootnotePlugin(options);
   return {
     handlers: resolveHandlers(
       {
@@ -128,17 +127,12 @@ export const reviveRehype = (
     ),
     hastPlugins: [
       raw,
+      settleFootnotePositions,
       partial(doc, options),
-      // unified takes a plugin used twice as a reconfiguration of the first
-      // use, so each use of rehype-mathml is isolated.
-      ...isolatePlugins([rehypeMathML]),
+      rehypeMathML,
       ...isolatePlugins(options.plugins?.preHast),
       // Must run after `rehype-raw`: it reads the expanded figcaption.
       partial(deriveImgAltFromFigcaption, options),
-      footnoteTransformer,
-      // The footnote transformer adds the bodies of the footnotes to the
-      // tree, which were out of it when the math of the tree was converted.
-      ...isolatePlugins([rehypeMathML]),
       partial(lineBreaks, options),
       highlightCode,
       partial(replace, options),
