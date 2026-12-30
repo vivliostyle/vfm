@@ -36,6 +36,10 @@ export {
   type WrapCodeLinesOptions,
 } from './plugins/wrap-code-lines.ts';
 export {
+  InsertCodeBreakMarkerOptionsSchema,
+  type InsertCodeBreakMarkerOptions,
+} from './plugins/insert-code-break-marker.ts';
+export {
   ImgFigcaptionOrderSchema,
   FigureOptionsSchema,
   FigcaptionInlineOptionsSchema,
@@ -219,6 +223,7 @@ export function VFM(
     assignIdToFigcaption,
     languagesWithoutPreClass,
     wrapCodeLines,
+    insertCodeBreakMarker,
     parseFigcaptionAsInline,
     footnote,
     rewriteRelativeHrefExtensions,
@@ -251,6 +256,9 @@ export function VFM(
     if (metadata.vfm.wrapCodeLines !== undefined) {
       wrapCodeLines = metadata.vfm.wrapCodeLines;
     }
+    if (metadata.vfm.insertCodeBreakMarker !== undefined) {
+      insertCodeBreakMarker = metadata.vfm.insertCodeBreakMarker;
+    }
     if (metadata.vfm.parseFigcaptionAsInline !== undefined) {
       parseFigcaptionAsInline = metadata.vfm.parseFigcaptionAsInline;
     }
@@ -279,6 +287,7 @@ export function VFM(
     assignIdToFigcaption,
     languagesWithoutPreClass,
     wrapCodeLines,
+    insertCodeBreakMarker,
     parseFigcaptionAsInline,
     footnote,
     lineBreaks,
