@@ -352,7 +352,7 @@ function main() {}
 
 ### コードに改行マーカーを挿入する (Insert code break markers)
 
-VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) では、`insertCodeBreakMarker` オプションを指定すると、コードブロックの行が 1 行分の幅を超える位置ごとに、空の `<span class="code-break-marker">` を挿入します。この要素を使うと、CSS でその位置に記号を表示して強制的に改行できます。幅は半角文字の数を単位とする整数で、[East Asian Width](https://www.unicode.org/reports/tr11/) が Wide または Fullwidth の文字を 2、それ以外の文字を 1 として数えます。オプションの `breakAt` には、1 行分の幅を指定します。`markSize` は必須で、改行マーカーの位置に CSS で表示する記号の幅を指定します。改行位置から行末までの幅が `markSize` 以下の場合は、残りが記号のための余白に収まるので、改行マーカーを挿入しません。
+VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) では、`insertCodeBreakMarker` オプションを指定すると、コードブロックの行が 1 行分の幅を超える位置ごとに、空の `<span class="code-break-marker">` を挿入します。この要素を使うと、CSS でその位置に記号を表示して強制的に改行できます。幅は半角文字の数を単位とする整数です。文字の幅は [string-width](https://github.com/sindresorhus/string-width) で数えます。たとえば、[East Asian Width](https://www.unicode.org/reports/tr11/) が Wide または Fullwidth の文字は 2、濁点付きの半角カナ (`ｶﾞ`) も 2 です。オプションの `breakAt` には、1 行分の幅を指定します。`markSize` は必須で、改行マーカーの位置に CSS で表示する記号の幅を指定します。改行位置から行末までの幅が `markSize` 以下の場合は、残りが記号のための余白に収まるので、改行マーカーを挿入しません。
 
 - `stringify` / `VFM` API のオプション : `insertCodeBreakMarker: { breakAt: 40, markSize: 3 }`
 - CLI オプション : `--insert-code-break-marker-break-at 40 --insert-code-break-marker-mark-size 3`
