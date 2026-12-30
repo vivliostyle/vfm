@@ -123,9 +123,11 @@ const readTitleFromHeading = (tree: Node): string | undefined => {
   }
 
   // Remove ruby text and HTML tags
-  return toString(heading)
+  const text = toString(heading)
     .replace(/{(.+?)(?<=[^\\|])\|(.+?)}/g, '$1')
     .replace(/<[^<>]*>/g, '');
+
+  return text;
 };
 
 /**

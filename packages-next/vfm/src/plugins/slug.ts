@@ -46,7 +46,9 @@ const createSlug = (heading: Heading, slugger: GithubSlugger) => {
     return slugger.slug(existingId, true);
   }
 
-  return slugger.slug(toString(heading).replace(/<[^<>]*>/g, ''));
+  const text = slugger.slug(toString(heading).replace(/<[^<>]*>/g, ''));
+
+  return text;
 };
 
 /**
