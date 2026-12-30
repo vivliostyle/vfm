@@ -612,6 +612,19 @@ input.md:5:5-5:25: Footnote content after the first paragraph is omitted in `dpu
 | 段落の後に別のブロックが続く | 最初の段落を出力 | 最初の段落を出力し、警告を報告 |
 | 段落以外のブロック (リストなど) で始まる | すべてのブロックを出力。`gcpm` モードではブロックが脚注の外に出て、本文として出力される | 空の脚注を出力し、警告を報告 |
 
+VFM の次期バージョンでは、`dpub` モードに `allowBlockContent` オプションがあります。`true` を指定すると、脚注定義のすべてのブロックが脚注の内容として出力され、警告は報告されません。段落は、段落 1 つの脚注定義のものも含めて `<p>` で出力されます。既定値は `false` です。
+
+- `stringify` / `VFM` API のオプション : `footnote: { mode: 'dpub', allowBlockContent: true }`
+- フロントマター : `vfm:` プロパティへ `footnote: { mode: 'dpub', allowBlockContent: true }`
+
+前述の例は、`allowBlockContent: true` では次の HTML になります。
+
+```html
+<p>VFM は GitHub リポジトリで開発しています<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>。</p>
+<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a><p><a href="https://github.com/vivliostyle/vfm">VFM</a></p>
+<p>イシューは GitHub で管理します。</p></aside>
+```
+
 ### インライン脚注 (Inline footnotes)
 
 VFM の現行バージョン (`packages/vfm`、remark-parse 8) は、[Pandoc](https://pandoc.org/MANUAL.html#extension-inline_notes) と同じく `^[...]` をインライン脚注として読みます。脚注の内容を参照の位置に記述します。

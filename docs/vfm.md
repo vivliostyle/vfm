@@ -618,6 +618,19 @@ The table below compares the current and next versions.
 | Starts with a paragraph, followed by other blocks | Outputs the first paragraph | Outputs the first paragraph and reports a warning |
 | Starts with a non-paragraph block (e.g., a list) | Outputs every block. In `gcpm` mode, the blocks move out of the footnote and end up in the body text | Outputs an empty footnote and reports a warning |
 
+In the next version of VFM, `dpub` mode has the `allowBlockContent` option. With `true`, a footnote contains every block of its definition and no warning is reported. Each paragraph is output in `<p>`, including that of a single-paragraph definition. The default is `false`.
+
+- `stringify` / `VFM` API options: `footnote: { mode: 'dpub', allowBlockContent: true }`
+- Frontmatter: `footnote: { mode: 'dpub', allowBlockContent: true }` of `vfm:` property
+
+For the example above, `allowBlockContent: true` outputs:
+
+```html
+<p>VFM is developed in the GitHub repository<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
+<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a><p><a href="https://github.com/vivliostyle/vfm">VFM</a></p>
+<p>Issues are managed on GitHub.</p></aside>
+```
+
 ### Inline footnotes
 
 The current version of VFM (`packages/vfm`, remark-parse 8) reads `^[...]` as an inline footnote, as [Pandoc](https://pandoc.org/MANUAL.html#extension-inline_notes) does. The content of the footnote is written at the position of its reference.
