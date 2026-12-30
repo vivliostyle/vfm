@@ -771,7 +771,7 @@ author: 'Author'
 | `wrapCodeLines` | `Boolean` | `false` | コードブロックの各行を `<span class="code-line">` で囲む。次期バージョンのみ。[コードの行を囲む (Wrap code lines)](#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%AE%E8%A1%8C%E3%82%92%E5%9B%B2%E3%82%80-wrap-code-lines) を参照。 |
 | `insertCodeBreakMarker` | `Object` | -     | コードブロックの行が 1 行分の幅を超える位置に挿入する改行マーカーの設定。例 : `breakAt: 40, markSize: 3`。次期バージョンのみ。[コードに改行マーカーを挿入する (Insert code break markers)](#%E3%82%B3%E3%83%BC%E3%83%89%E3%81%AB%E6%94%B9%E8%A1%8C%E3%83%9E%E3%83%BC%E3%82%AB%E3%83%BC%E3%82%92%E6%8C%BF%E5%85%A5%E3%81%99%E3%82%8B-insert-code-break-markers) を参照。 |
 | `captionlessImagePolicy` | `String` | `'paragraph'` | `alt` が空の画像だけからなる段落の出力方法。指定可能な値は `'paragraph'`、`'figure'` または `'figure-with-figcaption'`。[キャプションなし画像のポリシー (Captionless image policy)](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AA%E3%81%97%E7%94%BB%E5%83%8F%E3%81%AE%E3%83%9D%E3%83%AA%E3%82%B7%E3%83%BC-captionless-image-policy) を参照。次期バージョンでは廃止。 |
-| `parseFigcaptionAsInline` | `Boolean` | `false` | キャプションのテキストをインライン Markdown として再解析する。[キャプションのインライン Markdown 解析 (Parse figcaption as inline markdown)](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AE%E3%82%A4%E3%83%B3%E3%83%A9%E3%82%A4%E3%83%B3-markdown-%E8%A7%A3%E6%9E%90-parse-figcaption-as-inline-markdown) を参照。 |
+| `parseFigcaptionAsInline` | `Boolean` | `false` | キャプションのテキストをインライン Markdown として再解析する。次期バージョンの既定値は `true`。[キャプションのインライン Markdown 解析 (Parse figcaption as inline markdown)](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AE%E3%82%A4%E3%83%B3%E3%83%A9%E3%82%A4%E3%83%B3-markdown-%E8%A7%A3%E6%9E%90-parse-figcaption-as-inline-markdown) を参照。 |
 | `footnote`          | `String`  | `'pandoc'` | 脚注の出力モード。指定可能な値は `'pandoc'`、`'dpub'` または `'gcpm'`。次期バージョンでの既定値は `'dpub'`。[脚注モード (Footnote mode)](#%E8%84%9A%E6%B3%A8%E3%83%A2%E3%83%BC%E3%83%89-footnote-mode) を参照。 |
 | `rewriteRelativeHrefExtensions` | `Boolean` または `String[]` | `false` | 相対リンクの拡張子を `.html` へ書き換える。[相対リンク拡張子の書き換え (Rewrite relative href extensions)](#%E7%9B%B8%E5%AF%BE%E3%83%AA%E3%83%B3%E3%82%AF%E6%8B%A1%E5%BC%B5%E5%AD%90%E3%81%AE%E6%9B%B8%E3%81%8D%E6%8F%9B%E3%81%88-rewrite-relative-href-extensions) を参照。 |
 | `table`             | `Object`  | -       | 表の出力設定。例: `cell: 'align-class'`。[セル揃えの出力 (Cell alignment output)](#%E3%82%BB%E3%83%AB%E6%8F%83%E3%81%88%E3%81%AE%E5%87%BA%E5%8A%9B-cell-alignment-output) を参照。 |
@@ -1150,11 +1150,16 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `capti
 
 ### キャプションのインライン Markdown 解析 (Parse figcaption as inline markdown)
 
-`parseFigcaptionAsInline: true` を指定すると、キャプションのテキストをインライン Markdown (強調、ルビ、数式、脚注など) として再解析します。画像の `alt` は描画済みキャプションのプレーン テキストから導出されます。
+`parseFigcaptionAsInline` オプションを有効にすると、キャプションのテキストをインライン Markdown (強調、ルビ、数式、脚注など) として再解析します。画像の `alt` は描画済みキャプションのプレーン テキストから導出されます。既定値は、VFM の現行バージョン (`packages/vfm`、remark-parse 8) では `false`、次期バージョン (`packages-next/vfm`、remark 13 世代) では `true` です。
 
-- `stringify` / `VFM` API のオプション : `parseFigcaptionAsInline: true`
-- CLI オプション : `--parse-figcaption-as-inline`
-- フロントマター : `vfm:` プロパティへ `parseFigcaptionAsInline: true`
+- 現行バージョンで有効にする指定
+  - `stringify` / `VFM` API のオプション : `parseFigcaptionAsInline: true`
+  - CLI オプション : `--parse-figcaption-as-inline`
+  - フロントマター : `vfm:` プロパティへ `parseFigcaptionAsInline: true`
+- 次期バージョンで無効にする指定
+  - `stringify` / `VFM` API のオプション : `parseFigcaptionAsInline: false`
+  - CLI オプション : `--no-parse-figcaption-as-inline`。`--parse-figcaption-as-inline` も受理し、既定と同じ動作になります。
+  - フロントマター : `vfm:` プロパティへ `parseFigcaptionAsInline: false`
 
 **VFM**
 
@@ -1162,7 +1167,7 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `capti
 ![**Figure** {V|ビ} $x$](./fig1.png)
 ```
 
-**HTML** (`parseFigcaptionAsInline: true`)
+**HTML** (`parseFigcaptionAsInline: true`、現行バージョン)
 
 ```html
 <figure>
@@ -1171,7 +1176,13 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `capti
 </figure>
 ```
 
-次期バージョンではルビに [`<rp>`](#%E3%83%AB%E3%83%93%E3%81%AE%E6%8B%AC%E5%BC%A7-ruby-parentheses) が付くため、`alt` の読みは括弧付きになります。数式は [MathML](#%E6%95%B0%E5%BC%8F%E3%83%AC%E3%83%B3%E3%83%80%E3%83%A9%E3%83%BC-math-renderer) になり、その LaTeX ソースが `alt` に入ります (`alt="Figure V (ビ) x"`)。
+**HTML** (`parseFigcaptionAsInline: true`、既定、次期バージョン)
+
+次期バージョンではルビに [`<rp>`](#%E3%83%AB%E3%83%93%E3%81%AE%E6%8B%AC%E5%BC%A7-ruby-parentheses) が付くため、`alt` の読みは括弧付きになります。数式は [MathML](#%E6%95%B0%E5%BC%8F%E3%83%AC%E3%83%B3%E3%83%80%E3%83%A9%E3%83%BC-math-renderer) になり、その LaTeX ソースが `alt` に入ります。
+
+```html
+<figure><img src="./fig1.png" alt="Figure V (ビ) x"><figcaption aria-hidden="true"><strong>Figure</strong> <ruby>V<rp> (</rp><rt>ビ</rt><rp>)</rp></ruby> <math><mi>x</mi></math></figcaption></figure>
+```
 
 **HTML** (`parseFigcaptionAsInline: false`、既定、現行バージョン)
 
@@ -1182,16 +1193,13 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `capti
 </figure>
 ```
 
-**HTML** (`parseFigcaptionAsInline: false`、既定、次期バージョン)
+**HTML** (`parseFigcaptionAsInline: false`、次期バージョン)
 
 ```html
-<figure>
-  <img src="./fig1.png" alt="Figure V (ビ) $x$">
-  <figcaption aria-hidden="true">Figure V (ビ) $x$</figcaption>
-</figure>
+<figure><img src="./fig1.png" alt="Figure V (ビ) x"><figcaption aria-hidden="true">Figure V (ビ) x</figcaption></figure>
 ```
 
-`parseFigcaptionAsInline: true` を指定し、`{alt=...}` や HTML で書いた `<figure>` 内の `<img>` で `alt` を明示した場合、次期バージョンは書かれたとおりに出力します。現行バージョンはキャプションの文字列で置き換えます。
+`parseFigcaptionAsInline` が `true` で、`{alt=...}` や HTML で書いた `<figure>` 内の `<img>` で `alt` を明示した場合、次期バージョンは書かれたとおりに出力します。現行バージョンはキャプションの文字列で置き換えます。
 
 **VFM**
 
@@ -1199,7 +1207,7 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `capti
 ![**Figure** 1](./fig1.png){alt="Photo of fig 1"}
 ```
 
-**HTML** (`parseFigcaptionAsInline: true`、次期バージョン)
+**HTML** (`parseFigcaptionAsInline: true`、既定、次期バージョン)
 
 ```html
 <figure>
@@ -1210,7 +1218,7 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `capti
 
 ### alt と figcaption の文字列 (Text of alt and figcaption)
 
-`parseFigcaptionAsInline` を指定しない場合、キャプションは Markdown として描画されません。`alt` 属性と `<figcaption>` の内容は、現行バージョン (`packages/vfm`、remark-parse 8) と次期バージョン (`packages-next/vfm`、remark 13 世代) で異なります。
+`parseFigcaptionAsInline` が `false` の場合、キャプションは Markdown として描画されません。現行バージョンでは既定の動作で、次期バージョンでは `parseFigcaptionAsInline: false` の指定が必要です。`alt` 属性と `<figcaption>` の内容は、現行バージョン (`packages/vfm`、remark-parse 8) と次期バージョン (`packages-next/vfm`、remark 13 世代) で異なります。
 
 - 現行バージョン
   - キャプションの Markdown ソースをそのまま出力します。
@@ -1230,7 +1238,7 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `capti
 | `![Fig: [text](url)](i.png)` | `Fig: [text](url)` | `Fig: text` |
 | `![$x$ text](i.png)` (`math: true`) | `$x$ text` | `x text` |
 
-`parseFigcaptionAsInline: true` を指定すると、どちらのバージョンでも `<figcaption>` はインライン Markdown として描画され、`alt` はそこから導出されます。キャプションにルビの描画、脚注、リンクが必要な場合は指定してください。両バージョンの出力は、[明示した `alt`](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AE%E3%82%A4%E3%83%B3%E3%83%A9%E3%82%A4%E3%83%B3-markdown-%E8%A7%A3%E6%9E%90-parse-figcaption-as-inline-markdown) の扱い、ルビの `<rp>`、数式が異なります。ルビの `alt` は次期バージョンで `Ruby (るび)`、現行バージョンで `Rubyるび` になります。このときモノルビは 1 文字ごとに読みが続き、`漢 (かん)字 (じ)` になります。数式の `alt` は、次期バージョンでは LaTeX ソースになり、`![$x = y$](i.png)` は `x = y` です。現行バージョンでは `\(x = y\)` になります。
+`parseFigcaptionAsInline` が `true` の場合 (次期バージョンの既定)、どちらのバージョンでも `<figcaption>` はインライン Markdown として描画され、`alt` はそこから導出されます。現行バージョンでは、キャプションにルビの描画、脚注、リンクが必要な場合に指定してください。両バージョンの出力は、[明示した `alt`](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AE%E3%82%A4%E3%83%B3%E3%83%A9%E3%82%A4%E3%83%B3-markdown-%E8%A7%A3%E6%9E%90-parse-figcaption-as-inline-markdown) の扱い、ルビの `<rp>`、数式が異なります。ルビの `alt` は次期バージョンで `Ruby (るび)`、現行バージョンで `Rubyるび` になります。このときモノルビは 1 文字ごとに読みが続き、`漢 (かん)字 (じ)` になります。数式の `alt` は、次期バージョンでは LaTeX ソースになり、`![$x = y$](i.png)` は `x = y` です。現行バージョンでは `\(x = y\)` になります。
 
 ## 改行 (Line breaks)
 
