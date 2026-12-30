@@ -16,6 +16,7 @@ VFM の記法と機能を見出しカッコ内のアルファベット昇順（`
 - [強調と CJK (Emphasis and CJK)](#%E5%BC%B7%E8%AA%BF%E3%81%A8-cjk-emphasis-and-cjk)
 - [脚注 (Footnotes)](#%E8%84%9A%E6%B3%A8-footnotes)
   - [脚注モード (Footnote mode)](#%E8%84%9A%E6%B3%A8%E3%83%A2%E3%83%BC%E3%83%89-footnote-mode)
+  - [インライン脚注 (Inline footnotes)](#%E3%82%A4%E3%83%B3%E3%83%A9%E3%82%A4%E3%83%B3%E8%84%9A%E6%B3%A8-inline-footnotes)
 - [フロントマター／前付け (Frontmatter)](#%E3%83%95%E3%83%AD%E3%83%B3%E3%83%88%E3%83%9E%E3%82%BF%E3%83%BC%EF%BC%8F%E5%89%8D%E4%BB%98%E3%81%91-frontmatter)
   - [定義済みのプロパティ (Defined properties)](#%E5%AE%9A%E7%BE%A9%E6%B8%88%E3%81%BF%E3%81%AE%E3%83%97%E3%83%AD%E3%83%91%E3%83%86%E3%82%A3-defined-properties)
   - [プロパティのオプション (Priority with options)](#%E3%83%97%E3%83%AD%E3%83%91%E3%83%86%E3%82%A3%E3%81%AE%E3%82%AA%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3-priority-with-options)
@@ -463,7 +464,6 @@ VFM の現行バージョン (`packages/vfm`、remark-parse 8) は、コマン�
 ```markdown
 VFM は GitHub リポジトリで開発しています[^1].
 イシューは GitHub で管理します[^イシュー].
-脚注は行の中に記述することもできます^[この部分が脚注です。].
 
 [^1]: [VFM](https://github.com/vivliostyle/vfm)
 
@@ -476,14 +476,12 @@ VFM は GitHub リポジトリで開発しています[^1].
     <p>
       VFM は GitHub リポジトリで開発しています<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.
       イシューは GitHub で管理します<a id="fnref2" href="#fn2" class="footnote-ref" role="doc-noteref"><sup>2</sup></a>.
-      脚注は行の中に記述することもできます<a id="fnref3" href="#fn3" class="footnote-ref" role="doc-noteref"><sup>3</sup></a>.
     </p>
     <section class="footnotes" role="doc-endnotes">
       <hr>
       <ol>
         <li id="fn1" role="doc-endnote"><a href="https://github.com/vivliostyle/vfm">VFM</a><a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></li>
         <li id="fn2" role="doc-endnote"><a href="https://github.com/vivliostyle/vfm/issues">イシュー</a><a href="#fnref2" class="footnote-back" role="doc-backlink">↩</a></li>
-        <li id="fn3" role="doc-endnote">この部分が脚注です。<a href="#fnref3" class="footnote-back" role="doc-backlink">↩</a></li>
       </ol>
     </section>
 ```
@@ -499,14 +497,12 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) では、`
 
 ```html
 <p>VFM は GitHub リポジトリで開発しています<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>.
-イシューは GitHub で管理します<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>.
-脚注は行の中に記述することもできます<a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a>.</p>
+イシューは GitHub で管理します<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>.</p>
 <section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
 <hr>
 <ol>
 <li id="fn1"><p><a href="https://github.com/vivliostyle/vfm">VFM</a><a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn2"><p><a href="https://github.com/vivliostyle/vfm/issues">イシュー</a><a href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn3"><p>この部分が脚注です。<a href="#fnref3" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 </ol>
 </section>
 ```
@@ -538,7 +534,6 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) では、`
 
 ```markdown
 VFM は GitHub リポジトリで開発しています[^1]。
-脚注は行の中に記述することもできます^[この部分が脚注です。]。
 
 [^1]: [VFM](https://github.com/vivliostyle/vfm)
 ```
@@ -549,14 +544,12 @@ VFM は GitHub リポジトリで開発しています[^1]。
 
 **HTML** (`footnote: 'dpub'`、既定、次期バージョン)
 
-[DPUB-ARIA](https://www.w3.org/TR/dpub-aria-1.1/) に従い、参照を含むブロック要素の直後へ各脚注を `<aside role="doc-footnote">` 要素として配置します。
+[DPUB-ARIA](https://www.w3.org/TR/dpub-aria-1.1/) に従い、各脚注を `<aside role="doc-footnote">` 要素として、脚注の定義の位置へ配置します。
 
 ```html
 <p>
   VFM は GitHub リポジトリで開発しています<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>。
-  脚注は行の中に記述することもできます<a id="fnref2" href="#fn2" class="footnote-ref" role="doc-noteref"><sup>2</sup></a>。
 </p>
-<aside id="fn2" class="footnote" role="doc-footnote"><a href="#fnref2" class="footnote-back" role="doc-backlink"><sup>2</sup></a>この部分が脚注です。</aside>
 <aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a><a href="https://github.com/vivliostyle/vfm">VFM</a></aside>
 ```
 
@@ -567,7 +560,6 @@ VFM は GitHub リポジトリで開発しています[^1]。
 ```html
 <p>
   VFM は GitHub リポジトリで開発しています<span class="footnote" id="fn-1" role="doc-footnote"><a href="https://github.com/vivliostyle/vfm">VFM</a></span>。
-  脚注は行の中に記述することもできます<span class="footnote" id="fn-2" role="doc-footnote">この部分が脚注です。</span>。
 </p>
 ```
 
@@ -619,6 +611,38 @@ input.md:5:5-5:25: Footnote content after the first paragraph is omitted in `dpu
 | --- | --- | --- |
 | 段落の後に別のブロックが続く | 最初の段落を出力 | 最初の段落を出力し、警告を報告 |
 | 段落以外のブロック (リストなど) で始まる | すべてのブロックを出力。`gcpm` モードではブロックが脚注の外に出て、本文として出力される | 空の脚注を出力し、警告を報告 |
+
+### インライン脚注 (Inline footnotes)
+
+VFM の現行バージョン (`packages/vfm`、remark-parse 8) は、[Pandoc](https://pandoc.org/MANUAL.html#extension-inline_notes) と同じく `^[...]` をインライン脚注として読みます。脚注の内容を参照の位置に記述します。
+
+**VFM**
+
+```markdown
+脚注は行の中に記述することもできます^[この部分が脚注です。].
+```
+
+**HTML** (現行バージョン、`footnote: 'pandoc'`)
+
+```html
+<p>脚注は行の中に記述することもできます<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
+<section class="footnotes" role="doc-endnotes">
+  <hr>
+  <ol>
+    <li id="fn1" role="doc-endnote">この部分が脚注です。<a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></li>
+  </ol>
+</section>
+```
+
+現行バージョンの `dpub` モードは、インライン脚注の `<aside>` を、参照を含むブロック要素の直後へ配置します。
+
+VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) にインライン脚注の記法はありません。`^[...]` は CommonMark と同じくただの文字列です。脚注は参照と定義 (`[^1]` と `[^1]: ...`) で記述してください。
+
+**HTML** (次期バージョン)
+
+```html
+<p>脚注は行の中に記述することもできます^[この部分が脚注です。].</p>
+```
 
 ## フロントマター／前付け (Frontmatter)
 
@@ -1191,7 +1215,7 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `capti
 - 現行バージョン
   - キャプションの Markdown ソースをそのまま出力します。
 - 次期バージョン
-  - キャプションのプレーン テキストを出力します。`alt` に対する [CommonMark の推奨](https://spec.commonmark.org/0.31.2/#images)どおりです。強調、リンク、コードは文字列だけが残り、脚注 (`[^1]` と `^[...]`) は取り除かれます。
+  - キャプションのプレーン テキストを出力します。`alt` に対する [CommonMark の推奨](https://spec.commonmark.org/0.31.2/#images)どおりです。強調、リンク、コードは文字列だけが残り、脚注 (`[^1]`) は取り除かれます。
   - ルビは親文字の後ろに括弧付きのルビ文字が残ります。[`<rp>`](#%E3%83%AB%E3%83%93%E3%81%AE%E6%8B%AC%E5%BC%A7-ruby-parentheses) を含む `<ruby>` 要素の文字列と同じです。[モノルビ](#%E3%83%A2%E3%83%8E%E3%83%AB%E3%83%93-mono-ruby)のルビ文字は連結されます。`![{漢字|かん|じ}](i.png)` は `漢字 (かんじ)` になります。
   - 数式は、`$` を除いた LaTeX ソースが残ります。
 
@@ -1203,7 +1227,6 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `capti
 | `![**bold**](i.png)` | `**bold**` | `bold` |
 | `![{Ruby\|るび}](i.png)` | `{Ruby\|るび}` | `Ruby (るび)` |
 | `![graph[^1]](i.png)` | `graph[^1]` | `graph` |
-| `![graph^[note]](i.png)` | `graph^[note]` | `graph` |
 | `![Fig: [text](url)](i.png)` | `Fig: [text](url)` | `Fig: text` |
 | `![$x$ text](i.png)` (`math: true`) | `$x$ text` | `x text` |
 
@@ -1285,7 +1308,7 @@ VFM の現行バージョン (`packages/vfm`、remark-parse 8) では、この�
 
 - 前後の文字は、インライン要素の中まで含めて特定します。`**強調**⏎続き` は `<strong>強調</strong>続き` になります。
 - ブロックレベルの要素、`<br>`、画像、数式は文字として扱わず、これらに隣接する改行は出力します。
-- 脚注の呼び出しとルビのルビ文字は、前後の文字の特定では存在しないものとして扱います。`本文^[脚注]⏎続き` では `本文` と `続き` がつながります。
+- 脚注の呼び出しとルビのルビ文字は、前後の文字の特定では存在しないものとして扱います。`本文[^1]⏎続き` では `本文` と `続き` がつながります。
 - コードスパンの改行は、`lineBreaks` のほかの値ではスペースとして出力しますが、この値では改行のまま出力し、同じ規則を適用します。`` `コード⏎スパン` `` は `<code>コードスパン</code>` になります。
 - `<title>` の文字列にも、文書の言語でこの規則を適用します。
 

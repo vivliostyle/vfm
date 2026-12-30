@@ -131,30 +131,6 @@ const createBuildDuplicatedCall =
     );
 
 /**
- * Create the `footnote` (inline note) handler: registers a synthetic
- * definition and emits the note body at the call site.
- * @param buildFootnote - Body builder.
- * @returns Handler.
- */
-const createInlineFootnoteHandler =
-  (buildFootnote: BuildFootnote): ToHastHandler =>
-  (state, node) => {
-    let no = 1;
-    while (state.footnoteById.has(String(no))) {
-      no++;
-    }
-    const identifier = String(no);
-    const def: FootnoteDefinition = {
-      type: 'footnoteDefinition',
-      identifier,
-      children: [{ type: 'paragraph', children: node.children }],
-      position: node.position,
-    };
-    state.footnoteById.set(identifier, def);
-    return buildFootnote(`fn-${identifier}`, state.all(node));
-  };
-
-/**
  * Convert a footnote definition to its `<span>` content, using only its
  * leading paragraph. Any other blocks (or the whole definition if it does not
  * start with a paragraph) are omitted and reported as a VFile warning.
@@ -231,7 +207,6 @@ export type GcpmFootnotePlugin = {
   toHastHandlers: {
     footnoteDefinition: undefined;
     footnoteReference: ToHastHandler;
-    footnote: ToHastHandler;
   };
 };
 
@@ -268,7 +243,6 @@ export const createGcpmFootnotePlugin = (
         buildFootnote,
         buildDuplicatedCall,
       ),
-      footnote: createInlineFootnoteHandler(buildFootnote),
     },
   };
 };

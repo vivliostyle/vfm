@@ -224,10 +224,15 @@ for (const [name, md, options, expected] of [
 
 for (const footnote of ['pandoc', 'dpub', 'gcpm'] as const) {
   test(`footnote: the call is not a character around the line break: ${footnote}`, () => {
-    const html = convert('本文^[脚注\n続き]\n本文', { footnote });
+    const html = convert('本文[^1]\n本文\n\n[^1]: 脚注\n    続き', {
+      footnote,
+    });
     assert.ok(html.includes('脚注続き'));
     assert.doesNotMatch(html, /\n本文/);
-    assert.match(convert('text^[脚注\n続き]\ntext', { footnote }), /\ntext/);
+    assert.match(
+      convert('text[^1]\ntext\n\n[^1]: 脚注\n    続き', { footnote }),
+      /\ntext/,
+    );
   });
 }
 

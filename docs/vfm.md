@@ -20,6 +20,7 @@ VFM syntax and features are listed in ascending alphabetical (`A`-`Z`) order.
 - [Emphasis and CJK](#emphasis-and-cjk)
 - [Footnotes](#footnotes)
   - [Footnote mode](#footnote-mode)
+  - [Inline footnotes](#inline-footnotes)
 - [Frontmatter](#frontmatter)
   - [Defined properties](#defined-properties)
   - [Priority with options](#priority-with-options)
@@ -469,7 +470,6 @@ Define a footnotes, like [Pandoc](https://pandoc.org/MANUAL.html#footnotes).
 ```markdown
 VFM is developed in the GitHub repository[^1].
 Issues are managed on GitHub[^Issues].
-Footnotes can also be written inline^[This part is a footnote.].
 
 [^1]: [VFM](https://github.com/vivliostyle/vfm)
 
@@ -482,14 +482,12 @@ Footnotes can also be written inline^[This part is a footnote.].
 <p>
   VFM is developed in the GitHub repository <a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.
   Issues are managed on GitHub <a id="fnref2" href="#fn2" class="footnote-ref" role="doc-noteref"><sup>2</sup></a>.
-  Footnotes can also be written inline <a id="fnref3" href="#fn3" class="footnote-ref" role="doc-noteref"><sup>3</sup></a>.
 </p>
 <section class="footnotes" role="doc-endnotes">
   <hr>
   <ol>
     <li id="fn1" role="doc-endnote"><a href="https://github.com/vivliostyle/vfm">VFM</a><a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></li>
     <li id="fn2" role="doc-endnote"><a href="https://github.com/vivliostyle/vfm/issues">Issues</a><a href="#fnref2" class="footnote-back" role="doc-backlink">↩</a></li>
-    <li id="fn3" role="doc-endnote">This part is a footnote.<a href="#fnref3" class="footnote-back" role="doc-backlink">↩</a></li>
   </ol>
 </section>
 ```
@@ -505,14 +503,12 @@ In the next version of VFM (`packages-next/vfm`, remark 13 generation), `footnot
 
 ```html
 <p>VFM is developed in the GitHub repository<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a>.
-Issues are managed on GitHub<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>.
-Footnotes can also be written inline<a href="#fn3" class="footnote-ref" id="fnref3" role="doc-noteref"><sup>3</sup></a>.</p>
+Issues are managed on GitHub<a href="#fn2" class="footnote-ref" id="fnref2" role="doc-noteref"><sup>2</sup></a>.</p>
 <section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">
 <hr>
 <ol>
 <li id="fn1"><p><a href="https://github.com/vivliostyle/vfm">VFM</a><a href="#fnref1" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 <li id="fn2"><p><a href="https://github.com/vivliostyle/vfm/issues">Issues</a><a href="#fnref2" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
-<li id="fn3"><p>This part is a footnote.<a href="#fnref3" class="footnote-back" role="doc-backlink">↩︎</a></p></li>
 </ol>
 </section>
 ```
@@ -544,7 +540,6 @@ Selects how footnotes are output with the `footnote` option (`pandoc`, `dpub` or
 
 ```markdown
 VFM is developed in the GitHub repository[^1].
-Footnotes can also be written inline^[This part is a footnote.].
 
 [^1]: [VFM](https://github.com/vivliostyle/vfm)
 ```
@@ -555,14 +550,12 @@ Collects the notes into an endnote section at the end of the document. Refer to 
 
 **HTML** (`footnote: 'dpub'`, default, next version)
 
-Places each note as an `<aside role="doc-footnote">` element after the block element containing its call, following [DPUB-ARIA](https://www.w3.org/TR/dpub-aria-1.1/).
+Places each note as an `<aside role="doc-footnote">` element at the position of its definition, following [DPUB-ARIA](https://www.w3.org/TR/dpub-aria-1.1/).
 
 ```html
 <p>
   VFM is developed in the GitHub repository<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.
-  Footnotes can also be written inline<a id="fnref2" href="#fn2" class="footnote-ref" role="doc-noteref"><sup>2</sup></a>.
 </p>
-<aside id="fn2" class="footnote" role="doc-footnote"><a href="#fnref2" class="footnote-back" role="doc-backlink"><sup>2</sup></a>This part is a footnote.</aside>
 <aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a><a href="https://github.com/vivliostyle/vfm">VFM</a></aside>
 ```
 
@@ -573,7 +566,6 @@ Embeds each note inline at the call site as `<span class="footnote">`, for footn
 ```html
 <p>
   VFM is developed in the GitHub repository<span class="footnote" id="fn-1" role="doc-footnote"><a href="https://github.com/vivliostyle/vfm">VFM</a></span>.
-  Footnotes can also be written inline<span class="footnote" id="fn-2" role="doc-footnote">This part is a footnote.</span>.
 </p>
 ```
 
@@ -625,6 +617,38 @@ The table below compares the current and next versions.
 | --- | --- | --- |
 | Starts with a paragraph, followed by other blocks | Outputs the first paragraph | Outputs the first paragraph and reports a warning |
 | Starts with a non-paragraph block (e.g., a list) | Outputs every block. In `gcpm` mode, the blocks move out of the footnote and end up in the body text | Outputs an empty footnote and reports a warning |
+
+### Inline footnotes
+
+The current version of VFM (`packages/vfm`, remark-parse 8) reads `^[...]` as an inline footnote, as [Pandoc](https://pandoc.org/MANUAL.html#extension-inline_notes) does. The content of the footnote is written at the position of its reference.
+
+**VFM**
+
+```markdown
+Footnotes can also be written inline^[This part is a footnote.].
+```
+
+**HTML** (current version, `footnote: 'pandoc'`)
+
+```html
+<p>Footnotes can also be written inline<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
+<section class="footnotes" role="doc-endnotes">
+  <hr>
+  <ol>
+    <li id="fn1" role="doc-endnote">This part is a footnote.<a href="#fnref1" class="footnote-back" role="doc-backlink">↩</a></li>
+  </ol>
+</section>
+```
+
+In `dpub` mode, the current version places the `<aside>` of an inline footnote after the block element containing its reference.
+
+The next version of VFM (`packages-next/vfm`, remark 13 generation) has no inline footnote syntax. `^[...]` is plain text, as in CommonMark. Write a footnote as a reference and its definition (`[^1]` and `[^1]: ...`).
+
+**HTML** (next version)
+
+```html
+<p>Footnotes can also be written inline^[This part is a footnote.].</p>
+```
 
 ## Frontmatter
 
@@ -1198,7 +1222,7 @@ When `parseFigcaptionAsInline` is not specified, the caption is not rendered as 
 - Current version
   - The Markdown source of the caption, as written.
 - Next version
-  - The plain text of the caption, as [CommonMark recommends](https://spec.commonmark.org/0.31.2/#images) for `alt`. Emphasis, links and code keep their text only, and a footnote (`[^1]` or `^[...]`) is dropped.
+  - The plain text of the caption, as [CommonMark recommends](https://spec.commonmark.org/0.31.2/#images) for `alt`. Emphasis, links and code keep their text only, and a footnote (`[^1]`) is dropped.
   - A ruby keeps its base followed by the ruby text in parentheses, which is the text of the `<ruby>` element with its [`<rp>`](#ruby-parentheses). The ruby texts of a [mono ruby](#mono-ruby) are joined: `![{漢字|かん|じ}](i.png)` is `漢字 (かんじ)`.
   - A formula keeps its LaTeX source, without the `$`.
 
@@ -1210,7 +1234,6 @@ The table compares the current version with the next version. `alt` and `<figcap
 | `![**bold**](i.png)` | `**bold**` | `bold` |
 | `![{Ruby\|るび}](i.png)` | `{Ruby\|るび}` | `Ruby (るび)` |
 | `![graph[^1]](i.png)` | `graph[^1]` | `graph` |
-| `![graph^[note]](i.png)` | `graph^[note]` | `graph` |
 | `![Fig: [text](url)](i.png)` | `Fig: [text](url)` | `Fig: text` |
 | `![$x$ text](i.png)` (`math: true`) | `$x$ text` | `x text` |
 
@@ -1292,7 +1315,7 @@ The rule applies to the line breaks of Markdown and of raw HTML alike.
 
 - The characters around a line break are looked for through inline elements: `**強調**⏎続き` is `<strong>強調</strong>続き`.
 - A block-level element, `<br>`, an image and a formula are not characters, and the line break next to one is output.
-- The call of a footnote and the ruby text of a ruby are passed over: `本文^[脚注]⏎続き` joins `本文` and `続き`.
+- The call of a footnote and the ruby text of a ruby are passed over: `本文[^1]⏎続き` joins `本文` and `続き`.
 - A code span keeps its line breaks in the output, where the other values of `lineBreaks` output spaces, and the rule applies to them: `` `コード⏎スパン` `` is `<code>コードスパン</code>`.
 - The text of `<title>` follows the rule with the language of the document.
 

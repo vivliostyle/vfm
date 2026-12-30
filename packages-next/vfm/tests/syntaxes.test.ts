@@ -19,7 +19,7 @@ title: T
 | - | - |
 | 1 | 2 |
 
-{漢字|かんじ} $x = y$ note^[inline] ref[^1] ~~del~~ **b**{.x}
+{漢字|かんじ} $x = y$ ref[^1] ~~del~~ **b**{.x}
 
 $$
 a
@@ -62,7 +62,6 @@ test('the default processor parses every VFM syntax into its node', () => {
     'math',
     // VFM
     'ruby',
-    'footnote',
   ].filter((type) => !types.includes(type));
   assert.deepStrictEqual(missing, []);
 });

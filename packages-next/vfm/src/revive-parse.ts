@@ -10,7 +10,6 @@ import {
   mdast as attachImageLabelContent,
   type FigcaptionInlineOptions,
 } from './plugins/figure.ts';
-import { mdast as footnote } from './plugins/footnotes.ts';
 import {
   mdast as lineBreaks,
   type LineBreaksOptions,
@@ -57,7 +56,6 @@ export const reviveParse = (options: ReviveParseOptions): PluggableList => [
   lineBreaks(options),
   remarkMath,
   ruby,
-  footnote,
   attr,
   slug,
   section,

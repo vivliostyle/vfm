@@ -1,9 +1,9 @@
 /**
  * Pandoc endnote plugin.
  *
- * Outputs footnotes matching Pandoc 3.15. The `footnoteReference` and
- * `footnote` handlers emit in-text references (`<a class="footnote-ref"
- * role="doc-noteref">`) and collect note bodies; the `root` handler appends
+ * Outputs footnotes matching Pandoc 3.15. The `footnoteReference` handler
+ * emits in-text references (`<a class="footnote-ref" role="doc-noteref">`)
+ * and collects note bodies; the `root` handler appends
  * `<section id="footnotes" role="doc-endnotes">` listing those notes in order
  * of first reference. Both the references and the endnote section match
  * Pandoc's element structure, attribute order, and line breaks.
@@ -31,9 +31,7 @@
  * still undecided (https://github.com/jgm/pandoc/issues/1603).
  *
  * Nested footnotes are emitted as separate footnotes with their own numbers.
- * Pandoc 3.15 leaves footnote references inside definitions as plain text,
- * and for a footnote nested inside an inline footnote it emits a reference
- * that links to the outer note and omits the nested body.
+ * Pandoc 3.15 leaves footnote references inside definitions as plain text.
  *
  * Until `mdast-util-to-hast` 10 the plugin rewrote the default endnote
  * footer instead. Version 13 changed every selected part of that footer
@@ -161,14 +159,13 @@ const withBacklinks = (
  * Register a new note on its first reference. The note is assigned its number
  * before its body is converted so any nested note receives a higher number.
  * @param collected - Collection state shared with the `root` handler.
- * @param key - Definition key used to reuse this note on later references, or
- *   `undefined` for inline footnotes.
+ * @param key - Definition key used to reuse this note on later references.
  * @param body - Callback that converts the note body to hast nodes.
  * @returns Footnote reference element.
  */
 const collectNote = (
   collected: Collected,
-  key: string | undefined,
+  key: string,
   body: () => hast.ElementContent[],
 ): hast.Element => {
   const note: Note = {
@@ -177,9 +174,7 @@ const collectNote = (
     calls: 1,
   };
   collected.notes.push(note);
-  if (key !== undefined) {
-    collected.byDefinition.set(key, note);
-  }
+  collected.byDefinition.set(key, note);
   note.body = body();
   return buildCall(note.refIndex, 1);
 };
@@ -214,23 +209,6 @@ const createFootnoteReferenceHandler =
     const call = shared
       ? callAgain(shared)
       : collectNote(collected, key, () => state.wrap(state.all(def), false));
-    state.patch(node, call);
-    return call;
-  };
-
-/**
- * Create the `footnote` handler for inline footnotes (`^[...]`, from the VFM
- * inline-footnote extension): register a single-paragraph note and return its
- * reference element.
- * @param collected - Collection state shared with the `root` handler.
- * @returns Handler.
- */
-const createInlineFootnoteHandler =
-  (collected: Collected): Handler =>
-  (state, node) => {
-    const call = collectNote(collected, undefined, () => [
-      h('p', {}, state.all(node)),
-    ]);
     state.patch(node, call);
     return call;
   };
@@ -308,7 +286,6 @@ export type PandocFootnotePlugin = {
     root: Handler;
     footnoteDefinition: undefined;
     footnoteReference: Handler;
-    footnote: Handler;
   };
 };
 
@@ -324,7 +301,6 @@ export const createPandocFootnotePlugin = (): PandocFootnotePlugin => {
       root: createRootHandler(collected),
       footnoteDefinition: undefined,
       footnoteReference: createFootnoteReferenceHandler(collected),
-      footnote: createInlineFootnoteHandler(collected),
     },
   };
 };

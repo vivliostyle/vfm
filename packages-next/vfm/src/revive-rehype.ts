@@ -20,7 +20,6 @@ import {
 } from './plugins/figure.ts';
 import {
   createFootnotePlugin,
-  hast as settleFootnotePositions,
   type FootnoteOptions,
 } from './plugins/footnotes.ts';
 import {
@@ -107,10 +106,9 @@ const relativeHrefRules = (
  * - Both: the tree has the structure of the output. It is a document with the
  *   content in `<body>` and the attributes of `<html>` and `<body>` set, or
  *   with `partial` a fragment that is the content.
- * - `preHast`: raw HTML is resolved to elements, which includes settling the
- *   positions of `dpub` footnotes among them, code blocks with `data-vfm-src`
- *   have the content of their files and math is MathML, no other hast
- *   transform of VFM ran.
+ * - `preHast`: raw HTML is resolved to elements, code blocks with
+ *   `data-vfm-src` have the content of their files and math is MathML, no
+ *   other hast transform of VFM ran.
  * - `postHast`: every transform of the content ran.
  * @param options - Options for rehype transformers.
  * @returns Handlers and transformers.
@@ -145,7 +143,6 @@ export const reviveRehype = (
     ),
     hastPlugins: [
       raw,
-      settleFootnotePositions,
       partial(doc, options),
       partial(codeSrcLoader, options),
       rehypeMathML,

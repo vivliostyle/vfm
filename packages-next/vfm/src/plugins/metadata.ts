@@ -21,7 +21,7 @@ import {
   FigcaptionInlineOptionsSchema,
   FigureOptionsSchema,
 } from './figure.ts';
-import { mdast as footnotes, YamlFootnoteOptionsSchema } from './footnotes.ts';
+import { YamlFootnoteOptionsSchema } from './footnotes.ts';
 import { InsertCodeBreakMarkerOptionsSchema } from './insert-code-break-marker.ts';
 import { LineBreaksOptionsSchema } from './line-breaks.ts';
 import { RewriteRelativeHrefExtensionsOptionsSchema } from './rewrite-relative-href-extensions.ts';
@@ -122,16 +122,10 @@ const readTitleFromHeading = (tree: Node): string | undefined => {
     return;
   }
 
-  // Create title string with inline footnotes removed.
-  const children = [...heading.children];
-  heading.children = heading.children.filter(
-    (child) => child.type !== 'footnote',
-  );
   // Remove ruby text and HTML tags
   const text = toString(heading)
     .replace(/{(.+?)(?<=[^\\|])\|(.+?)}/g, '$1')
     .replace(/<[^<>]*>/g, '');
-  heading.children = children;
 
   return text;
 };
@@ -178,8 +172,6 @@ const parseMarkdown = (md: string): KeyValue => {
     .use([
       markdown,
       remarkGfm,
-      // Remove footnotes when reading title from heading
-      footnotes,
       attr,
       frontmatter,
       mdast,
