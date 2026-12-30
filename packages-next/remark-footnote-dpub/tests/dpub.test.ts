@@ -281,6 +281,47 @@ test('does not warn for single-paragraph footnotes', () => {
   assert.deepStrictEqual(process(md).messages, []);
 });
 
+for (const [name, md, content] of [
+  [
+    'a single-paragraph definition in `<p>`',
+    `Text[^1].
+
+[^1]: First line
+    second line.`,
+    '<p>First line\nsecond line.</p>',
+  ],
+  [
+    'every block of a multi-block definition',
+    `Text[^1].
+
+[^1]: First paragraph.
+
+    Second paragraph.
+
+    - item`,
+    '<p>First paragraph.</p>\n<p>Second paragraph.</p>\n<ul>\n<li>item</li>\n</ul>',
+  ],
+  [
+    'every block of a definition that does not start with a paragraph',
+    `Text[^1].
+
+[^1]: - item
+
+    Paragraph after the list.`,
+    '<ul>\n<li>item</li>\n</ul>\n<p>Paragraph after the list.</p>',
+  ],
+] as const) {
+  test(`allowBlockContent: outputs ${name} without a warning`, () => {
+    const file = process(md, { mode: 'dpub', allowBlockContent: true });
+    assert.strictEqual(
+      String(file),
+      `<p>Text<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
+<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>${content}</aside>`,
+    );
+    assert.deepStrictEqual(file.messages, []);
+  });
+}
+
 test('raw HTML in a reference footnote', () => {
   const md = `Text[^1].
 

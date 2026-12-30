@@ -162,6 +162,34 @@ test('pandoc: reports no warning for a multi-block footnote', () => {
   assert.deepStrictEqual(file.messages, []);
 });
 
+const multiBlockWithBlockContent = `<p>Reference<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a>.</p>
+<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a><p>First paragraph.</p>
+<p>Second paragraph.</p></aside>`;
+
+test('dpub: `allowBlockContent` via options outputs every block without a warning', () => {
+  const file = VFM({
+    partial: true,
+    footnote: { mode: 'dpub', allowBlockContent: true },
+  }).processSync(new VFile({ path: '/work/input.md', value: multiBlockMd }));
+  assert.strictEqual(String(file), multiBlockWithBlockContent);
+  assert.deepStrictEqual(file.messages, []);
+});
+
+test('dpub: `allowBlockContent` via frontmatter', () => {
+  const md = `---
+vfm:
+  footnote:
+    mode: dpub
+    allowBlockContent: true
+---
+
+${multiBlockMd}`;
+  assert.strictEqual(
+    stringify(md, { partial: true }),
+    multiBlockWithBlockContent,
+  );
+});
+
 for (const [name, md, html] of [
   ['in a paragraph', 'a^[b]', '<p>a^[b]</p>'],
   ['around a link', 'a^[see [b](c)]', '<p>a^[see <a href="c">b</a>]</p>'],
