@@ -314,8 +314,8 @@ test('raw HTML in an inline footnote', () => {
 const noteref = (index: number) =>
   `<a id="fnref${index}" href="#fn${index}" class="footnote-ref" role="doc-noteref"><sup>${index}</sup></a>`;
 
-const footnote = (index: number, content: string) =>
-  `<aside id="fn${index}" class="footnote" role="doc-footnote"><a href="#fnref${index}" class="footnote-back" role="doc-backlink"><sup>${index}</sup></a>${content}</aside>`;
+const footnote = (index: number, content: string, extraAttributes = '') =>
+  `<aside id="fn${index}" class="footnote" role="doc-footnote"${extraAttributes}><a href="#fnref${index}" class="footnote-back" role="doc-backlink"><sup>${index}</sup></a>${content}</aside>`;
 
 for (const [name, md, expected] of [
   [
@@ -366,10 +366,9 @@ test('keeps a footnote at its definition inside a raw HTML table', () => {
 
 test('marks only an inline footnote as provisionally placed until its position is settled', () => {
   const md = 'Text^[note] and[^1].\n\n[^1]: def';
-  const provisional = ' _remark-footnote-dpub-provisional-position=""';
   assert.strictEqual(
     String(process(md, { mode: 'dpub' }, [])),
-    `<p>Text${noteref(1)} and${noteref(2)}.</p>${footnote(1, 'note').replace('>', `${provisional}>`)}\n${footnote(2, 'def')}`,
+    `<p>Text${noteref(1)} and${noteref(2)}.</p>${footnote(1, 'note', ' _remark-footnote-dpub-provisional-position=""')}\n${footnote(2, 'def')}`,
   );
   assert.strictEqual(
     stringify(md),
