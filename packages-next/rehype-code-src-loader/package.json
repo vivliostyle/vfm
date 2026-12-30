@@ -1,0 +1,42 @@
+{
+  "name": "@vivliostyle/rehype-code-src-loader-next",
+  "private": true,
+  "version": "0.0.0",
+  "description": "rehype plugin to load the file referenced by `data-vfm-src` into a code block.",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">= 22"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/index.d.ts",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vivliostyle/vfm.git",
+    "directory": "packages-next/rehype-code-src-loader"
+  },
+  "files": [
+    "lib"
+  ],
+  "scripts": {
+    "build": "shx rm -rf lib && tsc",
+    "test": "tsc --project tests/tsconfig.json && node --test \"tests/*.test.ts\"",
+    "format": "prettier --write --ignore-path ../../.gitignore --ignore-path ../../.prettierignore .",
+    "lint": "eslint --fix ."
+  },
+  "dependencies": {
+    "@types/hast": "^3.0.5",
+    "@types/unist": "^3.0.0",
+    "hast-util-dom-attributes": "^5.0.1",
+    "strip-indent": "^4.1.1",
+    "unist-builder": "^4.0.0",
+    "unist-util-visit-parents": "^6.0.2",
+    "upath": "^3.0.8",
+    "valibot": "1.4.2",
+    "vfile": "^6.0.0"
+  },
+  "devDependencies": {
+    "hast-util-from-html": "^2.0.3",
+    "hast-util-to-html": "^9.0.5"
+  }
+}

@@ -1,3 +1,4 @@
+import { FileSystemOptionsSchema } from '@vivliostyle/rehype-code-src-loader-next';
 import rehypeStringify from 'rehype-stringify';
 import remarkParse from 'remark-parse';
 import remarkRehype from 'remark-rehype';
@@ -90,6 +91,16 @@ export {
   SerializablePluginOptionsSchema,
   type SerializablePluginOptions,
 } from './plugins/options.ts';
+export {
+  nodeFileSystem,
+  FileSystemOptionsSchema,
+  type FileSystem,
+  type FileSystemOptions,
+} from '@vivliostyle/rehype-code-src-loader-next';
+export {
+  CodeSrcLoaderOptionsSchema,
+  type CodeSrcLoaderOptions,
+} from './plugins/code-src-loader.ts';
 
 // The raw intersect schema. Kept internal so its inferred TS type does not
 // leak `.pnpm/...` paths through pnpm-isolated downstream installs. The
@@ -120,6 +131,7 @@ const _stringifyMarkdownOptionsSchema = v.intersect([
   SerializablePluginOptionsSchema,
   ReplaceOptionsSchema,
   PluginsOptionsSchema,
+  FileSystemOptionsSchema,
 ]);
 
 /**
@@ -207,6 +219,8 @@ export function VFM(
     rewriteRelativeHrefExtensions,
     table,
     plugins,
+    fileSystem,
+    codeSrcLoader,
   }: StringifyMarkdownOptions = {},
   metadata: Metadata = {},
 ): Processor {
@@ -242,6 +256,9 @@ export function VFM(
     if (metadata.vfm.table !== undefined) {
       table = metadata.vfm.table;
     }
+    if (metadata.vfm.codeSrcLoader !== undefined) {
+      codeSrcLoader = metadata.vfm.codeSrcLoader;
+    }
   }
 
   const mdastPlugins = markdown({
@@ -262,6 +279,8 @@ export function VFM(
     rewriteRelativeHrefExtensions,
     table,
     plugins,
+    fileSystem,
+    codeSrcLoader,
   });
 
   return unified().use([

@@ -116,7 +116,7 @@ const processor = VFM({
 | `preMdast` | `PluggableList` | パース直後の mdast。VFM の mdast 変換 (セクション、見出しの ID など) より前。 |
 | `postMdast` | `PluggableList` | VFM の変換を終えた mdast。hast への変換の直前。 |
 | `handlers` | `Record<string, ({ base }) => Handler>` | mdast から hast への変換中。 |
-| `preHast` | `PluggableList` | raw HTML を要素へ解決し、数式を MathML へ変換した hast。VFM のほかの hast 変換 (改行、`replace` など) より前。 |
+| `preHast` | `PluggableList` | raw HTML を要素へ解決し、`data-vfm-src` を持つコードブロックにファイルの内容を読み込み、数式を MathML へ変換した hast。VFM のほかの hast 変換 (改行、`replace` など) より前。 |
 | `postHast` | `PluggableList` | VFM の変換を終えた hast。 |
 
 `PluggableList` は [unified](https://github.com/unifiedjs/unified) の型で、プラグイン、`[plugin, options]` のタプル、プリセットの配列です。

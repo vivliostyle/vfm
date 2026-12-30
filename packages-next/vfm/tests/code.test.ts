@@ -1,8 +1,20 @@
+import assert from 'node:assert/strict';
+import path from 'node:path';
 import { test } from 'node:test';
 import { stripIndent } from 'common-tags';
+import type * as hast from 'hast';
+import { toString } from 'hast-util-to-string';
 import type { Extension as FromMarkdownExtension } from 'mdast-util-from-markdown';
 import type { Processor } from 'unified';
 import { visit } from 'unist-util-visit';
+import * as v from 'valibot';
+import { VFile } from 'vfile';
+import {
+  type FileSystem,
+  readMetadata,
+  StringifyMarkdownOptionsSchema,
+  VFM,
+} from '../src/index.ts';
 import { buildHtmlTestingCode, buildProcessorTestingCode } from './utils.ts';
 
 test(
@@ -644,3 +656,251 @@ test(
     { replace: [{ test: /const a/, match: () => () => 'REPLACED' }] },
   ),
 );
+
+const dataVfmSrcMd = stripIndent`
+  \`\`\`js {data-vfm-src="fixtures/answer.js"}
+  \`\`\`
+`;
+
+test('loads and highlights the file referenced by `data-vfm-src`', () => {
+  const file = VFM({ partial: true }).processSync(
+    new VFile({
+      path: path.join(import.meta.dirname, 'input.md'),
+      value: dataVfmSrcMd,
+    }),
+  );
+  assert.strictEqual(
+    String(file),
+    `<pre class="language-js"><code data-vfm-src="fixtures/answer.js" class="language-js"><span class="token keyword module">export</span> <span class="token keyword">const</span> answer <span class="token operator">=</span> <span class="token number">42</span><span class="token punctuation">;</span></code></pre>`,
+  );
+  assert.deepStrictEqual(file.messages, []);
+});
+
+test('loads the file referenced by `data-vfm-src` into a code block with a title', () => {
+  const file = VFM({ partial: true }).processSync(
+    new VFile({
+      path: path.join(import.meta.dirname, 'input.md'),
+      value: stripIndent`
+        \`\`\`js:answer.js {data-vfm-src="fixtures/answer.js"}
+        \`\`\`
+      `,
+    }),
+  );
+  assert.strictEqual(
+    String(file),
+    `<figure><figcaption>answer.js</figcaption><pre class="language-js"><code data-vfm-src="fixtures/answer.js" class="language-js"><span class="token keyword module">export</span> <span class="token keyword">const</span> answer <span class="token operator">=</span> <span class="token number">42</span><span class="token punctuation">;</span></code></pre></figure>`,
+  );
+});
+
+test('warns and does not load `data-vfm-src` when the processed file has no path', () => {
+  const file = VFM({ partial: true }).processSync(dataVfmSrcMd);
+  assert.strictEqual(
+    String(file),
+    `<pre class="language-js"><code data-vfm-src="fixtures/answer.js" class="language-js"></code></pre>`,
+  );
+  assert.deepStrictEqual(file.messages.map(String), [
+    '1:1-2:4: Cannot load `fixtures/answer.js`: the processed file has no path to resolve `data-vfm-src` against',
+  ]);
+  assert.strictEqual(file.messages[0]?.fatal, false);
+});
+
+test('reads the file referenced by `data-vfm-src` through the `fileSystem` option', () => {
+  const paths: string[] = [];
+  const fileSystem: FileSystem = {
+    readFileSync: (path) => {
+      paths.push(path);
+      return 'const a = b;';
+    },
+  };
+  const file = VFM({ partial: true, fileSystem }).processSync(
+    new VFile({
+      path: '/work/docs/input.md',
+      value: '```js {data-vfm-src="../a.js"}\n```',
+    }),
+  );
+  assert.strictEqual(
+    String(file),
+    `<pre class="language-js"><code data-vfm-src="../a.js" class="language-js"><span class="token keyword">const</span> a <span class="token operator">=</span> b<span class="token punctuation">;</span></code></pre>`,
+  );
+  assert.deepStrictEqual(paths, ['/work/a.js']);
+});
+
+const threeStatements: FileSystem = {
+  readFileSync: () => 'const a = 1;\nconst b = 2;\nconst c = 3;\n',
+};
+
+test('loads the lines selected by the fragment of `data-vfm-src`', () => {
+  const file = VFM({ partial: true, fileSystem: threeStatements }).processSync(
+    new VFile({
+      path: '/work/input.md',
+      value: '```js {data-vfm-src="a.js#L2-L3"}\n```',
+    }),
+  );
+  assert.strictEqual(
+    String(file),
+    `<pre class="language-js"><code data-vfm-src="a.js#L2-L3" class="language-js"><span class="token keyword">const</span> b <span class="token operator">=</span> <span class="token number">2</span><span class="token punctuation">;</span>\n<span class="token keyword">const</span> c <span class="token operator">=</span> <span class="token number">3</span><span class="token punctuation">;</span></code></pre>`,
+  );
+  assert.deepStrictEqual(file.messages, []);
+});
+
+test('warns and loads the whole file for an invalid fragment in `data-vfm-src`', () => {
+  const file = VFM({ partial: true, fileSystem: threeStatements }).processSync(
+    new VFile({
+      path: '/work/input.md',
+      value: '```js {data-vfm-src="a.js#L3-L9"}\n```',
+    }),
+  );
+  assert.strictEqual(
+    String(file),
+    `<pre class="language-js"><code data-vfm-src="a.js#L3-L9" class="language-js"><span class="token keyword">const</span> a <span class="token operator">=</span> <span class="token number">1</span><span class="token punctuation">;</span>\n<span class="token keyword">const</span> b <span class="token operator">=</span> <span class="token number">2</span><span class="token punctuation">;</span>\n<span class="token keyword">const</span> c <span class="token operator">=</span> <span class="token number">3</span><span class="token punctuation">;</span></code></pre>`,
+  );
+  assert.deepStrictEqual(file.messages.map(String), [
+    "/work/input.md:1:1-2:4: Invalid fragment in `a.js#L3-L9`: expected `L<n>` or `L<first>-L<last>` within the file's line range (first <= last); loading the whole file",
+  ]);
+  assert.strictEqual(file.messages[0]?.fatal, false);
+});
+
+const sourcesByExtension: FileSystem = {
+  readFileSync: (path) =>
+    path.endsWith('.tex')
+      ? '% Pythagorean theorem\nx^2 + y^2 = z^2\n'
+      : 'const a = 1;\nconst b = 2;\n',
+};
+
+const loadedEquation = `<math display="block" class="tml-display" style="display:block math;"><mrow><msup><mi>x</mi><mn class="tml-sml-pad">2</mn></msup><mo>+</mo><msup><mi>y</mi><mn class="tml-sml-pad">2</mn></msup><mo>=</mo><msup><mi>z</mi><mn class="tml-sml-pad">2</mn></msup></mrow></math>`;
+
+test('converts the formula that `data-vfm-src` loads into a `math` code block', () => {
+  const file = VFM({
+    partial: true,
+    fileSystem: sourcesByExtension,
+  }).processSync(
+    new VFile({
+      path: '/work/input.md',
+      value: '```math {data-vfm-src="eq.tex#L2"}\n```',
+    }),
+  );
+  assert.strictEqual(String(file), loadedEquation);
+  assert.deepStrictEqual(file.messages, []);
+});
+
+test('loads the files referenced by `data-vfm-src` in a footnote', () => {
+  const file = VFM({
+    partial: true,
+    fileSystem: sourcesByExtension,
+    footnote: 'pandoc',
+  }).processSync(
+    new VFile({
+      path: '/work/input.md',
+      value:
+        'text[^a]\n\n[^a]: note\n\n    ```math {data-vfm-src="eq.tex#L2"}\n    ```\n\n    ```js {data-vfm-src="a.js#L1"}\n    ```',
+    }),
+  );
+  assert.strictEqual(
+    String(file),
+    `<p>text<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></p>\n<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">\n<hr>\n<ol>\n<li id="fn1"><p>note</p>\n${loadedEquation}\n<pre class="language-js"><code data-vfm-src="a.js#L1" class="language-js"><span class="token keyword">const</span> a <span class="token operator">=</span> <span class="token number">1</span><span class="token punctuation">;</span></code></pre>\n<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></li>\n</ol>\n</section>`,
+  );
+  assert.deepStrictEqual(file.messages, []);
+});
+
+test('`preHast` plugins see the code that `data-vfm-src` loads', () => {
+  const seen: string[] = [];
+  VFM({
+    partial: true,
+    fileSystem: sourcesByExtension,
+    plugins: {
+      preHast: [
+        () => (tree) => {
+          visit(tree as hast.Root, 'element', (node) => {
+            if (node.tagName === 'code') {
+              seen.push(toString(node));
+            }
+          });
+        },
+      ],
+    },
+  }).processSync(
+    new VFile({
+      path: '/work/input.md',
+      value: '```js {data-vfm-src="a.js#L2"}\n```',
+    }),
+  );
+  assert.deepStrictEqual(seen, ['const b = 2;']);
+});
+
+const indentedStatement: FileSystem = {
+  readFileSync: () => 'function f() {\n  return 1;\n}\n',
+};
+
+for (const [name, markdown, html] of [
+  [
+    'removes leading indentation from the lines loaded by `data-vfm-src`',
+    '```js {data-vfm-src="a.js#L2"}\n```',
+    `<pre class="language-js"><code data-vfm-src="a.js#L2" class="language-js"><span class="token keyword control-flow">return</span> <span class="token number">1</span><span class="token punctuation">;</span></code></pre>`,
+  ],
+  [
+    'keeps indentation with `data-vfm-no-strip-indent` on the code block',
+    '```js {data-vfm-no-strip-indent data-vfm-src="a.js#L2"}\n```',
+    `<pre class="language-js"><code data-vfm-no-strip-indent="" data-vfm-src="a.js#L2" class="language-js">  <span class="token keyword control-flow">return</span> <span class="token number">1</span><span class="token punctuation">;</span></code></pre>`,
+  ],
+  [
+    'keeps indentation with `data-vfm-no-strip-indent` on an ancestor and removes it with `data-vfm-strip-indent` inside',
+    '<div data-vfm-no-strip-indent>\n\n```js {data-vfm-src="a.js#L2"}\n```\n\n```js {data-vfm-strip-indent data-vfm-src="a.js#L2"}\n```\n\n</div>',
+    `<div data-vfm-no-strip-indent="">\n<pre class="language-js"><code data-vfm-src="a.js#L2" class="language-js">  <span class="token keyword control-flow">return</span> <span class="token number">1</span><span class="token punctuation">;</span></code></pre>\n<pre class="language-js"><code data-vfm-strip-indent="" data-vfm-src="a.js#L2" class="language-js"><span class="token keyword control-flow">return</span> <span class="token number">1</span><span class="token punctuation">;</span></code></pre>\n</div>`,
+  ],
+] as const) {
+  test(name, () => {
+    const file = VFM({
+      partial: true,
+      fileSystem: indentedStatement,
+    }).processSync(new VFile({ path: '/work/input.md', value: markdown }));
+    assert.strictEqual(String(file), html);
+    assert.deepStrictEqual(file.messages, []);
+  });
+}
+
+test('keeps indentation in code blocks without `data-vfm-strip-indent` when `codeSrcLoader.stripIndent` is `false`', () => {
+  const file = VFM({
+    partial: true,
+    fileSystem: indentedStatement,
+    codeSrcLoader: { stripIndent: false },
+  }).processSync(
+    new VFile({
+      path: '/work/input.md',
+      value:
+        '```js {data-vfm-src="a.js#L2"}\n```\n\n```js {data-vfm-strip-indent data-vfm-src="a.js#L2"}\n```',
+    }),
+  );
+  assert.strictEqual(
+    String(file),
+    `<pre class="language-js"><code data-vfm-src="a.js#L2" class="language-js">  <span class="token keyword control-flow">return</span> <span class="token number">1</span><span class="token punctuation">;</span></code></pre>\n<pre class="language-js"><code data-vfm-strip-indent="" data-vfm-src="a.js#L2" class="language-js"><span class="token keyword control-flow">return</span> <span class="token number">1</span><span class="token punctuation">;</span></code></pre>`,
+  );
+});
+
+test('vfm.codeSrcLoader overrides the option', () => {
+  const value =
+    '---\nvfm:\n  codeSrcLoader:\n    stripIndent: false\n---\n\n```js {data-vfm-src="a.js#L2"}\n```';
+  assert.strictEqual(
+    readMetadata(value).vfm?.codeSrcLoader?.stripIndent,
+    false,
+  );
+  const file = VFM(
+    {
+      partial: true,
+      fileSystem: indentedStatement,
+      codeSrcLoader: { stripIndent: true },
+    },
+    readMetadata(value),
+  ).processSync(new VFile({ path: '/work/input.md', value }));
+  assert.strictEqual(
+    String(file),
+    `<pre class="language-js"><code data-vfm-src="a.js#L2" class="language-js">  <span class="token keyword control-flow">return</span> <span class="token number">1</span><span class="token punctuation">;</span></code></pre>`,
+  );
+});
+
+test('`StringifyMarkdownOptionsSchema` keeps the `fileSystem` option as given', () => {
+  const fileSystem: FileSystem = { readFileSync: () => '' };
+  assert.strictEqual(
+    v.parse(StringifyMarkdownOptionsSchema, { fileSystem }).fileSystem,
+    fileSystem,
+  );
+});

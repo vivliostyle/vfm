@@ -1,4 +1,5 @@
 import * as v from 'valibot';
+import { CodeSrcLoaderOptionsSchema } from './code-src-loader.ts';
 import { CodeOptionsSchema } from './code.ts';
 import { DocumentSerializableOptionsSchema } from './document.ts';
 import {
@@ -32,6 +33,7 @@ export const SerializablePluginOptionsSchema = v.intersect([
   FootnoteOptionsSchema,
   RewriteRelativeHrefExtensionsOptionsSchema,
   TableOptionsSchema,
+  CodeSrcLoaderOptionsSchema,
 ]);
 
 export type SerializablePluginOptions = v.InferInput<

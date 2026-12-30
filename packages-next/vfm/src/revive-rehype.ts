@@ -42,6 +42,11 @@ import {
   resolveRewriteRelativeHrefExtensions,
   type RewriteRelativeHrefExtensionsOptions,
 } from './plugins/rewrite-relative-href-extensions.ts';
+import type { FileSystemOptions } from '@vivliostyle/rehype-code-src-loader-next';
+import {
+  hast as codeSrcLoader,
+  type CodeSrcLoaderOptions,
+} from './plugins/code-src-loader.ts';
 import { withTableCellTransform } from '@vivliostyle/mdast-to-hast-table-cell-next';
 import { resolveTableCellHook, type TableOptions } from './plugins/table.ts';
 import { handler as ruby } from '@vivliostyle/remark-ruby-next';
@@ -56,7 +61,9 @@ export type ReviveRehypeOptions = FigureOptions &
   DocumentOptions &
   RewriteRelativeHrefExtensionsOptions &
   TableOptions &
-  PluginsOptions;
+  PluginsOptions &
+  FileSystemOptions &
+  CodeSrcLoaderOptions;
 
 /**
  * Only `<a>` and `<area>` unconditionally create hyperlinks when they have an
@@ -91,8 +98,9 @@ const relativeHrefRules = (
  *   content in `<body>` and the attributes of `<html>` and `<body>` set, or
  *   with `partial` a fragment that is the content.
  * - `preHast`: raw HTML is resolved to elements, which includes settling the
- *   positions of `dpub` footnotes among them, and math is MathML, no other
- *   hast transform of VFM ran.
+ *   positions of `dpub` footnotes among them, code blocks with `data-vfm-src`
+ *   have the content of their files and math is MathML, no other hast
+ *   transform of VFM ran.
  * - `postHast`: every transform of the content ran.
  * @param options - Options for rehype transformers.
  * @returns Handlers and transformers.
@@ -129,6 +137,7 @@ export const reviveRehype = (
       raw,
       settleFootnotePositions,
       partial(doc, options),
+      partial(codeSrcLoader, options),
       rehypeMathML,
       ...isolatePlugins(options.plugins?.preHast),
       // Must run after `rehype-raw`: it reads the expanded figcaption.

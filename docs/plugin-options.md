@@ -28,6 +28,8 @@ The schema is composed with `v.intersect`, and per-plugin sub-schemas are export
 | `FootnoteOptionsSchema` / `FootnoteModeSchema` / `YamlFootnoteOptionsSchema` | `footnote`. The `Yaml` variant restricts customizer fields to YAML-safe values. |
 | `ReplaceOptionsSchema` / `ReplaceRuleSchema` | `replace` hook rules. |
 | `PluginsOptionsSchema` / `UserPluginsSchema` | `plugins`. Only in the next version (`packages-next/vfm`). |
+| `FileSystemOptionsSchema` | `fileSystem`. Only in the next version (`packages-next/vfm`). Refer to "Load from a file" in [vfm.md](./vfm.md#load-from-a-file). |
+| `CodeSrcLoaderOptionsSchema` | `codeSrcLoader`. Only in the next version (`packages-next/vfm`). Refer to "Load from a file" in [vfm.md](./vfm.md#load-from-a-file). |
 | `RewriteRelativeHrefExtensionsOptionsSchema` | `rewriteRelativeHrefExtensions`. |
 | `TableOptionsSchema` / `TableCellPresetSchema` / `YamlTableOptionsSchema` | `table`. The `Yaml` variant accepts only the string presets. |
 
