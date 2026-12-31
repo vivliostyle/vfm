@@ -425,7 +425,29 @@ VFM の現行バージョン (`packages/vfm`、remark-parse 8) は、コマン�
 | 変換中のエラー (`input.md` の YAML フロントマターが不正など) : `vfm input.md` | スタック トレースを標準出力へ表示します。終了コードは `0` です。 | `unexpected end of the stream within a flow collection (2:1)` で始まるエラーになります。 |
 | 廃止したオプション : `--disable-format-html`、`--captionless-image-policy <value>`、`--hard-line-breaks`、`--math-renderer <value>`、`--disable-math` | 機能します。 | ヘルプに表示されません。指定しても無視され、ファイル名は失われません。 |
 
-次期バージョンのヘルプは、これまでと同じオプションに加えて `--help` と `--version` を表示します。
+次期バージョンのヘルプは、現行バージョンのヘルプと以下のオプションが異なります。これら以外のオプションは、どちらのヘルプにも表示されます。
+
+- 次期バージョンのヘルプだけに表示されるオプション
+  - `--line-breaks`
+  - `--languages-without-pre-class`
+  - `--wrap-code-lines`
+  - `--insert-code-break-marker-break-at`
+  - `--insert-code-break-marker-mark-size`
+  - `--insert-code-break-marker-tab-size`
+  - `--no-parse-figcaption-as-inline`
+  - `--help`
+  - `--version`
+- 現行バージョンのヘルプだけに表示されるオプション
+  - `--hard-line-breaks`
+  - `--disable-format-html`
+  - `--disable-math`
+  - `--math-renderer`
+  - `--captionless-image-policy`
+  - `--parse-figcaption-as-inline`
+- 補足
+  - `--help` と `--version` はどちらのバージョンでも機能します。現行バージョンはヘルプに表示しません。
+  - `--parse-figcaption-as-inline` は次期バージョンの既定です。指定は受け付けられ、ヘルプには代わりに `--no-parse-figcaption-as-inline` が表示されます。
+  - 現行バージョンのヘルプだけに表示されるその他のオプションは、上の表にある廃止したオプションです。
 
 ## 強調と CJK (Emphasis and CJK)
 
