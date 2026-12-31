@@ -431,7 +431,29 @@ The current version of VFM (`packages/vfm`, remark-parse 8) parses the command l
 | Error in the conversion, such as a malformed YAML frontmatter in `input.md`: `vfm input.md` | A stack trace on the standard output. The exit code is `0`. | Error that starts with `unexpected end of the stream within a flow collection (2:1)` |
 | Removed options: `--disable-format-html`, `--captionless-image-policy <value>`, `--hard-line-breaks`, `--math-renderer <value>`, `--disable-math` | They work. | Not in the help. They are accepted and ignored, and the file name is kept. |
 
-The help of the next version lists the same options as before, and adds `--help` and `--version`.
+The help of the next version differs from the help of the current version in the options below. The other options are in the help of both versions.
+
+- Options only in the help of the next version
+  - `--line-breaks`
+  - `--languages-without-pre-class`
+  - `--wrap-code-lines`
+  - `--insert-code-break-marker-break-at`
+  - `--insert-code-break-marker-mark-size`
+  - `--insert-code-break-marker-tab-size`
+  - `--no-parse-figcaption-as-inline`
+  - `--help`
+  - `--version`
+- Options only in the help of the current version
+  - `--hard-line-breaks`
+  - `--disable-format-html`
+  - `--disable-math`
+  - `--math-renderer`
+  - `--captionless-image-policy`
+  - `--parse-figcaption-as-inline`
+- Notes
+  - `--help` and `--version` work in both versions. The current version does not have them in its help.
+  - `--parse-figcaption-as-inline` is the default in the next version. It is accepted, and the help has `--no-parse-figcaption-as-inline` in its place.
+  - The other options that are only in the help of the current version are the removed options of the table above.
 
 ## Emphasis and CJK
 
