@@ -308,6 +308,35 @@ const isExposed = (node: hast.RootContent): boolean =>
   );
 
 /**
+ * DPUB-ARIA roles of what a footnote leaves in running text: the call
+ * (`doc-noteref`) in every footnote mode, and the note itself
+ * (`doc-footnote`) that the `gcpm` mode outputs at the position of the call.
+ * https://www.w3.org/TR/dpub-aria-1.1/
+ */
+const FOOTNOTE_ROLES = new Set(['doc-noteref', 'doc-footnote']);
+
+/**
+ * Whether a node is the call of a footnote or the note itself. A call is a
+ * number that points out of the caption and a note is not part of the caption,
+ * so neither belongs to the name of the image (#384).
+ * @param node - Node to test.
+ * @returns `true` for an element with a role of {@link FOOTNOTE_ROLES}.
+ */
+const isFootnote = (node: hast.RootContent): boolean =>
+  node.type === 'element' &&
+  (getAttribute(node, 'role') ?? '')
+    .split(/\s+/)
+    .some((role) => FOOTNOTE_ROLES.has(role));
+
+/**
+ * Whether a child contributes to the accessible name of its parent.
+ * @param node - Child to test.
+ * @returns `true` unless the child is hidden or a footnote.
+ */
+const isNamed = (node: hast.RootContent): boolean =>
+  isExposed(node) && !isFootnote(node);
+
+/**
  * A hast-level Accessible Name Computation that captures the essence rather
  * than the full algorithm.
  * https://www.w3.org/TR/accname-1.2/
@@ -315,18 +344,19 @@ const isExposed = (node: hast.RootContent): boolean =>
  * visibility are out of scope. `aria-hidden`/`hidden` descendants are dropped,
  * but the node passed in is treated as directly referenced: its own hidden
  * state is ignored, so the `<figcaption>` VFM hides by design still yields a
- * name from its content.
+ * name from its content. Footnotes are dropped as well, see
+ * {@link isFootnote}.
  */
 const accessibleName = (node: hast.RootContent | hast.Root): string => {
   if (node.type === 'element') {
     const ariaLabel = getAttribute(node, 'aria-label');
     if (ariaLabel) return ariaLabel;
     if (node.tagName === 'img') return getAttribute(node, 'alt') ?? '';
-    return node.children.filter(isExposed).map(accessibleName).join('');
+    return node.children.filter(isNamed).map(accessibleName).join('');
   }
   if (node.type === 'text') return node.value;
   if (node.type === 'root') {
-    return node.children.filter(isExposed).map(accessibleName).join('');
+    return node.children.filter(isNamed).map(accessibleName).join('');
   }
   return '';
 };

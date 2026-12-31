@@ -742,7 +742,7 @@ test(
   'parseFigcaptionAsInline resolves a caption footnote document-wide, with dedupe',
   buildHtmlTestingCode(
     '![graph[^1]](img.png)\n\ntext[^1]\n\n[^1]: a note\n',
-    `<figure><img src="img.png" alt="graph1"><figcaption aria-hidden="true">graph<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n<p>text<a id="fnref1-1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></p>\n<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
+    `<figure><img src="img.png" alt="graph"><figcaption aria-hidden="true">graph<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n<p>text<a id="fnref1-1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></p>\n<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
     { parseFigcaptionAsInline: true },
   ),
 );
@@ -752,7 +752,7 @@ test(
   buildHtmlTestingCode(
     '![graph[^1]](img.png)\n\n[^1]: a note\n',
     [
-      `<figure><img src="img.png" alt="graph1"><figcaption aria-hidden="true">graph<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></figcaption></figure>`,
+      `<figure><img src="img.png" alt="graph"><figcaption aria-hidden="true">graph<a href="#fn1" class="footnote-ref" id="fnref1" role="doc-noteref"><sup>1</sup></a></figcaption></figure>`,
       `\n<section id="footnotes" class="footnotes footnotes-end-of-document" role="doc-endnotes">\n<hr>\n<ol>`,
       `\n<li id="fn1"><p>a note<a href="#fnref1" class="footnote-back" role="doc-backlink">↩\uFE0E</a></p></li>`,
       `\n</ol>\n</section>`,
@@ -765,7 +765,7 @@ test(
   'parseFigcaptionAsInline dedupes a footnote referenced twice within one caption',
   buildHtmlTestingCode(
     '![a[^1] b[^1]](img.png)\n\n[^1]: a note\n',
-    `<figure><img src="img.png" alt="a1 b1"><figcaption aria-hidden="true">a<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a> b<a id="fnref1-1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
+    `<figure><img src="img.png" alt="a b"><figcaption aria-hidden="true">a<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a> b<a id="fnref1-1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
     { parseFigcaptionAsInline: true },
   ),
 );
@@ -776,7 +776,47 @@ test(
   'parseFigcaptionAsInline renders a caption made of a footnote reference only',
   buildHtmlTestingCode(
     '![[^1]](img.png)\n\n[^1]: a note\n',
-    `<figure><img src="img.png" alt="1"><figcaption aria-hidden="true"><a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
+    `<figure><img src="img.png" alt=""><figcaption aria-hidden="true"><a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
+    { parseFigcaptionAsInline: true },
+  ),
+);
+
+// The note of the `gcpm` mode is output at the position of the call, and it is
+// not part of the name of the image either (#384).
+test(
+  'parseFigcaptionAsInline keeps the note of the gcpm mode out of the alt',
+  buildHtmlTestingCode(
+    '![a[^1] b[^1]](img.png)\n\n[^1]: a **note**\n',
+    `<figure><img src="img.png" alt="a b"><figcaption aria-hidden="true">a<span class="footnote" id="fn-1" role="doc-footnote">a <strong>note</strong></span> b<a href="#fn-1" class="footnote-duplicated-call" role="doc-noteref"></a></figcaption></figure>`,
+    { parseFigcaptionAsInline: true, footnote: 'gcpm' },
+  ),
+);
+
+test(
+  'parseFigcaptionAsInline keeps a footnote nested in other syntax out of the alt',
+  buildHtmlTestingCode(
+    '![**a[^1]** <sup>2</sup>](img.png)\n\n[^1]: a note\n',
+    `<figure><img src="img.png" alt="a 2"><figcaption aria-hidden="true"><strong>a<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></strong> <sup>2</sup></figcaption></figure>\n<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
+    { parseFigcaptionAsInline: true },
+  ),
+);
+
+// The derived alt has no footnote, so an explicit alt that equals the caption
+// without its footnote is the duplicate that keeps the figcaption hidden.
+test(
+  'parseFigcaptionAsInline derives the alt that an explicit alt is compared with',
+  buildHtmlTestingCode(
+    '![graph[^1]](img.png)\n\n![graph[^1]](img.png){alt="graph"}\n\n[^1]: a note\n',
+    `<figure><img src="img.png" alt="graph"><figcaption aria-hidden="true">graph<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n<figure><img src="img.png" alt="graph"><figcaption aria-hidden="true">graph<a id="fnref1-1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
+    { parseFigcaptionAsInline: true },
+  ),
+);
+
+test(
+  'parseFigcaptionAsInline keeps a footnote out of the alt derived for a raw HTML figure',
+  buildHtmlTestingCode(
+    '<figure><img src="img.png"><figcaption>\n\ncap[^1]\n\n</figcaption></figure>\n\n[^1]: a note\n',
+    `<figure><img src="img.png" alt="\ncap\n"><figcaption>\n<p>cap<a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></p>\n</figcaption></figure>\n<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
     { parseFigcaptionAsInline: true },
   ),
 );
@@ -1072,7 +1112,7 @@ test(
   'parseFigcaptionAsInline applies the VFM syntaxes on a continuation line in a blockquote',
   buildHtmlTestingCode(
     '> ![a\n> {Ruby|るび} $x$ **b**{#y}[^1]](i.png)\n\n[^1]: a note\n',
-    `<blockquote>\n<figure><img src="i.png" alt="a\nRuby (るび) x b1"><figcaption aria-hidden="true">a\n<ruby>Ruby<rp> (</rp><rt>るび</rt><rp>)</rp></ruby> <math><mi>x</mi></math> <strong id="y">b</strong><a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n</blockquote>\n<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
+    `<blockquote>\n<figure><img src="i.png" alt="a\nRuby (るび) x b"><figcaption aria-hidden="true">a\n<ruby>Ruby<rp> (</rp><rt>るび</rt><rp>)</rp></ruby> <math><mi>x</mi></math> <strong id="y">b</strong><a id="fnref1" href="#fn1" class="footnote-ref" role="doc-noteref"><sup>1</sup></a></figcaption></figure>\n</blockquote>\n<aside id="fn1" class="footnote" role="doc-footnote"><a href="#fnref1" class="footnote-back" role="doc-backlink"><sup>1</sup></a>a note</aside>`,
     { parseFigcaptionAsInline: true },
   ),
 );
