@@ -100,6 +100,12 @@ export const DpubFootnoteOptionsSchema = v.object({
   mode: v.literal('dpub'),
   call: v.optional(dpubCallSchema),
   body: v.optional(dpubBodySchema),
+  /**
+   * Whether a footnote contains every block of its definition, each paragraph
+   * in `<p>`. Defaults to `false`: a footnote contains the content of the
+   * leading paragraph only.
+   */
+  allowBlockContent: v.optional(v.boolean()),
 });
 
 export type DpubFootnoteOptions = v.InferInput<
@@ -114,6 +120,7 @@ export const DpubYamlFootnoteOptionsSchema = v.object({
   mode: v.literal('dpub'),
   call: v.optional(HastPropertiesSchema),
   body: v.optional(HastPropertiesSchema),
+  allowBlockContent: v.optional(v.boolean()),
 });
 
 export type DpubYamlFootnoteOptions = v.InferInput<
@@ -125,11 +132,13 @@ export type DpubYamlFootnoteOptions = v.InferInput<
 // ---------------------------------------------------------------------------
 
 /**
- * Convert a footnote definition to its `<aside>` content, using only its
- * leading paragraph. Any other blocks (or the whole definition if it does not
- * start with a paragraph) are omitted and reported as a VFile warning.
+ * Convert a footnote definition to its `<aside>` content. With
+ * `allowBlockContent`, the content is every block of the definition.
+ * Otherwise it is only the leading paragraph's children: any other blocks (or
+ * the whole definition if it does not start with a paragraph) are omitted and
+ * reported as a VFile warning.
  *
- * Intentional limitation: footnotes allow phrasing content only.
+ * Intentional limitation of the default: footnotes allow phrasing content only.
  * Vivliostyle.js moves each `<aside role="doc-footnote">` referenced by an
  * `<a role="doc-noteref">` into the footnote area. Because the footnote is
  * separate from its call, HTML allows block elements inside the `<aside>`.
@@ -142,12 +151,18 @@ export type DpubYamlFootnoteOptions = v.InferInput<
  * https://github.com/vivliostyle/vivliostyle.js/blob/b17e0301bc1d28fad2ead2c9fd8a2eb8df00a2f4/packages/core/src/vivliostyle/assets.ts#L1546-L1563
  * @param state - mdast-util-to-hast state.
  * @param def - Footnote definition.
+ * @param allowBlockContent - Whether the content is every block of the
+ *   definition.
  * @returns Footnote content.
  */
 const footnoteContent = (
   state: State,
   def: FootnoteDefinition,
+  allowBlockContent: boolean,
 ): hast.ElementContent[] => {
+  if (allowBlockContent) {
+    return state.wrap(state.all(def), false);
+  }
   const [first, second] = def.children;
   if (first?.type !== 'paragraph') {
     if (first) {
@@ -179,6 +194,8 @@ const footnoteContent = (
  * @param assigned - Numbering state by definition identifier.
  * @param callCustomizer - Properties or factory for the call.
  * @param bodyCustomizer - Properties or factory for the body.
+ * @param allowBlockContent - Whether a body contains every block of its
+ *   definition.
  * @returns Handler.
  */
 const createDpubFootnoteReferenceHandler =
@@ -188,6 +205,7 @@ const createDpubFootnoteReferenceHandler =
     assigned: Map<string, { refIndex: number; dupCount: number }>,
     callCustomizer: hast.Properties | DpubCallFactory | undefined,
     bodyCustomizer: hast.Properties | DpubBodyFactory | undefined,
+    allowBlockContent: boolean,
   ): ToHastHandler =>
   (state, node) => {
     const identifier = String(node.identifier);
@@ -233,7 +251,7 @@ const createDpubFootnoteReferenceHandler =
 
     const bodyChildren: DpubBodyChildren = [
       backlink,
-      ...footnoteContent(state, def),
+      ...footnoteContent(state, def, allowBlockContent),
     ];
 
     pending.set(
@@ -452,6 +470,7 @@ export const createDpubFootnotePlugin = (
         assigned,
         options.call,
         options.body,
+        options.allowBlockContent ?? false,
       ),
     },
   };
