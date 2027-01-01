@@ -1273,7 +1273,7 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `capti
 | `![Fig: [text](url)](i.png)` | `Fig: [text](url)` | `Fig: text` |
 | `![$x$ text](i.png)` (`math: true`) | `$x$ text` | `x text` |
 
-`parseFigcaptionAsInline` が `true` の場合 (次期バージョンの既定)、どちらのバージョンでも `<figcaption>` はインライン Markdown として描画され、`alt` はそこから導出されます。現行バージョンでは、キャプションにルビの描画、脚注、リンクが必要な場合に指定してください。両バージョンの出力は、[明示した `alt`](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AE%E3%82%A4%E3%83%B3%E3%83%A9%E3%82%A4%E3%83%B3-markdown-%E8%A7%A3%E6%9E%90-parse-figcaption-as-inline-markdown) の扱い、ルビの `<rp>`、数式が異なります。ルビの `alt` は次期バージョンで `Ruby (るび)`、現行バージョンで `Rubyるび` になります。このときモノルビは 1 文字ごとに読みが続き、`漢 (かん)字 (じ)` になります。数式の `alt` は、次期バージョンでは LaTeX ソースになり、`![$x = y$](i.png)` は `x = y` です。現行バージョンでは `\(x = y\)` になります。
+`parseFigcaptionAsInline` が `true` の場合 (次期バージョンの既定)、どちらのバージョンでも `<figcaption>` はインライン Markdown として描画され、`alt` はそこから導出されます。現行バージョンでは、キャプションにルビの描画、脚注、リンクが必要な場合に指定してください。両バージョンの出力は、[明示した `alt`](#%E3%82%AD%E3%83%A3%E3%83%97%E3%82%B7%E3%83%A7%E3%83%B3%E3%81%AE%E3%82%A4%E3%83%B3%E3%83%A9%E3%82%A4%E3%83%B3-markdown-%E8%A7%A3%E6%9E%90-parse-figcaption-as-inline-markdown) の扱い、ルビの `<rp>`、数式、脚注が異なります。ルビの `alt` は次期バージョンで `Ruby (るび)`、現行バージョンで `Rubyるび` になります。このときモノルビは 1 文字ごとに読みが続き、`漢 (かん)字 (じ)` になります。数式の `alt` は、次期バージョンでは LaTeX ソースになり、`![$x = y$](i.png)` は `x = y` です。現行バージョンでは `\(x = y\)` になります。脚注は、次期バージョンでは `parseFigcaptionAsInline: false` の場合と同じく `alt` に含まれません。`![graph[^1]](i.png)` の `alt` は `graph` になり、脚注は `<figcaption>` に出力されます。現行バージョンでは `alt` に脚注番号が入って `graph1` になり、`footnote: 'gcpm'` の場合は注の本文が入ります。
 
 ## 改行 (Line breaks)
 
