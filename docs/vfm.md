@@ -1570,7 +1570,13 @@ math[display='block'] {
 
 The next version of VFM (`packages-next/vfm`, remark 13 generation) has no `mathRenderer` option and no `math` option. Math is always enabled. It parses math with [remark-math](https://github.com/remarkjs/remark-math) and converts it to MathML with [rehype-mathml](https://github.com/Daiji256/rehype-mathml), which uses Temml.
 
-- An inline formula is between two runs of the same number of `$` in a paragraph: `$x = y$`, `$$x = y$$`. A `$` that is a character of the text is written `\$`.
+- An inline formula is between two runs of the same number of `$` in a paragraph: `$x = y$`, `$$x = y$$`.
+- An inline formula between single `$` has conditions that keep a `$` of the text, such as a currency sign, from being a formula. They are the conditions of [`tex_math_dollars` of Pandoc](https://pandoc.org/MANUAL.html#extension-tex_math_dollars), and those of the current version. Without them the text is output as written, from the opening `$` on.
+  - The opening `$` is not followed by whitespace (a space, a tab, a line break and the like)
+  - The closing `$` does not follow whitespace
+  - The closing `$` is not followed by a digit (`0` to `9`)
+- With these conditions a sentence with several `$`, such as `There are $3 and $4 bread.` or `$20,000 and $30,000`, has no formula. A `$` of the text that meets them, as in `$5 or 3$ each`, is written `\$`.
+- An inline formula between two or more `$` has no such conditions: `$$ x = y $$` and `$$x = y$$7` are formulas.
 - A display equation is a block, like fenced code: a line of `$$`, the lines of the formula, and a line of `$$`. It ends the paragraph before it and may contain blank lines. Without the closing line it runs to the end of the block that contains it.
 - Fenced code of the language `math` is a display equation as well. With a title it is a `<figure>` with the title in `<figcaption>`.
 - An element of raw HTML with the class `language-math`, `math-inline` or `math-display` is converted to MathML.
@@ -1588,9 +1594,12 @@ The table compares the default output of the current version with the next versi
 | `text⏎$$⏎x = y⏎$$` | One `<p>` with `text` and the `<span class="math display">` | `<p>text</p>` and the display equation of `x = y` |
 | `$$⏎x⏎⏎y⏎$$` | Two `<p>`, `$$⏎x` and `y⏎$$`, as written | Display equation of `x⏎⏎y` |
 | `$$x⏎y$$` | `<span class="math display" data-math-typeset="true">$$x⏎y$$</span>` | Display equation of `y$$`, which is an error of LaTeX. `x` is dropped. |
-| `$ x = y$`, `$x = y $` | As written | Inline MathML of `x = y` |
-| `$x = y$7` | As written | Inline MathML of `x = y` and `7` |
-| `There are $3 and $4 bread.` | As written | `There are`, the inline MathML of `3 and` and `4 bread.` Write `\$3 and \$4`. |
+| `$ x = y$`, `$x = y $` | As written | As written |
+| `$x = y$7` | As written | As written |
+| `There are $3 and $4 bread.` | As written | As written |
+| `$5 or 3$ each` | Inline formula of `5 or 3` and ` each` | Inline MathML of `5 or 3` and ` each`. Write `\$5 or 3\$ each`. |
+| `$3 and $4 or $x = y$` | Inline formula of `3 and $4 or $x = y` | `$3 and $4 or ` and the inline MathML of `x = y` |
+| `$$ x = y $$`, `$$x = y$$7` | `<span class="math display">` | Inline MathML of `x = y`, followed by `7` in the latter |
 | `$x = 5\$ + 4$` | `<span class="math inline" data-math-typeset="true">\(x = 5\$ + 4\)</span>` | The formula ends at the first `$` and is `x = 5\`, an error of LaTeX. Write `$$x = 5\$ + 4$$`. |
 | `$$$x = y$$$` | As written | Inline MathML of `x = y` |
 | ```` ```math⏎x = y⏎``` ```` | `<pre class="language-math"><code class="language-math">x = y</code></pre>` | Display equation of `x = y` |

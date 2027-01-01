@@ -1564,7 +1564,13 @@ math[display='block'] {
 
 VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `mathRenderer` オプションと `math` オプションはありません。数式は常に有効です。数式は [remark-math](https://github.com/remarkjs/remark-math) で解析し、Temml を使う [rehype-mathml](https://github.com/Daiji256/rehype-mathml) で MathML へ変換します。
 
-- インライン数式は、段落の中で同じ個数の `$` に挟んで書きます。`$x = y$` と `$$x = y$$` はどちらもインライン数式です。本文の文字としての `$` は `\$` と書きます。
+- インライン数式は、段落の中で同じ個数の `$` に挟んで書きます。`$x = y$` と `$$x = y$$` はどちらもインライン数式です。
+- 1 個の `$` に挟むインライン数式には、通貨記号などの `$` を数式にしないための条件があります。[Pandoc の `tex_math_dollars`](https://pandoc.org/MANUAL.html#extension-tex_math_dollars) と同じ条件で、現行バージョンの条件とも同じです。条件を満たさない場合は、開始の `$` からそのまま出力します。
+  - 開始の `$` の直後が空白 (スペース、タブ、改行など) ではない
+  - 終了の `$` の直前が空白ではない
+  - 終了の `$` の直後が数字 (`0` から `9`) ではない
+- この条件により、`There are $3 and $4 bread.` や `$20,000 and $30,000` のように `$` が続く文は数式になりません。`$5 or 3$ each` のように条件を満たす本文の `$` は `\$` と書きます。
+- 2 個以上の `$` に挟むインライン数式に、この条件はありません。`$$ x = y $$` と `$$x = y$$7` は数式になります。
 - ディスプレイ数式は、フェンス コード ブロックと同じ形のブロックです。`$$` だけの行、数式の行、`$$` だけの行の順に書きます。直前の段落はそこで終わります。数式の中に空行を書けます。終了の `$$` の行がない場合は、その数式を含むブロックの終わりまでが数式になります。
 - 言語が `math` のフェンス コード ブロックもディスプレイ数式になります。タイトルがある場合は、タイトルを `<figcaption>` に持つ `<figure>` になります。
 - raw HTML の要素にクラス `language-math`、`math-inline`、`math-display` のいずれかがあると、その要素を MathML へ変換します。
@@ -1582,9 +1588,12 @@ VFM の次期バージョン (`packages-next/vfm`、remark 13 世代) に `mathR
 | `text⏎$$⏎x = y⏎$$` | `text` と `<span class="math display">` を持つ 1 つの `<p>` | `<p>text</p>` と `x = y` のディスプレイ数式 |
 | `$$⏎x⏎⏎y⏎$$` | `$$⏎x` と `y⏎$$` をそのまま出力した 2 つの `<p>` | `x⏎⏎y` のディスプレイ数式 |
 | `$$x⏎y$$` | `<span class="math display" data-math-typeset="true">$$x⏎y$$</span>` | `y$$` のディスプレイ数式になり、LaTeX のエラーになります。`x` は出力されません。 |
-| `$ x = y$`、`$x = y $` | そのまま出力します。 | `x = y` のインライン MathML |
-| `$x = y$7` | そのまま出力します。 | `x = y` のインライン MathML と `7` |
-| `There are $3 and $4 bread.` | そのまま出力します。 | `There are`、`3 and` のインライン MathML、`4 bread.` になります。`\$3 and \$4` と書きます。 |
+| `$ x = y$`、`$x = y $` | そのまま出力します。 | そのまま出力します。 |
+| `$x = y$7` | そのまま出力します。 | そのまま出力します。 |
+| `There are $3 and $4 bread.` | そのまま出力します。 | そのまま出力します。 |
+| `$5 or 3$ each` | `5 or 3` のインライン数式と ` each` | `5 or 3` のインライン MathML と ` each` になります。`\$5 or 3\$ each` と書きます。 |
+| `$3 and $4 or $x = y$` | `3 and $4 or $x = y` のインライン数式 | `$3 and $4 or ` と、`x = y` のインライン MathML |
+| `$$ x = y $$`、`$$x = y$$7` | `<span class="math display">` になります。 | `x = y` のインライン MathML。後者は `7` が続きます。 |
 | `$x = 5\$ + 4$` | `<span class="math inline" data-math-typeset="true">\(x = 5\$ + 4\)</span>` | 数式は最初の `$` で終わって `x = 5\` になり、LaTeX のエラーになります。`$$x = 5\$ + 4$$` と書きます。 |
 | `$$$x = y$$$` | そのまま出力します。 | `x = y` のインライン MathML |
 | ```` ```math⏎x = y⏎``` ```` | `<pre class="language-math"><code class="language-math">x = y</code></pre>` | `x = y` のディスプレイ数式 |

@@ -36,22 +36,70 @@ test('inline: multiline', () => {
   assert.strictEqual(received, expected);
 });
 
-test('inline: spaces inside the dollars', () => {
-  const received = stringify('$ x = y$ and $x = y $', options);
-  const expected = `<p>${xEqualsY} and ${xEqualsY}</p>`;
-  assert.strictEqual(received, expected);
+test('inline: whitespace inside the single dollars is not a formula', () => {
+  for (const md of ['$ x = y$', '$x = y $', '$ x = y $', '$x = y\t$']) {
+    assert.strictEqual(stringify(md, options), `<p>${md}</p>`);
+  }
 });
 
-test('inline: a digit after the closing dollar', () => {
+test('inline: a line ending inside the single dollars is not a formula', () => {
+  for (const md of ['$\nx = y$', '$x = y\n$']) {
+    assert.strictEqual(stringify(md, options), `<p>${md}</p>`);
+  }
+});
+
+test('inline: a digit after the closing single dollar is not a formula', () => {
   const received = stringify('$x = y$7', options);
-  const expected = `<p>${xEqualsY}7</p>`;
+  const expected = '<p>$x = y$7</p>';
   assert.strictEqual(received, expected);
 });
 
-test('inline: two dollars in a sentence are a formula', () => {
-  const received = stringify('There are $3 and $4 bread.', options);
+test('inline: dollars as currency signs are text', () => {
+  for (const md of [
+    'There are $3 and $4 bread.',
+    '$20,000 and $30,000',
+    '$3-$4',
+    '$3、$4、$5',
+    '$3〜$4',
+    'US$3 and US$4',
+    '3$ and 4$',
+    '$PATH 90 $PATH',
+  ]) {
+    assert.strictEqual(stringify(md, options), `<p>${md}</p>`);
+  }
+});
+
+test('inline: a formula after dollars as currency signs', () => {
+  const received = stringify('$3 and $4 or $x = y$', options);
+  const expected = `<p>$3 and $4 or ${xEqualsY}</p>`;
+  assert.strictEqual(received, expected);
+});
+
+test('inline: a price before and a price after are a formula', () => {
+  const received = stringify('$5 or 3$ each', options);
   const expected =
-    '<p>There are <math><mrow><mn>3</mn><mi>a</mi><mi>n</mi><mi>d</mi></mrow></math>4 bread.</p>';
+    '<p><math><mrow><mn>5</mn><mi>o</mi><mi>r</mi><mn>3</mn></mrow></math> each</p>';
+  assert.strictEqual(received, expected);
+});
+
+test('inline: dollars as currency signs in a heading, a table and a caption', () => {
+  assert.strictEqual(
+    stringify('# $3 and $4', options),
+    '<section class="level1"><h1 id="3-and-4">$3 and $4</h1></section>',
+  );
+  assert.match(
+    stringify('| $3 | $4 |\n| --- | --- |', options),
+    /<th>\$3<\/th><th>\$4<\/th>/,
+  );
+  assert.strictEqual(
+    stringify('![$3 and $4](a.png)', options),
+    '<figure><img src="a.png" alt="$3 and $4"><figcaption aria-hidden="true">$3 and $4</figcaption></figure>',
+  );
+});
+
+test('inline: two dollars take whitespace and a digit after them', () => {
+  const received = stringify('$$ x = y $$ and $$x = y$$7', options);
+  const expected = `<p>${xEqualsY} and ${xEqualsY}7</p>`;
   assert.strictEqual(received, expected);
 });
 

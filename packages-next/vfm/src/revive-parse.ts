@@ -14,6 +14,7 @@ import {
   mdast as lineBreaks,
   type LineBreaksOptions,
 } from './plugins/line-breaks.ts';
+import { mdast as mathDollar } from './plugins/math.ts';
 import { isolatePlugins, type PluginsOptions } from './plugins/plugins.ts';
 import { mdast as ruby } from '@vivliostyle/remark-ruby-next';
 import { mdast as section } from '@vivliostyle/remark-sectionize-next';
@@ -54,7 +55,10 @@ export const reviveParse = (options: ReviveParseOptions): PluggableList => [
   partial(attachImageLabelContent, options),
   partial(code, options),
   lineBreaks(options),
+  // Math. remark-math takes any two `$` as a formula; `mathDollar` adds the
+  // rules that keep dollars as currency signs text (#388).
   remarkMath,
+  mathDollar,
   ruby,
   attr,
   slug,
