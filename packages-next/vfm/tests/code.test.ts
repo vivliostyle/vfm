@@ -428,6 +428,41 @@ test(
 );
 
 test(
+  'an attribute list right after an inline element of the title goes to that element',
+  buildHtmlTestingCode(
+    stripIndent`
+    \`\`\`js:[app](./app.js){.a}
+    'Hello code'
+    \`\`\`
+
+    \`\`\`js:[app](./app.js){.a} {.b}
+    'Hello code'
+    \`\`\`
+    `,
+    `<figure><figcaption><a href="./app.js" class="a">app</a></figcaption><pre class="language-js"><code class="language-js"><span class="token string">'Hello code'</span></code></pre></figure>
+<figure><figcaption><a href="./app.js" class="a">app</a></figcaption><pre class="language-js"><code class="language-js b"><span class="token string">'Hello code'</span></code></pre></figure>`,
+  ),
+);
+
+test(
+  'the last attribute list goes to the code when the info string is not inline Markdown',
+  buildHtmlTestingCode(
+    stripIndent`
+    \`\`\`js:*app*{.a}
+    'Hello code'
+    \`\`\`
+
+    \`\`\`js *app*{.a}
+    'Hello code'
+    \`\`\`
+    `,
+    `<figure><figcaption>*app*</figcaption><pre class="language-js"><code class="language-js a"><span class="token string">'Hello code'</span></code></pre></figure>
+<pre class="language-js"><code class="language-js a"><span class="token string">'Hello code'</span></code></pre>`,
+    { parseFigcaptionAsInline: false },
+  ),
+);
+
+test(
   'an empty attribute list keeps the list before it in the title',
   buildHtmlTestingCode(
     stripIndent`

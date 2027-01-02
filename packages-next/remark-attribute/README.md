@@ -35,7 +35,7 @@ When a name other than `class` is given more than once, the first value is kept,
 Where it is written decides what it applies to:
 
 - **Inline**: right after `**strong**`, `*emphasis*`, `` `code` ``, `~~delete~~`, `[link](url)`, `![image](url)`, a link / image reference or a footnote reference, with no space in between. The attributes go to that node.
-- **Heading**: at the end of a heading line (`# Title {.class}`). The attributes go to the heading, and trailing whitespace is removed from the text. When the line ends with several lists, the last one goes to the heading and the others are handled as inline lists. A heading that holds nothing but the attribute list keeps it as text.
+- **Heading**: at the end of a heading line (`# Title {.class}`). The attributes go to the heading, and trailing whitespace is removed from the text. An inline list keeps its target at the end of a heading line too: `# *Title*{.class}` gives the class to the emphasis, and `# *Title* {.class}`, with a space, to the heading. When the line ends with several lists, the last one goes to the heading and the others are handled as inline lists. A heading that holds nothing but the attribute list keeps it as text.
 
 Attribute lists that do not attach to anything stay in the text as written.
 
