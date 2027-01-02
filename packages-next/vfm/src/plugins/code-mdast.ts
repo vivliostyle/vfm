@@ -48,6 +48,18 @@ interface InfoAsHeading {
 }
 
 /**
+ * Replace the inline elements of an info string that is not output as inline
+ * Markdown with text. An attribute list right after an element goes to that
+ * element, which here would drop it.
+ */
+const inlineElementsToText = (content: PhrasingContent[]): PhrasingContent[] =>
+  content.map((node) =>
+    node.type === 'text' || node.type === 'attributeInline'
+      ? node
+      : { type: 'text', value: 'INLINE_ELEMENT', position: node.position },
+  );
+
+/**
  * Process what follows the language the way a heading line is processed, so
  * that the attribute list that ends it goes to the code as one that ends a
  * heading goes to the heading. A heading takes a list only after other text,
@@ -109,9 +121,11 @@ const exitAfterLanguage = (
     if (fragment?.type !== 'fragment' || code?.type !== 'code') return;
 
     const source = this.sliceSerialize(token);
+    const phrasing = fragment.children as PhrasingContent[];
+    const isInlineMarkdown = kind === 'title' && parseFigcaptionAsInline;
     const { attributes, content, attributesStart } = processAsHeading(
       this,
-      fragment.children as PhrasingContent[],
+      isInlineMarkdown ? phrasing : inlineElementsToText(phrasing),
     );
     if (attributes) {
       code.data = { ...code.data, hProperties: attributes };

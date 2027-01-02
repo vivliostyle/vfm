@@ -227,8 +227,9 @@ const fallbackText = (node: AttributeInline): Text => ({
 });
 
 /**
- * Attach inline attribute lists to the node right before them, or the last
- * one to the heading it ends; others become text again.
+ * Attach inline attribute lists to the inline node right before them. Of the
+ * others, the one that ends a heading goes to the heading, and the rest become
+ * text again.
  * @param tree - Root.
  * @param config - Resolved options.
  */
@@ -244,20 +245,19 @@ function handleInlineAttributes(tree: Root, config: Config): void {
       const child = children[index];
       if (!child || child.type !== 'attributeInline') continue;
 
-      if (
-        node.type === 'heading' &&
-        config.enableAtxHeaderInline &&
-        index === lastAttributeIndex &&
-        attachToHeading(node, index, config)
-      ) {
-        continue;
-      }
-
       const target = index > 0 ? children[index - 1] : undefined;
       if (target && isInlineTarget(target)) {
         assignAttributes(target, child.attributes, config);
         children.splice(index, 1);
-      } else {
+        continue;
+      }
+
+      const isAttachedToHeading =
+        node.type === 'heading' &&
+        config.enableAtxHeaderInline &&
+        index === lastAttributeIndex &&
+        attachToHeading(node, index, config);
+      if (!isAttachedToHeading) {
         children[index] = fallbackText(child);
       }
     }

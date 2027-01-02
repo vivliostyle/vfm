@@ -403,6 +403,27 @@ describe('heading', () => {
     );
   });
 
+  test('leaves a list right after an inline element to that element', () => {
+    for (const [source, expected] of [
+      ['A **b**{.x}', 'A <strong class="x">b</strong>'],
+      ['A *b*{.x}', 'A <em class="x">b</em>'],
+      ['A `b`{.x}', 'A <code class="x">b</code>'],
+      ['A ~~b~~{.x}', 'A <del class="x">b</del>'],
+      ['A [b](c){.x}', 'A <a href="c" class="x">b</a>'],
+      ['A ![b](c){.x}', 'A <img src="c" alt="b" class="x">'],
+      ['**b**{.x}', '<strong class="x">b</strong>'],
+    ] as const) {
+      const html = `<h1>${expected}</h1>`;
+      assert.strictEqual(render(`# ${source}`), html);
+      assert.strictEqual(render(`# ${source} #`), html);
+      assert.strictEqual(render(`${source}\n===`), html);
+    }
+    assert.strictEqual(
+      render('# A [b]{.x}\n\n[b]: c'),
+      '<h1>A <a href="c" class="x">b</a></h1>',
+    );
+  });
+
   test('works with closing hashes', () => {
     assert.strictEqual(
       render('## Title {.just-a-heading} ##'),

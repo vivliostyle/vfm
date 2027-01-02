@@ -18,6 +18,23 @@ test('Heading with several attribute lists', () => {
   assert.strictEqual(received, expected);
 });
 
+test('Attribute list right after a link that ends a heading', () => {
+  const received = stringify(
+    '# [Heading](https://example.com/){target=_blank}',
+    { partial: true },
+  );
+  const expected = `<section class="level1"><h1 id="heading"><a href="https://example.com/" target="_blank">Heading</a></h1></section>`;
+  assert.strictEqual(received, expected);
+});
+
+test('Attribute lists of a heading and of the link that ends it', () => {
+  const received = stringify('# [Heading](a.html){.a} {#foo .b}', {
+    partial: true,
+  });
+  const expected = `<section class="level1"><h1 id="foo" class="b"><a href="a.html" class="a">Heading</a></h1></section>`;
+  assert.strictEqual(received, expected);
+});
+
 test('Boolean attribute without a value', () => {
   const received = stringify('**bold**{disabled}', {
     partial: true,
